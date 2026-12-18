@@ -45,7 +45,14 @@ Settings (environment variables):
 ### Deploy it on Render (free)
 
 1. Sign in at https://render.com, then choose **New → Blueprint** and pick this repository. `render.yaml` sets everything up.
-2. When it's live, open its address (for example `https://chudcord.onrender.com`). The full app runs there, online.
+   Or choose **New → Web Service**, pick this repository, and set:
+   - Language: **Node**
+   - Root Directory: leave **empty**
+   - Build Command: `npm install`
+   - Start Command: `npm start`
+   - Instance Type: **Free**
+2. Wait for the deploy log to show `chudcord server on http://localhost:…` and **Your service is live**. Then open its address (for example `https://chudcord.onrender.com`). The full app runs there, online.
+3. The first visit after a quiet spell can take about a minute while the free server wakes up.
 
 On Render's free plan the server sleeps when idle and has no persistent disk, so the chat history resets when it restarts or redeploys. Add a disk (a paid plan) and set `DATA_DIR` to its mount path to keep it.
 
@@ -88,7 +95,8 @@ js/10-server-settings.js  Server Settings, roles, moderation, AutoMod, voice mes
 js/11-online.js           online mode: sign-in, live sync with the server, invites, friends, typing
 js/12-main.js             click and keyboard handling, timers, start-up
 server/server.js          the chat server: HTTP API, WebSocket relay, storage
-server/package.json       server dependencies (ws)
+server/package.json       server dependencies (ws), for running from server/
+package.json              lets hosts run `npm install` and `npm start` from the top folder
 render.yaml               Render deploy settings
 ```
 
