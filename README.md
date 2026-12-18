@@ -1,6 +1,6 @@
 # chudcord
 
-RustCord Web: an unofficial, fan-made chat client demo styled after Discord. It is not affiliated with Discord. It works offline, and everything you do is saved in your browser's local storage.
+ChudCord Web: an unofficial, fan-made chat client demo styled after Discord. It is not affiliated with Discord. It works offline, and everything you do is saved in your browser's local storage.
 
 ## Running it
 
