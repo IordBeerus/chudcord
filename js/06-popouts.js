@@ -169,7 +169,7 @@ function pickerBody() {
   if (pk.tab === 'sticker') {
     const list = Object.entries(STICKERS).filter(([k, s]) => !q || s.name.toLowerCase().includes(q) || k.includes(q));
     if (!list.length) return `<div class="pk-empty"><span class="emoji">🔍</span>No stickers match.</div>`;
-    return `<div class="pk-sec"><h5>RustCord Web stickers</h5><div class="stk-grid">${list.map(([k, s]) => `<button type="button" data-stk="${k}" data-tip="${esc(s.name)}" data-tip-pos="top">${s.svg}</button>`).join('')}</div></div>`;
+    return `<div class="pk-sec"><h5>ChudCord Web stickers</h5><div class="stk-grid">${list.map(([k, s]) => `<button type="button" data-stk="${k}" data-tip="${esc(s.name)}" data-tip-pos="top">${s.svg}</button>`).join('')}</div></div>`;
   }
   const btn = (e) => `<button type="button" class="emoji" data-e="${esc(e.c)}" data-n="${esc(e.n)}" aria-label="${esc(e.n)}">${e.c}</button>`;
   if (q) {

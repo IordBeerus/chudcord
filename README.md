@@ -1,30 +1,95 @@
 # chudcord
 
-ChudCord Web: an unofficial, fan-made chat client demo styled after Discord. It is not affiliated with Discord. It works offline, and everything you do is saved in your browser's local storage.
+ChudCord Web is an unofficial, fan-made chat app styled after Discord. It is not affiliated with Discord.
 
-## Running it
+It runs in two modes:
 
-Open `index.html` in a browser. Double-clicking it works, and so does serving the folder from any static web server (for example `python3 -m http.server`).
+- **Online:** real people chat live through the ChudCord server in `server/`. Shared live: servers, channels, messages, reactions, pins, polls, voice messages, DMs, friends, profiles, moderation (kick, ban, timeout) and AutoMod.
+- **Offline:** with no server, everything stays in your browser, as before.
 
-Voice messages, the mic test, camera and screen sharing need a page served over `https://` or from `localhost`. Some browsers also allow them on a file you open directly.
+## Use it
 
-## Layout
+- **Website (GitHub Pages):** https://iordbeerus.github.io/chudcord/
+  This opens offline until you point it at a server. See "Connect the website to your server" below.
+- **On your computer:** run the server (next section) and open http://localhost:3000.
+- **Single file:** `Single File ChudCord.html` is the whole app in one file. Opened straight from your computer it runs offline.
+
+When a server is reachable, the app shows a sign-in screen with three options:
+
+- **Quick Join:** pick a display name, with no account. The name is tied to that browser.
+- **Log In** or **Register:** a username and password, stored on the server with scrypt hashing.
+- **Use offline instead.**
+
+You can switch modes at any time in Settings → Online.
+
+## Run the server
+
+You need Node.js 18 or newer.
 
 ```
-index.html              page markup; loads the stylesheet and scripts in order
-css/style.css           all styles and theme variables
-assets/favicon.svg      tab icon
-js/01-data.js           icons, themes and gradients, plugins, users, emoji, defaults
-js/02-state.js          helpers, saved state and migrations, lookups, markdown
-js/03-ui-core.js        avatars, toasts, tooltips, menus, popouts, modals, title bar, server list, sidebar
-js/04-views.js          chat, messages, member list, search, friends, voice view
-js/05-composer.js       message box, slash commands, sending, editing, reactions, navigation, voice
-js/06-popouts.js        profiles, emoji/GIF/sticker picker, pins, inbox, context menus
+cd server
+npm install
+npm start
+```
+
+The server hosts the app and the chat at http://localhost:3000. Data is saved to `server/data/db.json`.
+
+Settings (environment variables):
+
+| Variable | What it does |
+| --- | --- |
+| `PORT` | Port to listen on (default 3000). |
+| `DATA_DIR` | Folder for `db.json`. Use a persistent disk in production. |
+| `ORIGINS` | Optional comma-separated list of sites allowed to connect, for example `https://iordbeerus.github.io`. Empty allows any site. |
+
+### Deploy it on Render (free)
+
+1. Sign in at https://render.com, then choose **New → Blueprint** and pick this repository. `render.yaml` sets everything up.
+2. When it's live, open its address (for example `https://chudcord.onrender.com`). The full app runs there, online.
+
+On Render's free plan the server sleeps when idle and has no persistent disk, so the chat history resets when it restarts or redeploys. Add a disk (a paid plan) and set `DATA_DIR` to its mount path to keep it.
+
+### Connect the website to your server
+
+Edit `js/config.js` and set your server's address:
+
+```js
+window.CHUDCORD = { server: 'https://chudcord.onrender.com' };
+```
+
+After you commit, the GitHub Pages site shows the sign-in screen and uses that server. Invite links made on the website open the website.
+
+## Invites
+
+Right-click a server and choose **Invite People** to copy its link. Anyone who opens the link and signs in joins the server. You can also paste a link into **Add a Server → Join a Server**.
+
+## What stays on each device for now
+
+These are not shared yet: threads, forum posts, scheduled events, Stage and voice calls (no audio or video between people), role assignments, the Shop and plugins.
+
+## Project layout
+
+```
+index.html                page markup; loads the stylesheet and scripts in order
+Single File ChudCord.html the whole app in one file
+css/style.css             all styles and theme variables
+assets/favicon.svg        tab icon
+js/config.js              the chat server address (see above)
+js/01-data.js             icons, themes and gradients, plugins, emoji, defaults
+js/02-state.js            helpers, saved state and migrations, lookups, markdown
+js/03-ui-core.js          avatars, toasts, tooltips, menus, popouts, modals, server list, sidebar
+js/04-views.js            chat, messages, member list, search, friends, voice view
+js/05-composer.js         message box, slash commands, sending, editing, reactions, navigation
+js/06-popouts.js          profiles, emoji/GIF/sticker picker, pins, inbox, context menus
 js/07-modals-settings.js  dialogs and the full-screen User Settings
-js/08-threads-forum.js  threads, forum channels, Super Reactions, file previews, Shop cosmetics
-js/09-events-stage.js   Scheduled Events, Stage channels, reminders, Server Guide
+js/08-threads-forum.js    threads, forums, Super Reactions, file previews, Shop cosmetics
+js/09-events-stage.js     Scheduled Events, Stage channels, reminders, Server Guide
 js/10-server-settings.js  Server Settings, roles, moderation, AutoMod, voice messages, profile themes
-js/11-main.js           click and keyboard handling, timers, start-up
+js/11-online.js           online mode: sign-in, live sync with the server, invites, friends, typing
+js/12-main.js             click and keyboard handling, timers, start-up
+server/server.js          the chat server: HTTP API, WebSocket relay, storage
+server/package.json       server dependencies (ws)
+render.yaml               Render deploy settings
 ```
 
-The scripts are plain classic scripts that share one scope, so they must load in the numbered order. `11-main.js` starts the app and must stay last. No build step or install is needed.
+The scripts are plain classic scripts that share one scope, so they must load in this order. `12-main.js` starts the app and must stay last. The app itself needs no build step.

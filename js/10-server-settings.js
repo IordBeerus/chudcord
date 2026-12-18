@@ -96,7 +96,7 @@ function banMember(sid, uid) {
   });
 }
 function moderationItems(id, s) {
-  if (!s || id === 'you' || !s.members.includes(id)) return [];
+  if (!s || id === 'you' || !s.members.includes(id) || (s.owner || 'you') !== 'you' || id === s.owner) return [];
   const t = timedOutUntil(s.id, id);
   return [{ sep: true },
     t ? { label: 'Remove Timeout', danger: true, act: () => removeTimeout(s.id, id) } : { label: `Timeout ${getUser(id).name}`, danger: true, submenu: TIMEOUT_OPTS.map(([l, ms]) => ({ label: l, act: () => timeoutMember(s.id, id, ms) })) },
@@ -187,7 +187,7 @@ function ssBody(s) {
         <div class="ss-table mem-t"><div class="ss-tr ss-th"><span>Name</span><span>Member Since</span><span>Roles</span><span></span></div>
         ${list.map((m) => { const u = getUser(m); const t = timedOutUntil(s.id, m); return `<div class="ss-tr"><span class="ss-mn">${avatarHtml(m, 32, { status: false })}<span><b>${esc(u.name)}</b>${timeoutBadge(m, s)}<small>${esc(u.username)}</small></span></span><span>${esc(u.since ? new Date(u.since + 'T12:00:00').toLocaleDateString(loc(), { month: 'short', day: 'numeric', year: 'numeric' }) : 'Today')}</span>
           <span class="ss-mr">${u.roles.filter((r) => ROLES[r]).map((r) => `<span class="role-chip" style="--rc:${ROLES[r].color}">${esc(ROLES[r].name)}</span>`).join('') || '<span class="hint">None</span>'}</span>
-          <span class="ss-tr-acts">${m !== 'you' ? `<button class="ico-btn" type="button" data-ss-mem="${esc(m)}" aria-label="Member options">${I.more}</button>` : '<span class="tag" style="background:var(--yellow);color:#000">OWNER</span>'}</span>${t ? '' : ''}</div>`; }).join('')}</div>`;
+          <span class="ss-tr-acts">${m !== (s.owner || 'you') ? `<button class="ico-btn" type="button" data-ss-mem="${esc(m)}" aria-label="Member options">${I.more}</button>` : '<span class="tag" style="background:var(--yellow);color:#000">OWNER</span>'}</span>${t ? '' : ''}</div>`; }).join('')}</div>`;
     }
     case 'bans': {
       const list = state.bans[s.id] || [];
@@ -433,9 +433,8 @@ function rgbToHsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max
 function hslToRgb([h, s, l]) { if (!s) return [l * 255, l * 255, l * 255]; const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; const k = (t) => { t = (t + 1) % 1; return 255 * (t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p); }; return [k(h + 1 / 3), k(h), k(h - 1 / 3)]; }
 function relLum(c) { const [r, g, b] = c.map(srgbToLin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
 function profileTheme(id) {
-  if (id !== 'you') return null;
-  const p = state.config.profile;
-  if (!p.themeOn) return null;
+  const p = profOf(id);
+  if (!p || !p.themeOn || !okHex(p.themeP) || !okHex(p.themeS)) return null;
   const c1 = hexToRgb(p.themeP), c2 = hexToRgb(p.themeS);
   // Dark when the primary colour's perceived brightness is under half.
   const dark = 1 - (0.299 * c1[0] + 0.587 * c1[1] + 0.114 * c1[2]) / 255 > 0.5;

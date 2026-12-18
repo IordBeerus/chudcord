@@ -301,7 +301,7 @@ function runSlash(raw) {
       return { poll: makePoll(parts[0], parts.slice(1, 11), 24) };
     }
     case 'help': {
-      botSay(currentChannelId(), 'rencord', '', { embed: { color: '#5865f2', title: 'RustCord Web commands', desc: COMMANDS.map((c) => `\`/${c.name}\` ${c.desc}`).join('\n'), fields: [{ name: 'Shortcuts', value: '`Ctrl K` quick switcher • `↑` edit last • `Esc` mark read • `Alt ↑/↓` switch channels' }], footer: 'Only you can see this • Dismiss message' } });
+      botSay(currentChannelId(), 'rencord', '', { embed: { color: '#5865f2', title: 'ChudCord Web commands', desc: COMMANDS.map((c) => `\`/${c.name}\` ${c.desc}`).join('\n'), fields: [{ name: 'Shortcuts', value: '`Ctrl K` quick switcher • `↑` edit last • `Esc` mark read • `Alt ↑/↓` switch channels' }], footer: 'Only you can see this • Dismiss message' } });
       return { handled: true };
     }
     default: return { handled: true, error: `/${cmd} is not a command in this demo. Type / to see the list.` };
