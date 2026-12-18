@@ -1,0 +1,11 @@
+{
+  "name": "chudcord",
+  "version": "1.0.0",
+  "description": "ChudCord Web: fan-made chat app with an online chat server. Not affiliated with Discord.",
+  "private": true,
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}
