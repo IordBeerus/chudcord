@@ -310,21 +310,26 @@ function textPreviewHtml(m, a) {
 }
 
 /* ---------- Cosmetics: name styles, decorations, nameplates, frames ---------- */
+// Cosmetics come from your own settings, or from another person's online profile.
+function profOf(id) { return id === 'you' ? state.config.profile : (USERS[id] && USERS[id].profile) || null; }
+const okHex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+const okKey = (list, k) => list.some((x) => x[0] === k);
 function nameStyleAttrs(id) {
-  if (id !== 'you') return { cls: '', style: '' };
-  const p = state.config.profile;
-  if (p.nameFont === 'default' && p.nameEffect === 'solid' && p.nameC1.toLowerCase() === '#ffffff') return { cls: '', style: '' };
-  return { cls: ` ns ns-f-${p.nameFont} ns-x-${p.nameEffect}`, style: `--n1:${p.nameC1};--n2:${p.nameC2};` };
+  const p = profOf(id);
+  if (!p || !okKey(NAME_FONTS, p.nameFont || 'default') || !okKey(NAME_EFFECTS, p.nameEffect || 'solid') || !okHex(p.nameC1 || '#ffffff') || !okHex(p.nameC2 || '#5865f2')) return { cls: '', style: '' };
+  if ((p.nameFont || 'default') === 'default' && (p.nameEffect || 'solid') === 'solid' && (p.nameC1 || '#ffffff').toLowerCase() === '#ffffff') return { cls: '', style: '' };
+  return { cls: ` ns ns-f-${p.nameFont || 'default'} ns-x-${p.nameEffect || 'solid'}`, style: `--n1:${p.nameC1 || '#ffffff'};--n2:${p.nameC2 || '#5865f2'};` };
 }
 function decorationHtml(id, s) {
-  if (id !== 'you' || s < 24) return '';
-  const d = state.config.profile.decoration;
-  if (!d || d === 'none') return '';
+  const p = profOf(id);
+  if (!p || s < 24) return '';
+  const d = p.decoration;
+  if (!d || d === 'none' || !okKey(DECORATIONS, d)) return '';
   const em = (DECORATIONS.find((x) => x[0] === d) || [])[2] || '';
   return `<span class="deco deco-${esc(d)}" aria-hidden="true">${em && s >= 32 ? `<i class="emoji">${em}</i>` : ''}</span>`;
 }
-function nameplateCls(id) { const n = id === 'you' ? state.config.profile.nameplate : 'none'; return n && n !== 'none' ? ` np np-${n}` : ''; }
-function frameCls(id) { const f = id === 'you' ? state.config.profile.frame : 'none'; return f && f !== 'none' ? ` frame frame-${f}` : ''; }
+function nameplateCls(id) { const p = profOf(id); const n = p && p.nameplate; return n && n !== 'none' && okKey(NAMEPLATES, n) ? ` np np-${n}` : ''; }
+function frameCls(id) { const p = profOf(id); const f = p && p.frame; return f && f !== 'none' && okKey(FRAMES, f) ? ` frame frame-${f}` : ''; }
 function cosmeticsSettingsHtml() {
   const p = state.config.profile;
   const tiles = (list, key, render) => `<div class="cos-grid">${list.map(([k, label, em]) => `<button type="button" class="cos-tile${p[key] === k ? ' on' : ''}" data-cos="${key}" data-val="${k}">${render(k, em)}<span>${esc(label)}</span></button>`).join('')}</div>`;

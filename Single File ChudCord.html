@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#141526">
-<meta name="description" content="RustCord Web: an unofficial, fan-made, single-file chat client demo. Works offline; nothing leaves your browser.">
+<meta name="description" content="ChudCord Web: an unofficial, fan-made, single-file chat client demo. Works offline; nothing leaves your browser.">
 <title>ChudCord Web</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%235865f2'/%3E%3Cstop offset='1' stop-color='%23f74c00'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cpath d='M16 20a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v15a6 6 0 0 1-6 6H32l-9 7v-7a6 6 0 0 1-7-6V20Z' fill='%23fff'/%3E%3Ccircle cx='25' cy='27' r='3' fill='%231e1f22'/%3E%3Ccircle cx='39' cy='27' r='3' fill='%231e1f22'/%3E%3C/svg%3E">
 <style>
 /* ==========================================================================
-   RustCord Web — a fan-made, single-file chat client demo.
+   ChudCord Web — a fan-made, single-file chat client demo.
    Not affiliated with Discord or the Rust Foundation. Nothing leaves this page.
    Theme colors are CSS variables set by applyTheme() in the script.
    ========================================================================== */
@@ -1317,6 +1317,32 @@ body.resizing{cursor:col-resize;user-select:none}
 .profile.themed .btn:not(.grey):not(.link),.profile.themed .pf-msg-btn{background:var(--ptbtn)}
 .pt-pick{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
 .pt-pick input{width:64px;height:40px}
+
+/* ---------- Online: sign-in screen and connection bar ---------- */
+.auth{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:24px;overflow:auto;background:radial-gradient(1200px 600px at 20% 10%,#4752c4 0%,transparent 60%),radial-gradient(900px 500px at 90% 90%,#eb459e55 0%,transparent 60%),#1e1f22}
+.auth-card{width:min(480px,100%);padding:32px;border-radius:8px;background:var(--modalbg,#313338);box-shadow:0 2px 10px rgba(0,0,0,.2),0 0 0 1px rgba(255,255,255,.04);color:var(--text);text-align:center;animation:authIn .25s ease}
+@keyframes authIn{from{transform:scale(.96);opacity:0}}
+.auth-logo{width:56px;height:56px;margin:0 auto 12px}.auth-logo svg{width:100%;height:100%}
+.auth-card h1{font-size:24px;font-weight:600;color:var(--header);margin:0 0 6px}
+.auth-sub{color:var(--header2);font-size:16px;margin:0 0 18px}
+.auth-tabs{display:flex;gap:4px;padding:4px;border-radius:8px;background:var(--side,#2b2d31);margin-bottom:18px}
+.auth-tabs button{flex:1;padding:8px 6px;border-radius:6px;color:var(--header2);font-weight:600;font-size:14px}
+.auth-tabs button.on{background:var(--active);color:var(--header)}
+.auth form{text-align:left}
+.auth .field label{font-size:12px;font-weight:700;text-transform:uppercase;color:var(--header2)}
+.auth .req{color:var(--red)}
+.auth-go{width:100%;height:44px;font-size:16px;margin-top:4px}
+.auth-err{color:var(--red);font-size:14px;margin:-4px 0 12px}
+.auth-alt{font-size:14px;color:var(--muted);margin:12px 0 0;text-align:left}
+.auth-alt a,.auth-foot a{cursor:pointer;color:var(--link)}
+.auth-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;padding-top:14px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+.auth-server{display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auth-server svg{width:14px;height:14px;flex:0 0 14px}
+.auth-note{font-size:12px;color:var(--muted);margin:10px 0 0}
+.online-bar{position:fixed;left:50%;top:38px;transform:translateX(-50%);z-index:300;padding:6px 14px;border-radius:16px;font-size:13px;font-weight:600;background:var(--brand);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none}
+.online-bar.warn{background:#f0b232;color:#1e1f22}
+.join-alt{margin-top:18px;padding-top:16px;border-top:1px solid var(--border);text-align:center}
+.join-alt h3{font-size:18px;color:var(--header);margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -1340,11 +1366,22 @@ body.resizing{cursor:col-resize;user-select:none}
 <input type="file" id="backupInput" accept=".json,application/json" hidden>
 <style id="quickCss"></style>
 <script>
+/*
+ * chudcord settings.
+ *
+ * server: the address of your chudcord chat server, for example
+ *   'https://chudcord.onrender.com'. Leave it empty when the server itself
+ *   hosts this page (it then uses the same address). With no reachable server
+ *   the app runs offline in the browser.
+ */
+window.CHUDCORD = {
+  server: ''
+};
 (() => {
 'use strict';
 
 /* ============================================================================
-   RustCord Web — EDIT ME section.
+   ChudCord Web — EDIT ME section.
    Users, servers, channels and seed messages live below. Everything else
    (theme, profile, plugins, QuickCSS) can be changed in User Settings.
    ========================================================================== */
@@ -1687,7 +1724,7 @@ const SEED_LIVE = {};
 function seedMessages() { return {}; }
 
 const DEFAULT_CONFIG = {
-  meta: { appName: 'RustCord Web', cfgv: 3 },
+  meta: { appName: 'ChudCord Web', cfgv: 3 },
   profile: { name: 'You', username: 'you', pronouns: 'he/they', color: '#5865f2', banner: '#3b4bd8', bio: 'Trying every plugin. Probably breaking something.', status: 'online', customEmoji: '🦀', customText: 'rewriting it in Rust', clan: 'RUST', avatarImg: '', nameFont: 'default', nameEffect: 'solid', nameC1: '#ffffff', nameC2: '#5865f2', decoration: 'none', nameplate: 'none', frame: 'none', themeOn: false, themeP: '#1e3a8a', themeS: '#be185d' },
   appearance: { theme: 'dark', accent: '#5865f2', fontSize: 16, density: 'cozy', groupGap: 16, saturation: 100, reduceMotion: false, underlineLinks: false, roleColors: true },
   chat: { embeds: true, reactions: true, spoilers: 'click', emoticons: true, hour24: false, locale: '', jumbo: true },
@@ -3657,7 +3694,7 @@ function runSlash(raw) {
       return { poll: makePoll(parts[0], parts.slice(1, 11), 24) };
     }
     case 'help': {
-      botSay(currentChannelId(), 'rencord', '', { embed: { color: '#5865f2', title: 'RustCord Web commands', desc: COMMANDS.map((c) => `\`/${c.name}\` ${c.desc}`).join('\n'), fields: [{ name: 'Shortcuts', value: '`Ctrl K` quick switcher • `↑` edit last • `Esc` mark read • `Alt ↑/↓` switch channels' }], footer: 'Only you can see this • Dismiss message' } });
+      botSay(currentChannelId(), 'rencord', '', { embed: { color: '#5865f2', title: 'ChudCord Web commands', desc: COMMANDS.map((c) => `\`/${c.name}\` ${c.desc}`).join('\n'), fields: [{ name: 'Shortcuts', value: '`Ctrl K` quick switcher • `↑` edit last • `Esc` mark read • `Alt ↑/↓` switch channels' }], footer: 'Only you can see this • Dismiss message' } });
       return { handled: true };
     }
     default: return { handled: true, error: `/${cmd} is not a command in this demo. Type / to see the list.` };
@@ -4225,7 +4262,7 @@ function pickerBody() {
   if (pk.tab === 'sticker') {
     const list = Object.entries(STICKERS).filter(([k, s]) => !q || s.name.toLowerCase().includes(q) || k.includes(q));
     if (!list.length) return `<div class="pk-empty"><span class="emoji">🔍</span>No stickers match.</div>`;
-    return `<div class="pk-sec"><h5>RustCord Web stickers</h5><div class="stk-grid">${list.map(([k, s]) => `<button type="button" data-stk="${k}" data-tip="${esc(s.name)}" data-tip-pos="top">${s.svg}</button>`).join('')}</div></div>`;
+    return `<div class="pk-sec"><h5>ChudCord Web stickers</h5><div class="stk-grid">${list.map(([k, s]) => `<button type="button" data-stk="${k}" data-tip="${esc(s.name)}" data-tip-pos="top">${s.svg}</button>`).join('')}</div></div>`;
   }
   const btn = (e) => `<button type="button" class="emoji" data-e="${esc(e.c)}" data-n="${esc(e.n)}" aria-label="${esc(e.n)}">${e.c}</button>`;
   if (q) {
@@ -4687,7 +4724,7 @@ function inviteModal(sid) {
   const s = serverById(sid) || currentServer();
   if (!s) { toast('Open a server to invite people.', '🏠'); return; }
   const code = (s.id + 'crab').slice(0, 4) + Math.abs([...s.name].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 99999).toString(36);
-  const link = `https://rustcord.invalid/${code}`;
+  const link = onlineInviteLink(s) || `https://rustcord.invalid/${code}`;
   const friends = state.friends.filter((id) => !s.members.includes(id)).concat(state.friends.filter((id) => s.members.includes(id)));
   const sent = new Set();
   openModal({
@@ -4695,7 +4732,7 @@ function inviteModal(sid) {
     body: `<div class="fr-search" style="margin-bottom:10px"><input id="invSearch" placeholder="Search for friends" autocomplete="off">${I.search}</div>
       <div id="invList" style="max-height:220px;overflow-y:auto;margin:0 -8px"></div>
       <div class="field" style="margin:16px 0 0"><label>Or, send a server invite link to a friend</label><div class="invite-link"><input id="invLink" readonly value="${esc(link)}"><button class="btn sm" type="button" id="invCopy">Copy</button></div>
-      <p class="hint" style="font-size:12px;margin-top:8px">Your invite link expires in 7 days. This is a demo link and goes nowhere.</p></div>`,
+      <p class="hint" style="font-size:12px;margin-top:8px">${onlineInviteLink(s) ? 'Anyone with this link can join the server.' : 'Your invite link expires in 7 days. This is a demo link and goes nowhere. Go online (Settings → Online) for real invites.'}</p></div>`,
     onMount(l) {
       const draw = () => {
         const q = l.querySelector('#invSearch').value.toLowerCase();
@@ -4796,7 +4833,7 @@ function createServerModal() {
     body: `<div style="display:grid;place-items:center;margin:8px 0 16px"><div id="csPrev" class="rail-btn" style="border-radius:16px;width:80px;height:80px;font-size:24px;background:${color};color:#fff">${esc(initials(getUser('you').name + 's'))}</div></div>
       <div class="field"><label for="csName">Server Name</label><input class="input" id="csName" value="${esc(getUser('you').name)}'s server" maxlength="100"></div>
       <div class="accent-row" id="csColors">${colors.map((c) => `<button type="button" class="swatch${c === color ? ' on' : ''}" style="--c:${c}" data-c="${c}" aria-label="${c}"></button>`).join('')}</div>
-      <p class="hint" style="font-size:12px;margin-top:12px">By creating a server you agree to be nice to crabs. (It is saved only in this browser.)</p>`,
+      <p class="hint" style="font-size:12px;margin-top:12px">${isOnline() ? 'Your server is shared with everyone you invite.' : 'By creating a server you agree to be nice to crabs. (It is saved only in this browser.)'}</p>${isOnline() ? '<div class="join-alt"><h3>Have an invite already?</h3><button class="btn grey" type="button" id="csJoin" style="width:100%">Join a Server</button></div>' : ''}`,
     foot: `<button class="btn link" type="button" data-close>Back</button><button class="btn" type="button" id="csGo">Create</button>`,
     onMount(l) {
       const name = l.querySelector('#csName'), prev = l.querySelector('#csPrev');
@@ -4804,6 +4841,7 @@ function createServerModal() {
       name.addEventListener('input', sync);
       sync();
       l.querySelector('#csColors').addEventListener('click', (ev) => { const b = ev.target.closest('[data-c]'); if (!b) return; color = b.dataset.c; l.querySelectorAll('.swatch').forEach((x) => x.classList.toggle('on', x === b)); sync(); });
+      l.querySelector('#csJoin')?.addEventListener('click', () => { closeModal(l); joinServerModal(); });
       l.querySelector('#csGo').addEventListener('click', () => {
         const n = name.value.trim() || 'New Server';
         const id = 'srv-' + uid();
@@ -4958,7 +4996,7 @@ let settingsEl = null, settingsSec = 'account', micStream = null, micRaf = 0;
 const SET_SECTIONS = [
   ['User Settings'], ['account', 'My Account'], ['profiles', 'Profiles'], ['shop', 'Shop'], ['privacy', 'Content & Social'],
   ['App Settings'], ['appearance', 'Appearance'], ['accessibility', 'Accessibility'], ['voice', 'Voice & Video'], ['chat', 'Chat'], ['notifications', 'Notifications'], ['keybinds', 'Keybinds'], ['language', 'Language & Time'], ['advanced', 'Advanced'],
-  ['Rencord'], ['plugins', 'Plugins'], ['quickcss', 'Themes & QuickCSS'], ['backup', 'Backup & Config'],
+  ['Rencord'], ['online', 'Online'], ['plugins', 'Plugins'], ['quickcss', 'Themes & QuickCSS'], ['backup', 'Backup & Config'],
 ];
 function openSettings(sec) {
   closePopouts(); closeMenus(); hideTip();
@@ -5083,7 +5121,8 @@ function settingsBody(sec) {
       <h3>Full Backup</h3><p class="hint">Export settings, servers and chat history to one file, or restore one. Limit 5 MB.</p>
       <div class="btn-row"><button class="btn grey" type="button" data-set-act="backup-export">${I.download} Export backup</button><button class="btn grey" type="button" data-set-act="backup-import">${I.upload} Import backup</button></div>
       <h3>Reset</h3><button class="btn red" type="button" data-set-act="reset">Reset Demo</button>`;
-    case 'whatsnew': return `<h2>What's New</h2><div class="embed" style="--ec:var(--accent);max-width:none"><div class="e-main"><div class="e-title">RustCord Web 2.0</div><div class="e-desc md">${md('- A Discord-style layout with a title bar, server folders and a floating user panel\n- Right-click menus everywhere, hover toolbars and inline editing\n- Emoji, GIF and sticker pickers, plus `:emoji:` autocomplete\n- Voice channels with camera and screen sharing tiles\n- Friends, DMs, inbox, pins, search filters and a quick switcher (`Ctrl K`)\n- 13 - 13 Rencord plugins and live QuickCSS\n- Threads, forum channels (#ideas), Super Reactions and the text formatting toolbar\n- Pin channels and DMs, Move to… for channels and servers, Markdown file previews\n- Shop: name styles, avatar decorations, nameplates and profile frames (all free here)')}</div></div><span></span></div>`;
+    case 'online': return onlineSettingsHtml();
+    case 'whatsnew': return `<h2>What's New</h2><div class="embed" style="--ec:var(--accent);max-width:none"><div class="e-main"><div class="e-title">ChudCord Web 2.0</div><div class="e-desc md">${md('- A Discord-style layout with a title bar, server folders and a floating user panel\n- Right-click menus everywhere, hover toolbars and inline editing\n- Emoji, GIF and sticker pickers, plus `:emoji:` autocomplete\n- Voice channels with camera and screen sharing tiles\n- Friends, DMs, inbox, pins, search filters and a quick switcher (`Ctrl K`)\n- 13 - 13 Rencord plugins and live QuickCSS\n- Threads, forum channels (#ideas), Super Reactions and the text formatting toolbar\n- Pin channels and DMs, Move to… for channels and servers, Markdown file previews\n- Shop: name styles, avatar decorations, nameplates and profile frames (all free here)')}</div></div><span></span></div>`;
     default: return '';
   }
 }
@@ -5170,7 +5209,9 @@ async function onSettingsClick(ev) {
   switch (act) {
     case 'close': closeSettings(); break;
     case 'menu': settingsEl.classList.toggle('nav'); break;
-    case 'logout': confirmModal({ title: 'Log Out', html: '<p>Are you sure you want to log out? (There is no real account, so this just closes settings.)</p>', confirm: 'Log Out', danger: true, onConfirm: () => { closeSettings(); toast('You are still here. This is a demo. 🦀', '👋'); } }); break;
+    case 'online-logout': onlineLogoutConfirm(); break;
+    case 'online-connect': onlineConnectFromSettings(); break;
+    case 'logout': if (isOnline()) { onlineLogoutConfirm(); break; } confirmModal({ title: 'Log Out', html: '<p>Are you sure you want to log out? (There is no real account, so this just closes settings.)</p>', confirm: 'Log Out', danger: true, onConfirm: () => { closeSettings(); toast('You are still here. This is a demo. 🦀', '👋'); } }); break;
     case 'demo': toast('This field is demo-only.', '🔒'); break;
     case 'reveal-email': toast('There is no email. This is a demo. 🦀', '📧'); break;
     case 'reset': resetDemo(); break;
@@ -5229,7 +5270,7 @@ function downloadJson(name, data) {
 function importBackup(text) {
   let data;
   try { data = JSON.parse(text); } catch (e) { toast('That backup is not valid JSON: ' + e.message, '⚠️'); return; }
-  if (!data || data.app !== 'rustcord-web' || !data.state || typeof data.state !== 'object') { toast('That file is not a RustCord Web 2 backup.', '⚠️'); return; }
+  if (!data || data.app !== 'rustcord-web' || !data.state || typeof data.state !== 'object') { toast('That file is not a ChudCord Web 2 backup.', '⚠️'); return; }
   confirmModal({
     title: 'Import Backup', confirm: 'Import', danger: true,
     html: '<p>This replaces your current settings, servers and messages in this browser.</p>',
@@ -5570,21 +5611,26 @@ function textPreviewHtml(m, a) {
 }
 
 /* ---------- Cosmetics: name styles, decorations, nameplates, frames ---------- */
+// Cosmetics come from your own settings, or from another person's online profile.
+function profOf(id) { return id === 'you' ? state.config.profile : (USERS[id] && USERS[id].profile) || null; }
+const okHex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+const okKey = (list, k) => list.some((x) => x[0] === k);
 function nameStyleAttrs(id) {
-  if (id !== 'you') return { cls: '', style: '' };
-  const p = state.config.profile;
-  if (p.nameFont === 'default' && p.nameEffect === 'solid' && p.nameC1.toLowerCase() === '#ffffff') return { cls: '', style: '' };
-  return { cls: ` ns ns-f-${p.nameFont} ns-x-${p.nameEffect}`, style: `--n1:${p.nameC1};--n2:${p.nameC2};` };
+  const p = profOf(id);
+  if (!p || !okKey(NAME_FONTS, p.nameFont || 'default') || !okKey(NAME_EFFECTS, p.nameEffect || 'solid') || !okHex(p.nameC1 || '#ffffff') || !okHex(p.nameC2 || '#5865f2')) return { cls: '', style: '' };
+  if ((p.nameFont || 'default') === 'default' && (p.nameEffect || 'solid') === 'solid' && (p.nameC1 || '#ffffff').toLowerCase() === '#ffffff') return { cls: '', style: '' };
+  return { cls: ` ns ns-f-${p.nameFont || 'default'} ns-x-${p.nameEffect || 'solid'}`, style: `--n1:${p.nameC1 || '#ffffff'};--n2:${p.nameC2 || '#5865f2'};` };
 }
 function decorationHtml(id, s) {
-  if (id !== 'you' || s < 24) return '';
-  const d = state.config.profile.decoration;
-  if (!d || d === 'none') return '';
+  const p = profOf(id);
+  if (!p || s < 24) return '';
+  const d = p.decoration;
+  if (!d || d === 'none' || !okKey(DECORATIONS, d)) return '';
   const em = (DECORATIONS.find((x) => x[0] === d) || [])[2] || '';
   return `<span class="deco deco-${esc(d)}" aria-hidden="true">${em && s >= 32 ? `<i class="emoji">${em}</i>` : ''}</span>`;
 }
-function nameplateCls(id) { const n = id === 'you' ? state.config.profile.nameplate : 'none'; return n && n !== 'none' ? ` np np-${n}` : ''; }
-function frameCls(id) { const f = id === 'you' ? state.config.profile.frame : 'none'; return f && f !== 'none' ? ` frame frame-${f}` : ''; }
+function nameplateCls(id) { const p = profOf(id); const n = p && p.nameplate; return n && n !== 'none' && okKey(NAMEPLATES, n) ? ` np np-${n}` : ''; }
+function frameCls(id) { const p = profOf(id); const f = p && p.frame; return f && f !== 'none' && okKey(FRAMES, f) ? ` frame frame-${f}` : ''; }
 function cosmeticsSettingsHtml() {
   const p = state.config.profile;
   const tiles = (list, key, render) => `<div class="cos-grid">${list.map(([k, label, em]) => `<button type="button" class="cos-tile${p[key] === k ? ' on' : ''}" data-cos="${key}" data-val="${k}">${render(k, em)}<span>${esc(label)}</span></button>`).join('')}</div>`;
@@ -6044,7 +6090,7 @@ function banMember(sid, uid) {
   });
 }
 function moderationItems(id, s) {
-  if (!s || id === 'you' || !s.members.includes(id)) return [];
+  if (!s || id === 'you' || !s.members.includes(id) || (s.owner || 'you') !== 'you' || id === s.owner) return [];
   const t = timedOutUntil(s.id, id);
   return [{ sep: true },
     t ? { label: 'Remove Timeout', danger: true, act: () => removeTimeout(s.id, id) } : { label: `Timeout ${getUser(id).name}`, danger: true, submenu: TIMEOUT_OPTS.map(([l, ms]) => ({ label: l, act: () => timeoutMember(s.id, id, ms) })) },
@@ -6135,7 +6181,7 @@ function ssBody(s) {
         <div class="ss-table mem-t"><div class="ss-tr ss-th"><span>Name</span><span>Member Since</span><span>Roles</span><span></span></div>
         ${list.map((m) => { const u = getUser(m); const t = timedOutUntil(s.id, m); return `<div class="ss-tr"><span class="ss-mn">${avatarHtml(m, 32, { status: false })}<span><b>${esc(u.name)}</b>${timeoutBadge(m, s)}<small>${esc(u.username)}</small></span></span><span>${esc(u.since ? new Date(u.since + 'T12:00:00').toLocaleDateString(loc(), { month: 'short', day: 'numeric', year: 'numeric' }) : 'Today')}</span>
           <span class="ss-mr">${u.roles.filter((r) => ROLES[r]).map((r) => `<span class="role-chip" style="--rc:${ROLES[r].color}">${esc(ROLES[r].name)}</span>`).join('') || '<span class="hint">None</span>'}</span>
-          <span class="ss-tr-acts">${m !== 'you' ? `<button class="ico-btn" type="button" data-ss-mem="${esc(m)}" aria-label="Member options">${I.more}</button>` : '<span class="tag" style="background:var(--yellow);color:#000">OWNER</span>'}</span>${t ? '' : ''}</div>`; }).join('')}</div>`;
+          <span class="ss-tr-acts">${m !== (s.owner || 'you') ? `<button class="ico-btn" type="button" data-ss-mem="${esc(m)}" aria-label="Member options">${I.more}</button>` : '<span class="tag" style="background:var(--yellow);color:#000">OWNER</span>'}</span>${t ? '' : ''}</div>`; }).join('')}</div>`;
     }
     case 'bans': {
       const list = state.bans[s.id] || [];
@@ -6381,9 +6427,8 @@ function rgbToHsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max
 function hslToRgb([h, s, l]) { if (!s) return [l * 255, l * 255, l * 255]; const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; const k = (t) => { t = (t + 1) % 1; return 255 * (t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p); }; return [k(h + 1 / 3), k(h), k(h - 1 / 3)]; }
 function relLum(c) { const [r, g, b] = c.map(srgbToLin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
 function profileTheme(id) {
-  if (id !== 'you') return null;
-  const p = state.config.profile;
-  if (!p.themeOn) return null;
+  const p = profOf(id);
+  if (!p || !p.themeOn || !okHex(p.themeP) || !okHex(p.themeS)) return null;
   const c1 = hexToRgb(p.themeP), c2 = hexToRgb(p.themeS);
   // Dark when the primary colour's perceived brightness is under half.
   const dark = 1 - (0.299 * c1[0] + 0.587 * c1[1] + 0.114 * c1[2]) / 255 > 0.5;
@@ -6401,6 +6446,620 @@ function profileThemeAttrs(id) {
   if (!t) return { cls: '', style: '' };
   return { cls: ` themed ${t.dark ? 'pt-dark' : 'pt-light'}`, style: `--pt1:${t.p};--pt2:${t.s};--ptbg:${t.bg};--ptbtn:${t.btn};--ptov:${t.overlay};` };
 }
+
+/* ============================================================================
+   Online mode: real accounts, servers, messages, DMs, friends, presence and
+   typing through the chudcord server (server/server.js). Without a server the
+   app keeps working offline exactly as before.
+   ========================================================================== */
+
+const SESSION_KEY = 'chudcord-session';
+const ONLINE_STORE = 'chudcord-online-v1';
+const MODE_KEY = 'chudcord-mode';
+const LOCAL_BOTS = ['rencord', 'bors', 'rustfmt'];
+const ONLINE = { url: '', token: '', ws: null, me: null, ready: false, synced: null, retry: 0, timer: 0, syncTimer: 0, users: new Set(), adoptProfile: false, typingSent: 0, closing: false };
+const isOnline = () => !!ONLINE.token;
+
+function readJson(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } }
+function writeJson(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch { return false; } }
+function cleanUrl(u) { return String(u || '').trim().replace(/\/+$/, ''); }
+
+/* ---------- ids: the server's id for me <-> the app's 'you' ---------- */
+const ID_KEYS = new Set(['authorId', 'owner', 'uid', 'userId', 'by']);
+const NO_MAP_KEYS = new Set(['words', 'tags', 'wave', 'perms', 'everyonePerms', 'url']);
+function mapIds(v, from, to) {
+  if (Array.isArray(v)) return v.map((x) => (x === from ? to : mapIds(x, from, to)));
+  if (v && typeof v === 'object') {
+    const o = {};
+    for (const [k, x] of Object.entries(v)) {
+      if (NO_MAP_KEYS.has(k)) o[k] = x;
+      else if (ID_KEYS.has(k) && x === from) o[k] = to;
+      else if (k === 'text' && typeof x === 'string') o[k] = x.split(`<@${from}>`).join(`<@${to}>`);
+      else if (k === 'timeouts' && x && typeof x === 'object' && !Array.isArray(x)) o[k] = Object.fromEntries(Object.entries(x).map(([a, b]) => [a === from ? to : a, b]));
+      else o[k] = mapIds(x, from, to);
+    }
+    return o;
+  }
+  return v;
+}
+const toLocal = (v) => (ONLINE.me ? mapIds(v, ONLINE.me.id, 'you') : v);
+const toRemote = (v) => (ONLINE.me ? mapIds(v, 'you', ONLINE.me.id) : v);
+function localKey(key) {
+  if (!key.startsWith('dm:')) return key;
+  const pair = key.slice(3).split('|');
+  const other = pair.find((x) => x !== ONLINE.me.id) || pair[0];
+  return 'dm:' + other;
+}
+function remoteKey(key) {
+  if (!key.startsWith('dm:')) return key;
+  return 'dm:' + [ONLINE.me.id, key.slice(3)].sort().join('|');
+}
+function isOnlineKey(key) {
+  if (key.startsWith('th:')) return false;
+  if (key.startsWith('dm:')) return ONLINE.users.has(key.slice(3));
+  const info = chInfo(key);
+  return !!(info && info.server);
+}
+
+/* ---------- people ---------- */
+const COS_OK = { nameFont: () => NAME_FONTS.map((x) => x[0]), nameEffect: () => NAME_EFFECTS.map((x) => x[0]), decoration: () => DECORATIONS.map((x) => x[0]), nameplate: () => NAMEPLATES.map((x) => x[0]), frame: () => FRAMES.map((x) => x[0]) };
+function addUser(pub) {
+  if (!pub || !pub.id) return;
+  if (ONLINE.me && pub.id === ONLINE.me.id) { ONLINE.me = pub; return; }
+  const p = Object.assign({}, pub.profile);
+  for (const [k, list] of Object.entries(COS_OK)) if (p[k] && !list().includes(p[k])) delete p[k];
+  for (const k of ['color', 'banner', 'nameC1', 'nameC2', 'themeP', 'themeS']) if (p[k] && !/^#[0-9a-f]{6}$/i.test(p[k])) delete p[k];
+  const prev = USERS[pub.id] || {};
+  USERS[pub.id] = {
+    name: p.name || pub.username, username: pub.username, avatar: '', avatarImg: typeof p.avatarImg === 'string' && p.avatarImg.startsWith('data:image/') ? p.avatarImg : '',
+    color: p.color || '#5865f2', banner: p.banner || p.color || '#5865f2', bio: p.bio || '', pronouns: p.pronouns || '', roles: prev.roles || [],
+    status: pub.status || prev.status || 'offline', device: 'desktop', since: pub.since, guest: !!pub.guest, online: true,
+    activity: p.customText || p.customEmoji ? { type: 'custom', emoji: p.customEmoji || '', text: p.customText || '' } : null,
+    clan: p.clan ? { tag: p.clan.slice(0, 4).toUpperCase(), icon: '🏷️' } : null,
+    badges: pub.guest ? [] : ['✅'], profile: p
+  };
+  ONLINE.users.add(pub.id);
+}
+function profilePayload() {
+  const p = state.config.profile;
+  const out = {};
+  for (const k of ['name', 'pronouns', 'color', 'banner', 'bio', 'customEmoji', 'customText', 'clan', 'nameFont', 'nameEffect', 'nameC1', 'nameC2', 'decoration', 'nameplate', 'frame', 'themeOn', 'themeP', 'themeS', 'status']) out[k] = p[k];
+  out.avatarImg = p.avatarImg && p.avatarImg.length < 290000 ? p.avatarImg : '';
+  return out;
+}
+
+/* ---------- what has been synced, to work out what changed ---------- */
+function msgEntry(m) {
+  const mine = (bag) => Object.entries(bag || {}).filter(([, u]) => Array.isArray(u) && u.includes('you')).map(([e]) => e).sort().join('\u0001');
+  const vote = m.poll ? m.poll.answers.findIndex((a) => (a.v || []).includes('you')) : -1;
+  return { a: m.authorId, t: m.text || '', p: !!m.pinned, d: !!m.deleted, r: mine(m.reactions), b: mine(m.burst), v: vote, e: !!m.ephemeral };
+}
+function structOf(s) {
+  const bans = (state.bans[s.id] || []).map((b) => ({ uid: b.uid, reason: b.reason || '', at: b.at }));
+  const to = Object.fromEntries(Object.entries(state.timeouts[s.id] || {}).filter(([, v]) => v > Date.now()));
+  return {
+    id: s.id, name: s.name, icon: s.icon, color: s.color, description: s.description || '', sysChannel: s.sysChannel || '', sysFlags: s.sysFlags, defNotif: s.defNotif, automod: s.automod, everyonePerms: s.everyonePerms,
+    members: s.members.filter((m) => !LOCAL_BOTS.includes(m)), bans, timeouts: to,
+    categories: s.categories.map((c) => ({ id: c.id, name: c.name, channels: c.channels.map((ch) => { const o = { id: ch.id, name: ch.name, type: ch.type, topic: ch.topic || '' }; if (ch.stage) o.stage = true; if (ch.nsfw) o.nsfw = true; if (ch.slowmode) o.slowmode = ch.slowmode; if (ch.tags) o.tags = ch.tags; return o; }) }))
+  };
+}
+function syncView() {
+  const v = { servers: {}, owners: {}, messages: {}, profile: JSON.stringify(profilePayload()), friends: state.friends.slice(), pending: state.pending.map((p) => p.id + ':' + p.dir) };
+  for (const s of state.servers) { v.servers[s.id] = JSON.stringify(structOf(s)); v.owners[s.id] = s.owner; }
+  for (const [key, list] of Object.entries(state.messages)) {
+    if (!isOnlineKey(key)) continue;
+    const o = {};
+    for (const m of list) o[m.id] = msgEntry(m);
+    v.messages[key] = o;
+  }
+  return v;
+}
+function stripLocal(m) {
+  const o = Object.assign({}, m);
+  for (const k of ['reactions', 'burst', 'pinned', 'history', 'deleted', 'edited', 'ephemeral', 'pending']) delete o[k];
+  return o;
+}
+function diffOps() {
+  const prev = ONLINE.synced, cur = syncView(), ops = [];
+  if (!prev) return ops;
+  for (const id of Object.keys(cur.servers)) {
+    const s = serverById(id);
+    if (!(id in prev.servers)) ops.push({ t: 'server.create', server: toRemote(structOf(s)) });
+    else if (cur.servers[id] !== prev.servers[id]) ops.push({ t: 'server.update', server: toRemote(structOf(s)) });
+  }
+  for (const id of Object.keys(prev.servers)) if (!(id in cur.servers)) ops.push({ t: prev.owners[id] === 'you' || !prev.owners[id] ? 'server.delete' : 'server.leave', sid: id });
+  for (const [key, C] of Object.entries(cur.messages)) {
+    const P = prev.messages[key] || {};
+    const rk = remoteKey(key);
+    const list = msgs(key);
+    for (const [id, c] of Object.entries(C)) {
+      const p = P[id];
+      if (!p) {
+        if (c.a === 'you' && !c.e && !c.d) { const m = list.find((x) => x.id === id); if (m) ops.push({ t: 'msg.create', ch: rk, msg: toRemote(stripLocal(m)) }); }
+        continue;
+      }
+      if (c.d && !p.d) { ops.push({ t: 'msg.delete', ch: rk, id }); continue; }
+      if (c.t !== p.t && c.a === 'you') ops.push({ t: 'msg.edit', ch: rk, id, text: toRemote({ text: c.t }).text });
+      if (c.p !== p.p) ops.push({ t: 'msg.pin', ch: rk, id, pinned: c.p });
+      for (const [field, kind] of [['r', 'reactions'], ['b', 'burst']]) {
+        const a = new Set(p[field] ? p[field].split('\u0001') : []), b = new Set(c[field] ? c[field].split('\u0001') : []);
+        for (const e of b) if (!a.has(e)) ops.push({ t: 'msg.react', ch: rk, id, kind, emoji: e, on: true });
+        for (const e of a) if (!b.has(e)) ops.push({ t: 'msg.react', ch: rk, id, kind, emoji: e, on: false });
+      }
+      if (c.v !== p.v) ops.push({ t: 'msg.vote', ch: rk, id, i: c.v });
+    }
+    for (const id of Object.keys(P)) if (!(id in C) && !P[id].d && !P[id].e) ops.push({ t: 'msg.delete', ch: rk, id });
+  }
+  if (cur.profile !== prev.profile) ops.push({ t: 'profile', profile: JSON.parse(cur.profile) });
+  for (const id of cur.friends) if (!prev.friends.includes(id)) ops.push({ t: 'friend.accept', uid: id });
+  for (const id of prev.friends) if (!cur.friends.includes(id)) ops.push({ t: 'friend.remove', uid: id });
+  const curPend = new Set(cur.pending.map((x) => x.split(':')[0]));
+  for (const x of prev.pending) { const id = x.split(':')[0]; if (!curPend.has(id) && !cur.friends.includes(id)) ops.push({ t: 'friend.remove', uid: id }); }
+  return ops;
+}
+function wsSend(m) { if (ONLINE.ws && ONLINE.ws.readyState === 1) ONLINE.ws.send(JSON.stringify(m)); }
+function flushSync() {
+  clearTimeout(ONLINE.syncTimer); ONLINE.syncTimer = 0;
+  if (!ONLINE.ready) return;
+  const ops = diffOps();
+  ONLINE.synced = syncView();
+  ops.forEach(wsSend);
+}
+function queueSync() { if (!ONLINE.syncTimer) ONLINE.syncTimer = setTimeout(flushSync, 40); }
+// Keep the synced copy in step with changes that came from the server, so they are not sent back.
+function syncedSetMsg(key, m) { if (!ONLINE.synced) return; (ONLINE.synced.messages[key] || (ONLINE.synced.messages[key] = {}))[m.id] = msgEntry(m); }
+function syncedDelMsg(key, id) { if (ONLINE.synced && ONLINE.synced.messages[key]) delete ONLINE.synced.messages[key][id]; }
+
+/* ---------- saving while online ---------- */
+const ONLINE_STATE_KEYS = ['servers', 'messages', 'dms', 'friends', 'pending', 'unread', 'folders', 'order', 'route', 'threads', 'pinnedCh', 'saved', 'reminders', 'events', 'lastChannel', 'collapsed', 'muted', 'bans', 'timeouts', 'audit', 'blocked', 'nicknames', 'roleEdits'];
+let onlineSaveTimer = 0;
+const offlineSave = save;
+save = function (now = false) {
+  if (!isOnline()) return offlineSave(now);
+  queueSync();
+  const run = () => {
+    onlineSaveTimer = 0;
+    const cache = { v: 1, url: ONLINE.url, me: ONLINE.me, users: [...ONLINE.users].map((id) => ({ id, u: USERS[id] })) };
+    for (const k of ONLINE_STATE_KEYS) cache[k] = state[k];
+    cache.messages = Object.fromEntries(Object.entries(state.messages).map(([k, l]) => [k, l.slice(-150)]));
+    if (!writeJson(ONLINE_STORE, cache)) { delete cache.messages; writeJson(ONLINE_STORE, cache); }
+    // Settings (theme, profile and so on) stay shared with offline mode.
+    const off = readJson(STORE_KEY);
+    if (off && off.v === 2) { off.config = state.config; writeJson(STORE_KEY, off); }
+  };
+  if (now) { clearTimeout(onlineSaveTimer); run(); return; }
+  if (!onlineSaveTimer) onlineSaveTimer = setTimeout(run, 400);
+};
+
+if (state.config.meta && state.config.meta.appName === 'RustCord Web') state.config.meta.appName = 'ChudCord Web';
+
+/* ---------- start-up: swap to the online copy before the app draws ---------- */
+(function enterOnlineAtLoad() {
+  const sess = readJson(SESSION_KEY);
+  if (!sess || !sess.token || !sess.url) return;
+  ONLINE.url = sess.url; ONLINE.token = sess.token;
+  const c = readJson(ONLINE_STORE);
+  for (const k of ['servers', 'messages', 'dms', 'friends', 'pending', 'unread', 'folders', 'order', 'threads', 'pinnedCh', 'saved', 'reminders', 'events', 'lastChannel', 'collapsed', 'muted', 'bans', 'timeouts', 'audit', 'blocked', 'nicknames', 'roleEdits']) {
+    state[k] = c && c.url === sess.url && c[k] !== undefined ? c[k] : (Array.isArray(state[k]) ? [] : {});
+  }
+  state.route = c && c.url === sess.url && c.route ? c.route : { kind: 'home' };
+  if (c && c.url === sess.url) {
+    ONLINE.me = c.me || null;
+    for (const { id, u } of c.users || []) if (u) { USERS[id] = Object.assign(u, { status: 'offline' }); ONLINE.users.add(id); }
+  }
+  rebuildIndex();
+})();
+
+/* ---------- connection ---------- */
+function onlineBar(text, kind) {
+  let el = document.getElementById('onlineBar');
+  if (!text) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'onlineBar'; document.body.appendChild(el); }
+  el.className = 'online-bar ' + (kind || '');
+  el.textContent = text;
+}
+function connect() {
+  clearTimeout(ONLINE.timer);
+  if (!isOnline()) return;
+  let ws;
+  try { ws = new WebSocket(ONLINE.url.replace(/^http/, 'ws') + '/ws'); } catch { scheduleReconnect(); return; }
+  ONLINE.ws = ws;
+  ws.onopen = () => { ws.send(JSON.stringify({ t: 'auth', token: ONLINE.token })); };
+  ws.onmessage = (ev) => {
+    let d; try { d = JSON.parse(ev.data); } catch { return; }
+    const h = INBOUND[d.t];
+    if (h) { try { h(d); } catch (e) { console.error('online', d.t, e); } }
+  };
+  ws.onclose = () => {
+    if (ONLINE.ws !== ws) return;
+    ONLINE.ready = false; ONLINE.ws = null;
+    for (const id of ONLINE.users) if (USERS[id]) USERS[id].status = 'offline';
+    if (!ONLINE.closing && isOnline()) scheduleReconnect();
+  };
+}
+function scheduleReconnect() {
+  const wait = Math.min(30000, 1000 * 2 ** ONLINE.retry);
+  ONLINE.retry += 1;
+  onlineBar(`Connection lost. Reconnecting in ${Math.round(wait / 1000)}s…`, 'warn');
+  ONLINE.timer = setTimeout(() => { onlineBar('Connecting…', 'warn'); connect(); }, wait);
+}
+
+/* ---------- messages from the server ---------- */
+function applyServer(raw) {
+  const s = toLocal(raw);
+  const local = { id: s.id, owner: s.owner, name: s.name, icon: s.icon, color: s.color, description: s.description, members: s.members, categories: s.categories, invite: s.invite, sysChannel: s.sysChannel, sysFlags: s.sysFlags, defNotif: s.defNotif, automod: s.automod, everyonePerms: s.everyonePerms, boosts: 0 };
+  const i = state.servers.findIndex((x) => x.id === s.id);
+  if (i >= 0) state.servers[i] = local; else { state.servers.push(local); if (!state.order.includes(s.id) && !state.folders.some((f) => f.servers.includes(s.id))) state.order.push(s.id); }
+  state.bans[s.id] = s.bans || [];
+  state.timeouts[s.id] = s.timeouts || {};
+  // Drop any offline-only helper messages in this server's channels.
+  for (const c of local.categories) for (const ch of c.channels) if (state.messages[ch.id]) state.messages[ch.id] = state.messages[ch.id].filter((m) => !LOCAL_BOTS.includes(m.authorId) || m.ephemeral);
+  return local;
+}
+function removeServerLocal(sid) {
+  const s = serverById(sid);
+  if (!s) return;
+  for (const c of s.categories) for (const ch of c.channels) { delete state.messages[ch.id]; delete state.unread[ch.id]; if (ONLINE.synced) delete ONLINE.synced.messages[ch.id]; }
+  state.servers = state.servers.filter((x) => x.id !== sid);
+  state.order = state.order.filter((x) => x !== sid);
+  state.folders.forEach((f) => { f.servers = f.servers.filter((x) => x !== sid); });
+  state.folders = state.folders.filter((f) => f.servers.length);
+  if (ONLINE.synced) { delete ONLINE.synced.servers[sid]; delete ONLINE.synced.owners[sid]; }
+  if (ui.voice.channelId && !chInfo(ui.voice.channelId)) disconnectVoice();
+}
+function refreshAfterChange(opts = {}) {
+  rebuildIndex();
+  const r = state.route;
+  if ((r.kind === 'server' || r.kind === 'voice' || r.kind === 'guide') && !serverById(r.serverId)) { state.route = { kind: 'home' }; renderAll(); }
+  else if (opts.all) renderAll();
+  else { renderRail(); renderSidebar(); renderTitlebar(); updateTitle(); if ($('msgs') && opts.chat) renderMessages({ keep: true }); renderSidePanel(); }
+  if (typeof refreshServerSettings === 'function') refreshServerSettings();
+}
+function setFriends(d) {
+  (d.users || []).forEach(addUser);
+  state.friends = toLocal(d.friends || []).filter((x) => USERS[x]);
+  state.pending = (d.pending || []).filter((p) => p && USERS[p.id]).map((p) => ({ id: p.id, dir: p.dir === 'in' ? 'in' : 'out' }));
+  if (ONLINE.synced) { ONLINE.synced.friends = state.friends.slice(); ONLINE.synced.pending = state.pending.map((p) => p.id + ':' + p.dir); }
+}
+const INBOUND = {
+  ready(d) {
+    const pending = ONLINE.synced ? diffOps() : [];
+    ONLINE.retry = 0;
+    const first = !ONLINE.me || ONLINE.me.id !== d.me.id;
+    ONLINE.me = d.me;
+    if (ONLINE.adoptProfile && d.me.profile) {
+      const p = Object.assign({}, state.config.profile, d.me.profile);
+      state.config.profile = p; state.config = sanitizeConfig(state.config); applyTheme();
+      ONLINE.adoptProfile = false;
+    }
+    state.config.profile.username = d.me.username;
+    d.users.forEach(addUser);
+    const oldIds = {};
+    for (const [k, l] of Object.entries(state.messages)) oldIds[k] = new Set(l.map((m) => m.id));
+    const keepServers = new Set(d.servers.map((s) => s.id));
+    for (const s of state.servers.slice()) if (!keepServers.has(s.id)) removeServerLocal(s.id);
+    d.servers.forEach(applyServer);
+    const next = {};
+    for (const [k, v] of Object.entries(state.messages)) if (k.startsWith('th:')) next[k] = v;
+    const dmTimes = [];
+    for (const [key, list] of Object.entries(d.messages)) {
+      const lk = localKey(key);
+      next[lk] = list.map(toLocal);
+      if (lk.startsWith('dm:')) dmTimes.push([lk.slice(3), list.length ? list[list.length - 1].ts : 0]);
+      if (!first && oldIds[lk] && currentChannelId() !== lk) {
+        const fresh = next[lk].filter((m) => !oldIds[lk].has(m.id) && m.authorId !== 'you');
+        if (fresh.length) { const u = state.unread[lk] || { n: 0, m: 0, from: fresh[0].id }; u.n += fresh.length; if (lk.startsWith('dm:') || fresh.some(mentionsMe)) u.m += fresh.length; state.unread[lk] = u; }
+      }
+    }
+    state.messages = next;
+    dmTimes.sort((a, b) => b[1] - a[1]);
+    state.dms = [...new Set(dmTimes.map((x) => x[0]).concat(state.dms.filter((id) => ONLINE.users.has(id))))];
+    setFriends(d);
+    rebuildIndex();
+    ONLINE.synced = syncView();
+    ONLINE.ready = true;
+    onlineBar('');
+    pending.forEach(wsSend);
+    wsSend({ t: 'profile', profile: profilePayload() });
+    save();
+    refreshAfterChange({ all: true });
+    checkInviteHash();
+  },
+  'auth.failed'() {
+    toast('Your session expired. Please sign in again.', '🔑');
+    leaveOnline(true);
+  },
+  'msg.create'(d) {
+    flushSync();
+    const key = localKey(d.ch), m = toLocal(d.msg);
+    const list = msgs(key);
+    const i = list.findIndex((x) => x.id === m.id);
+    syncedSetMsg(key, m);
+    if (i >= 0) { list[i] = Object.assign(list[i], m); delete list[i].pending; save(); if (currentChannelId() === key) renderMessages({ keep: true }); return; }
+    if (m.authorId === 'you') { list.push(m); save(); if (currentChannelId() === key) renderMessages({ toBottom: true }); return; }
+    ui.typing[key] = null;
+    incoming(key, m);
+  },
+  'msg.update'(d) {
+    flushSync();
+    const key = localKey(d.ch), m = toLocal(d.msg);
+    const list = msgs(key);
+    const i = list.findIndex((x) => x.id === m.id);
+    if (i < 0) return;
+    const keep = list[i].history;
+    list[i] = Object.assign({}, m, keep ? { history: keep } : {});
+    syncedSetMsg(key, list[i]);
+    save();
+    if (currentChannelId() === key) renderMessages({ keep: true });
+  },
+  'msg.delete'(d) {
+    flushSync();
+    const key = localKey(d.ch);
+    syncedDelMsg(key, d.id);
+    const list = msgs(key), m = list.find((x) => x.id === d.id);
+    if (!m) return;
+    if (state.config.plugins.messageLogger && m.text && m.authorId !== 'you') m.deleted = true;
+    else state.messages[key] = list.filter((x) => x.id !== d.id);
+    if (m.deleted) syncedSetMsg(key, m);
+    save();
+    if (currentChannelId() === key) renderMessages({ keep: true });
+  },
+  'msg.blocked'(d) {
+    const key = localKey(d.ch);
+    state.messages[key] = msgs(key).filter((x) => x.id !== d.id);
+    syncedDelMsg(key, d.id);
+    const note = { id: uid(), authorId: 'you', ts: Date.now(), text: `Your message was blocked by **AutoMod** in **${d.server}** because it contains a word this server has blocked. Only you can see this.`, ephemeral: true };
+    msgs(key).push(note); syncedSetMsg(key, note);
+    save(); if (currentChannelId() === key) renderMessages({ toBottom: true });
+  },
+  error(d) {
+    if (d.ref && d.ch) { const key = localKey(d.ch); state.messages[key] = msgs(key).filter((x) => x.id !== d.ref); syncedDelMsg(key, d.ref); save(); if (currentChannelId() === key) renderMessages({ keep: true }); }
+    toast(d.error || 'Something went wrong.', '⚠️');
+  },
+  'server.update'(d) {
+    flushSync();
+    (d.users || []).forEach(addUser);
+    const s = applyServer(d.server);
+    if (ONLINE.synced) { ONLINE.synced.servers[s.id] = JSON.stringify(structOf(s)); ONLINE.synced.owners[s.id] = s.owner; }
+    if (d.rejected) toast('Only the server owner can change that.', '🔒');
+    save();
+    refreshAfterChange({ chat: true });
+  },
+  'server.remove'(d) {
+    const s = serverById(d.sid);
+    if (!s) return;
+    const name = s.name;
+    removeServerLocal(d.sid);
+    save();
+    refreshAfterChange({ all: true });
+    if (d.reason === 'kicked') toast(`You were kicked from ${name}.`, '👢');
+    else if (d.reason === 'banned') toast(`You were banned from ${name}.`, '🔨');
+    else if (d.reason === 'deleted' && s.owner !== 'you') toast(`${name} was deleted by its owner.`, '🗑️');
+  },
+  joined(d) { const s = serverById(d.sid); if (s) { selectServer(d.sid); toast(`Welcome to ${s.name}!`, '🎉'); } },
+  'user.update'(d) {
+    addUser(d.user);
+    if (d.user.id !== (ONLINE.me && ONLINE.me.id)) { save(); renderSidebar(); renderSidePanel(); if ($('msgs')) renderMessages({ keep: true }); }
+  },
+  presence(d) {
+    if (!USERS[d.id]) return;
+    USERS[d.id].status = d.status;
+    renderSidebar(); renderSidePanel();
+    if (state.route.kind === 'home' && !state.route.dm) renderFriends();
+  },
+  typing(d) {
+    const key = localKey(d.ch);
+    ui.typing[key] = d.uid;
+    clearTimeout(ui.typingTimers && ui.typingTimers[key]);
+    ui.typingTimers = ui.typingTimers || {};
+    ui.typingTimers[key] = setTimeout(() => { if (ui.typing[key] === d.uid) { ui.typing[key] = null; renderTypingAll(); } }, 6000);
+    renderTypingAll();
+  },
+  friends(d) {
+    const before = state.pending.filter((p) => p.dir === 'in').map((p) => p.id);
+    setFriends(d);
+    const fresh = state.pending.filter((p) => p.dir === 'in' && !before.includes(p.id));
+    fresh.forEach((p) => toast(`${getUser(p.id).name} sent you a friend request.`, '📮'));
+    save(); renderRail(); renderSidebar(); updateTitle();
+    if (state.route.kind === 'home' && !state.route.dm) renderFriends();
+  },
+  'friend.result'(d) {
+    const msg = $('addFriendMsg');
+    const text = d.ok ? (d.accepted ? `You and ${d.name} are now friends!` : `Success! Your friend request to ${d.name} was sent.`) : d.error;
+    if (msg) { msg.className = 'add-msg ' + (d.ok ? 'ok' : 'err'); msg.textContent = text; }
+    else if (!d.accepted) toast(text, d.ok ? '📮' : '⚠️');
+    if (d.ok && $('addFriendInput')) { $('addFriendInput').value = ''; $('addFriendBtn').disabled = true; }
+  }
+};
+
+/* ---------- features that behave differently online ---------- */
+const offlineSendFriendRequest = sendFriendRequest;
+sendFriendRequest = function (raw) {
+  if (!isOnline()) return offlineSendFriendRequest(raw);
+  if (!ONLINE.ready) { toast('Not connected yet.', '⏳'); return; }
+  wsSend({ t: 'friend.request', username: raw });
+};
+const offlineAddFriendDirect = addFriendDirect;
+addFriendDirect = function (id) {
+  if (!isOnline() || !ONLINE.users.has(id)) return offlineAddFriendDirect(id);
+  wsSend({ t: 'friend.request', uid: id });
+};
+function onlineInviteLink(s) {
+  if (!isOnline() || !s || !s.invite) return '';
+  const base = /^https?:/.test(location.protocol) ? location.origin + location.pathname : ONLINE.url + '/';
+  return `${base}#invite/${s.invite}`;
+}
+function joinServerModal() {
+  openModal({
+    title: 'Join a Server', center: true, sub: 'Enter an invite below to join an existing server.',
+    body: `<div class="field"><label for="joinCode">Invite link <span style="color:var(--red)">*</span></label><input class="input" id="joinCode" placeholder="https://…#invite/hTKzmak" autocomplete="off"></div>
+      <div class="field"><label>Invites should look like</label><p class="hint">hTKzmak<br>…/#invite/hTKzmak</p></div>`,
+    foot: `<button class="btn link" type="button" data-close>Back</button><button class="btn" type="button" id="joinGo">Join Server</button>`,
+    onMount(l) {
+      const go = () => {
+        const v = l.querySelector('#joinCode').value.trim();
+        if (!v) { toast('Paste an invite link or code.', '🔗'); return; }
+        if (!ONLINE.ready) { toast('Not connected yet.', '⏳'); return; }
+        wsSend({ t: 'server.join', code: v }); closeModal(l);
+      };
+      l.querySelector('#joinGo').addEventListener('click', go);
+      l.querySelector('#joinCode').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
+    }
+  });
+}
+document.addEventListener('input', (ev) => {
+  if (!isOnline() || !ONLINE.ready || ev.target.id !== 'composer') return;
+  const ch = currentChannelId();
+  if (!ch || !isOnlineKey(ch) || !ev.target.value.trim()) return;
+  if (Date.now() - ONLINE.typingSent < 3000) return;
+  ONLINE.typingSent = Date.now();
+  wsSend({ t: 'typing', ch: remoteKey(ch) });
+});
+
+function checkInviteHash() {
+  const m = /#invite\/([\w-]+)/.exec(location.hash);
+  if (!m) return;
+  if (!isOnline()) { toast('Sign in to join this server.', '🔗'); return; }
+  if (!ONLINE.ready) return; // handled once connected
+  history.replaceState(null, '', location.pathname + location.search);
+  wsSend({ t: 'server.join', code: m[1] });
+}
+window.addEventListener('hashchange', checkInviteHash);
+
+/* ---------- signing in and out ---------- */
+function candidateUrl() {
+  const sess = readJson(SESSION_KEY);
+  if (sess && sess.url) return sess.url;
+  const cfg = cleanUrl(window.CHUDCORD && window.CHUDCORD.server);
+  if (cfg) return cfg;
+  return /^https?:/.test(location.protocol) ? location.origin : '';
+}
+async function probe(url) {
+  if (!url) return false;
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch(url + '/api/info', { signal: ctl.signal, cache: 'no-store' });
+    clearTimeout(t);
+    const j = await r.json();
+    return j && j.app === 'chudcord';
+  } catch { return false; }
+}
+function enterOnline(url, token, adopt) {
+  writeJson(SESSION_KEY, { url, token });
+  localStorage.removeItem(MODE_KEY);
+  // Fresh online copy: nothing from offline mode is sent to the server.
+  const c = readJson(ONLINE_STORE);
+  if (!c || c.url !== url) localStorage.removeItem(ONLINE_STORE);
+  ONLINE.adoptProfile = !!adopt;
+  location.hash = location.hash.includes('invite/') ? location.hash : '';
+  if (ONLINE.adoptProfile) sessionStorage.setItem('chudcord-adopt', '1');
+  location.reload();
+}
+function leaveOnline(silent) {
+  const sess = readJson(SESSION_KEY);
+  if (sess && sess.token && !silent) fetch(sess.url + '/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: sess.token }) }).catch(() => {});
+  ONLINE.closing = true;
+  try { ONLINE.ws && ONLINE.ws.close(); } catch { /* ignore */ }
+  localStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(ONLINE_STORE);
+  location.reload();
+}
+function authScreen(url, opts = {}) {
+  document.getElementById('authScreen')?.remove();
+  const el = document.createElement('div');
+  el.id = 'authScreen';
+  el.className = 'auth';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', 'Sign in');
+  let mode = 'guest';
+  const draw = (err) => {
+    const title = { guest: 'Jump right in', login: 'Welcome back!', register: 'Create an account' }[mode];
+    const sub = { guest: 'Pick a name and start chatting. No account needed.', login: 'We\'re so excited to see you again!', register: 'Save your name, servers and friends to an account.' }[mode];
+    el.innerHTML = `<div class="auth-card">
+      <div class="auth-logo">${LOGO_SVG || ''}</div>
+      <h1>${title}</h1><p class="auth-sub">${sub}</p>
+      <div class="auth-tabs" role="tablist">${[['guest', 'Quick Join'], ['login', 'Log In'], ['register', 'Register']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${mode === k}" class="${mode === k ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
+      <form id="authForm" autocomplete="on" novalidate>
+        ${mode !== 'login' ? `<div class="field"><label for="auName">Display Name${mode === 'guest' ? ' <span class="req">*</span>' : ''}</label><input class="input" id="auName" maxlength="32" autocomplete="nickname" value="${esc(state.config.profile.name === 'You' ? '' : state.config.profile.name)}"></div>` : ''}
+        ${mode !== 'guest' ? `<div class="field"><label for="auUser">Username <span class="req">*</span></label><input class="input" id="auUser" maxlength="32" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
+        <div class="field"><label for="auPass">Password <span class="req">*</span></label><input class="input" id="auPass" type="password" maxlength="200" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}">${mode === 'register' ? '<small class="hint">At least 8 characters.</small>' : ''}</div>` : ''}
+        ${err ? `<div class="auth-err" role="alert">${esc(err)}</div>` : ''}
+        <button class="btn auth-go" type="submit">${mode === 'guest' ? 'Continue' : mode === 'login' ? 'Log In' : 'Continue'}</button>
+      </form>
+      <p class="auth-alt">${mode === 'login' ? 'Need an account? <a data-mode="register">Register</a>' : mode === 'register' ? '<a data-mode="login">Already have an account?</a>' : 'Want to keep your name? <a data-mode="register">Create an account</a>'}</p>
+      <div class="auth-foot"><span class="auth-server" title="${esc(url)}">${I.globe || ''} ${esc(url.replace(/^https?:\/\//, ''))}</span>${opts.closable ? '<a data-auth="close">Cancel</a>' : '<a data-auth="offline">Use offline instead</a>'}</div>
+      <p class="auth-note">Fan-made and not affiliated with Discord. Use a password you don't use anywhere else.</p>
+    </div>`;
+    const first = el.querySelector('input'); if (first) setTimeout(() => first.focus(), 30);
+  };
+  draw();
+  el.addEventListener('click', (ev) => {
+    const m = ev.target.closest('[data-mode]');
+    if (m) { mode = m.dataset.mode; draw(); return; }
+    const a = ev.target.closest('[data-auth]');
+    if (!a) return;
+    if (a.dataset.auth === 'offline') { localStorage.setItem(MODE_KEY, 'offline'); el.remove(); toast('Offline mode. Go online any time from Settings → Online.', '📴'); }
+    if (a.dataset.auth === 'close') el.remove();
+  });
+  el.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = el.querySelector('.auth-go');
+    const val = (id) => (el.querySelector('#' + id) || {}).value || '';
+    const body = mode === 'guest' ? { name: val('auName').trim(), profile: profilePayload() } : mode === 'login' ? { username: val('auUser').trim(), password: val('auPass') } : { username: val('auUser').trim(), password: val('auPass'), name: val('auName').trim(), profile: profilePayload() };
+    if (mode === 'guest' && !body.name) { draw('Pick a display name.'); return; }
+    btn.disabled = true; btn.textContent = '…';
+    try {
+      const r = await fetch(url + '/api/' + mode, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.token) { draw(j.error || 'Could not reach the server.'); return; }
+      if (body.name) state.config.profile.name = body.name;
+      offlineSave(true);
+      enterOnline(url, j.token, mode === 'login');
+    } catch { draw('Could not reach the server.'); }
+  });
+  document.body.appendChild(el);
+}
+function onlineLogoutConfirm() {
+  confirmModal({ title: 'Log Out', html: `<p>Log out of <b>${esc(ONLINE.url)}</b>?${ONLINE.me && ONLINE.me.guest ? ' You joined as a guest, so you won\'t be able to log back in to this account.' : ''}</p>`, confirm: 'Log Out', danger: true, onConfirm: () => leaveOnline() });
+}
+function onlineSettingsHtml() {
+  const url = isOnline() ? ONLINE.url : candidateUrl();
+  const me = ONLINE.me;
+  if (isOnline()) {
+    return `<h2>Online</h2>
+      <div class="note-box">${ONLINE.ready ? '🟢 Connected' : '🟠 Connecting…'} to <b>${esc(url)}</b></div>
+      ${row('Signed in as', me ? `${esc(me.profile && me.profile.name || '')} · @${esc(me.username)}${me.guest ? ' (guest: this name is kept on this browser only)' : ''}` : '', '')}
+      <p class="hint" style="margin:12px 0">Servers, channels, messages, reactions, pins, polls, voice messages, DMs, friends, profiles, moderation and AutoMod are shared live. Threads, forum posts, events, voice calls and role assignments stay on this device for now.</p>
+      <div class="btn-row"><button class="btn red" type="button" data-set-act="online-logout">Log Out</button></div>`;
+  }
+  return `<h2>Online</h2><p class="hint" style="margin-bottom:16px">Chat with real people through a chudcord server. Offline mode keeps everything in this browser.</p>
+    <div class="field"><label for="onUrl">Server address</label><input class="input" id="onUrl" value="${esc(url)}" placeholder="https://your-chudcord-server.onrender.com"></div>
+    <div class="btn-row"><button class="btn" type="button" data-set-act="online-connect">Go Online</button></div>`;
+}
+async function onlineConnectFromSettings() {
+  const inp = settingsEl && settingsEl.querySelector('#onUrl');
+  const url = cleanUrl(inp ? inp.value : candidateUrl());
+  if (!/^https?:\/\//.test(url)) { toast('Enter the server address, starting with https://', '🌐'); return; }
+  toast('Checking server…', '🌐');
+  if (!(await probe(url))) { toast('No chudcord server answered at that address.', '⚠️'); return; }
+  closeSettings();
+  authScreen(url, { closable: true });
+}
+
+/* ---------- boot after the app has drawn ---------- */
+window.addEventListener('DOMContentLoaded', async () => {
+  if (isOnline()) {
+    ONLINE.adoptProfile = sessionStorage.getItem('chudcord-adopt') === '1';
+    sessionStorage.removeItem('chudcord-adopt');
+    onlineBar('Connecting…', 'warn');
+    connect();
+    return;
+  }
+  if (localStorage.getItem(MODE_KEY) === 'offline') return;
+  const url = candidateUrl();
+  if (url && (await probe(url))) authScreen(url);
+});
 
 /* ============================================================================
    Events

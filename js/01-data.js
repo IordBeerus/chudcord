@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================================
-   RustCord Web — EDIT ME section.
+   ChudCord Web — EDIT ME section.
    Users, servers, channels and seed messages live below. Everything else
    (theme, profile, plugins, QuickCSS) can be changed in User Settings.
    ========================================================================== */
@@ -343,7 +343,7 @@ const SEED_LIVE = {};
 function seedMessages() { return {}; }
 
 const DEFAULT_CONFIG = {
-  meta: { appName: 'RustCord Web', cfgv: 3 },
+  meta: { appName: 'ChudCord Web', cfgv: 3 },
   profile: { name: 'You', username: 'you', pronouns: 'he/they', color: '#5865f2', banner: '#3b4bd8', bio: 'Trying every plugin. Probably breaking something.', status: 'online', customEmoji: '🦀', customText: 'rewriting it in Rust', clan: 'RUST', avatarImg: '', nameFont: 'default', nameEffect: 'solid', nameC1: '#ffffff', nameC2: '#5865f2', decoration: 'none', nameplate: 'none', frame: 'none', themeOn: false, themeP: '#1e3a8a', themeS: '#be185d' },
   appearance: { theme: 'dark', accent: '#5865f2', fontSize: 16, density: 'cozy', groupGap: 16, saturation: 100, reduceMotion: false, underlineLinks: false, roleColors: true },
   chat: { embeds: true, reactions: true, spoilers: 'click', emoticons: true, hour24: false, locale: '', jumbo: true },

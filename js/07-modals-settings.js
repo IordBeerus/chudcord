@@ -112,7 +112,7 @@ function inviteModal(sid) {
   const s = serverById(sid) || currentServer();
   if (!s) { toast('Open a server to invite people.', '🏠'); return; }
   const code = (s.id + 'crab').slice(0, 4) + Math.abs([...s.name].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 99999).toString(36);
-  const link = `https://rustcord.invalid/${code}`;
+  const link = onlineInviteLink(s) || `https://rustcord.invalid/${code}`;
   const friends = state.friends.filter((id) => !s.members.includes(id)).concat(state.friends.filter((id) => s.members.includes(id)));
   const sent = new Set();
   openModal({
@@ -120,7 +120,7 @@ function inviteModal(sid) {
     body: `<div class="fr-search" style="margin-bottom:10px"><input id="invSearch" placeholder="Search for friends" autocomplete="off">${I.search}</div>
       <div id="invList" style="max-height:220px;overflow-y:auto;margin:0 -8px"></div>
       <div class="field" style="margin:16px 0 0"><label>Or, send a server invite link to a friend</label><div class="invite-link"><input id="invLink" readonly value="${esc(link)}"><button class="btn sm" type="button" id="invCopy">Copy</button></div>
-      <p class="hint" style="font-size:12px;margin-top:8px">Your invite link expires in 7 days. This is a demo link and goes nowhere.</p></div>`,
+      <p class="hint" style="font-size:12px;margin-top:8px">${onlineInviteLink(s) ? 'Anyone with this link can join the server.' : 'Your invite link expires in 7 days. This is a demo link and goes nowhere. Go online (Settings → Online) for real invites.'}</p></div>`,
     onMount(l) {
       const draw = () => {
         const q = l.querySelector('#invSearch').value.toLowerCase();
@@ -221,7 +221,7 @@ function createServerModal() {
     body: `<div style="display:grid;place-items:center;margin:8px 0 16px"><div id="csPrev" class="rail-btn" style="border-radius:16px;width:80px;height:80px;font-size:24px;background:${color};color:#fff">${esc(initials(getUser('you').name + 's'))}</div></div>
       <div class="field"><label for="csName">Server Name</label><input class="input" id="csName" value="${esc(getUser('you').name)}'s server" maxlength="100"></div>
       <div class="accent-row" id="csColors">${colors.map((c) => `<button type="button" class="swatch${c === color ? ' on' : ''}" style="--c:${c}" data-c="${c}" aria-label="${c}"></button>`).join('')}</div>
-      <p class="hint" style="font-size:12px;margin-top:12px">By creating a server you agree to be nice to crabs. (It is saved only in this browser.)</p>`,
+      <p class="hint" style="font-size:12px;margin-top:12px">${isOnline() ? 'Your server is shared with everyone you invite.' : 'By creating a server you agree to be nice to crabs. (It is saved only in this browser.)'}</p>${isOnline() ? '<div class="join-alt"><h3>Have an invite already?</h3><button class="btn grey" type="button" id="csJoin" style="width:100%">Join a Server</button></div>' : ''}`,
     foot: `<button class="btn link" type="button" data-close>Back</button><button class="btn" type="button" id="csGo">Create</button>`,
     onMount(l) {
       const name = l.querySelector('#csName'), prev = l.querySelector('#csPrev');
@@ -229,6 +229,7 @@ function createServerModal() {
       name.addEventListener('input', sync);
       sync();
       l.querySelector('#csColors').addEventListener('click', (ev) => { const b = ev.target.closest('[data-c]'); if (!b) return; color = b.dataset.c; l.querySelectorAll('.swatch').forEach((x) => x.classList.toggle('on', x === b)); sync(); });
+      l.querySelector('#csJoin')?.addEventListener('click', () => { closeModal(l); joinServerModal(); });
       l.querySelector('#csGo').addEventListener('click', () => {
         const n = name.value.trim() || 'New Server';
         const id = 'srv-' + uid();
@@ -383,7 +384,7 @@ let settingsEl = null, settingsSec = 'account', micStream = null, micRaf = 0;
 const SET_SECTIONS = [
   ['User Settings'], ['account', 'My Account'], ['profiles', 'Profiles'], ['shop', 'Shop'], ['privacy', 'Content & Social'],
   ['App Settings'], ['appearance', 'Appearance'], ['accessibility', 'Accessibility'], ['voice', 'Voice & Video'], ['chat', 'Chat'], ['notifications', 'Notifications'], ['keybinds', 'Keybinds'], ['language', 'Language & Time'], ['advanced', 'Advanced'],
-  ['Rencord'], ['plugins', 'Plugins'], ['quickcss', 'Themes & QuickCSS'], ['backup', 'Backup & Config'],
+  ['Rencord'], ['online', 'Online'], ['plugins', 'Plugins'], ['quickcss', 'Themes & QuickCSS'], ['backup', 'Backup & Config'],
 ];
 function openSettings(sec) {
   closePopouts(); closeMenus(); hideTip();
@@ -508,7 +509,8 @@ function settingsBody(sec) {
       <h3>Full Backup</h3><p class="hint">Export settings, servers and chat history to one file, or restore one. Limit 5 MB.</p>
       <div class="btn-row"><button class="btn grey" type="button" data-set-act="backup-export">${I.download} Export backup</button><button class="btn grey" type="button" data-set-act="backup-import">${I.upload} Import backup</button></div>
       <h3>Reset</h3><button class="btn red" type="button" data-set-act="reset">Reset Demo</button>`;
-    case 'whatsnew': return `<h2>What's New</h2><div class="embed" style="--ec:var(--accent);max-width:none"><div class="e-main"><div class="e-title">RustCord Web 2.0</div><div class="e-desc md">${md('- A Discord-style layout with a title bar, server folders and a floating user panel\n- Right-click menus everywhere, hover toolbars and inline editing\n- Emoji, GIF and sticker pickers, plus `:emoji:` autocomplete\n- Voice channels with camera and screen sharing tiles\n- Friends, DMs, inbox, pins, search filters and a quick switcher (`Ctrl K`)\n- 13 - 13 Rencord plugins and live QuickCSS\n- Threads, forum channels (#ideas), Super Reactions and the text formatting toolbar\n- Pin channels and DMs, Move to… for channels and servers, Markdown file previews\n- Shop: name styles, avatar decorations, nameplates and profile frames (all free here)')}</div></div><span></span></div>`;
+    case 'online': return onlineSettingsHtml();
+    case 'whatsnew': return `<h2>What's New</h2><div class="embed" style="--ec:var(--accent);max-width:none"><div class="e-main"><div class="e-title">ChudCord Web 2.0</div><div class="e-desc md">${md('- A Discord-style layout with a title bar, server folders and a floating user panel\n- Right-click menus everywhere, hover toolbars and inline editing\n- Emoji, GIF and sticker pickers, plus `:emoji:` autocomplete\n- Voice channels with camera and screen sharing tiles\n- Friends, DMs, inbox, pins, search filters and a quick switcher (`Ctrl K`)\n- 13 - 13 Rencord plugins and live QuickCSS\n- Threads, forum channels (#ideas), Super Reactions and the text formatting toolbar\n- Pin channels and DMs, Move to… for channels and servers, Markdown file previews\n- Shop: name styles, avatar decorations, nameplates and profile frames (all free here)')}</div></div><span></span></div>`;
     default: return '';
   }
 }
@@ -595,7 +597,9 @@ async function onSettingsClick(ev) {
   switch (act) {
     case 'close': closeSettings(); break;
     case 'menu': settingsEl.classList.toggle('nav'); break;
-    case 'logout': confirmModal({ title: 'Log Out', html: '<p>Are you sure you want to log out? (There is no real account, so this just closes settings.)</p>', confirm: 'Log Out', danger: true, onConfirm: () => { closeSettings(); toast('You are still here. This is a demo. 🦀', '👋'); } }); break;
+    case 'online-logout': onlineLogoutConfirm(); break;
+    case 'online-connect': onlineConnectFromSettings(); break;
+    case 'logout': if (isOnline()) { onlineLogoutConfirm(); break; } confirmModal({ title: 'Log Out', html: '<p>Are you sure you want to log out? (There is no real account, so this just closes settings.)</p>', confirm: 'Log Out', danger: true, onConfirm: () => { closeSettings(); toast('You are still here. This is a demo. 🦀', '👋'); } }); break;
     case 'demo': toast('This field is demo-only.', '🔒'); break;
     case 'reveal-email': toast('There is no email. This is a demo. 🦀', '📧'); break;
     case 'reset': resetDemo(); break;
@@ -654,7 +658,7 @@ function downloadJson(name, data) {
 function importBackup(text) {
   let data;
   try { data = JSON.parse(text); } catch (e) { toast('That backup is not valid JSON: ' + e.message, '⚠️'); return; }
-  if (!data || data.app !== 'rustcord-web' || !data.state || typeof data.state !== 'object') { toast('That file is not a RustCord Web 2 backup.', '⚠️'); return; }
+  if (!data || data.app !== 'rustcord-web' || !data.state || typeof data.state !== 'object') { toast('That file is not a ChudCord Web 2 backup.', '⚠️'); return; }
   confirmModal({
     title: 'Import Backup', confirm: 'Import', danger: true,
     html: '<p>This replaces your current settings, servers and messages in this browser.</p>',

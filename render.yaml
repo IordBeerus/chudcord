@@ -1,0 +1,11 @@
+# One-click deploy of the chudcord chat server on Render (https://render.com).
+# In Render: New → Blueprint → pick this repository.
+services:
+  - type: web
+    name: chudcord
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/info
