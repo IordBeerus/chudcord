@@ -22,7 +22,10 @@ function profileCard(id, o = {}) {
     : `${!u.bot && !isFriend ? `<button type="button" data-act="add-friend-direct" data-uid="${esc(id)}" data-tip="Add Friend" aria-label="Add Friend">${I.invite}</button>` : ''}<button type="button" data-act="user-menu" data-uid="${esc(id)}" data-tip="More" aria-label="More">${I.more}</button>`;
   const ns = nameStyleAttrs(id);
   const pt = profileThemeAttrs(id);
-  return `<div class="profile${frameCls(id)}${pt.cls}" role="dialog" aria-label="${esc(u.name)} profile" style="${pt.style}${o.panel ? 'width:100%;border:0;border-radius:0;box-shadow:none;max-height:none;height:100%' : ''}">
+  const pfFrame = profOf(id) && profOf(id).frame;
+  const fa = pfFrame && typeof FRAME_ASSETS !== 'undefined' && FRAME_ASSETS[pfFrame];
+  const fpb = fa ? (fa.pb || 90) : 0;
+  return `<div class="profile${frameCls(id)}${pt.cls}" role="dialog" aria-label="${esc(u.name)} profile" style="${fa ? `--fpb:${fpb}px;` : ''}${pt.style}${o.panel ? 'width:100%;border:0;border-radius:0;box-shadow:none;max-height:none;height:100%' : ''}">
     <div class="pf-banner" style="${esc(bannerStyleAttr(u.banner || u.color, u.bannerImg))}"><div class="pf-tbtns">${topBtns}</div>
       <div class="pf-av">${avatarHtml(id, 80, { ring: 'var(--popout)' })}</div>${bubble}</div>
     <div class="pf-body">

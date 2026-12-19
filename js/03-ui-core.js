@@ -181,6 +181,8 @@ function openPopout(html, anchor, placement = 'bottom-start', opts = {}) {
   if (opts.id) el.id = opts.id;
   el.innerHTML = html;
   document.getElementById('layers').appendChild(el);
+  const fp = el.firstElementChild;
+  if (fp && fp.classList.contains('frame-art')) { const fpb = fp.style.getPropertyValue('--fpb'); if (fpb) el.style.paddingBottom = fpb; }
   place(el, anchor, placement, opts.gap == null ? 8 : opts.gap);
   popout = { el, anchor, onClose: opts.onClose, key: opts.key };
   if (opts.onMount) opts.onMount(el);

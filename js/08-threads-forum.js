@@ -378,7 +378,7 @@ function frameCls(id) {
   const p = profOf(id); const f = p && p.frame;
   if (!f || f === 'none' || !okKey(FRAMES, f)) return '';
   const art = typeof FRAME_ASSETS !== 'undefined' && FRAME_ASSETS[f];
-  return ` frame frame-${f}${art ? ' frame-art' + (art.pb && art.pb !== 90 ? ' fpb-' + art.pb : '') : ''}`;
+  return ` frame frame-${f}${art ? ' frame-art' : ''}`;
 }
 function frameLayerHtml(id, o = {}) {
   const p = profOf(id); const f = p && p.frame;
@@ -386,7 +386,7 @@ function frameLayerHtml(id, o = {}) {
   const a = typeof FRAME_ASSETS !== 'undefined' && FRAME_ASSETS[f];
   if (!a) return '';
   const part = (cls, src) => src ? `<img class="frame-${cls}" src="${esc(src)}" alt="" draggable="false">` : '';
-  return `<div class="frame-layer${o.panel ? ' inline' : ''}" style="--fpb:${a.pb || 90}px" aria-hidden="true">${part('mid', a.mid)}${part('top', a.top)}${part('bottom', a.bottom)}</div>`;
+  return `<div class="frame-layer${o.panel ? ' inline' : ''}" aria-hidden="true">${part('mid', a.mid)}${part('top', a.top)}${part('bottom', a.bottom)}</div>`;
 }
 function profileEffectHtml(id) {
   const p = profOf(id); const e = p && p.profileEffect;
