@@ -196,7 +196,8 @@ svg{flex:0 0 auto;display:block}
 .user-row.np .me-btn:hover{background:transparent}
 .user-row.np-anim .me-sub{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8)}
 .user-row.np-anim .me-sub span{position:relative;z-index:1}
-.user-row.np-anim .me-name{text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.55)}
+.user-row.np-anim .me-name{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.55)}
+.user-row.np-anim .me-name .ns{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.55)!important}
 .user-row.np .ua-ctl .ico-btn{color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.9))}
 .user-row.np .ua-ctl .ico-btn svg{stroke-width:2.7px}
 .user-row.np .ua-ctl .ico-btn.off{color:#ff8080}
@@ -1177,7 +1178,7 @@ body.resizing{cursor:col-resize;user-select:none}
 .np-demo.np-anim{position:relative;overflow:hidden;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.75)}
 .np-anim>.np-video,.np>.np-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none;border-radius:inherit}
 .mem.np{overflow:visible}
-.mem.np-anim .mem-name{color:var(--header)!important;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.mem.np-anim .mem-name{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.55)!important}
 .mem.np-anim .mem-act{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);opacity:.95}
 .mem.np-anim .mem-act svg{color:#fff}
 .deco-img{position:absolute;left:50%;top:50%;width:calc(var(--ds,1.7) * 100%);height:calc(var(--ds,1.7) * 100%);max-width:none;transform:translate(-50%,-50%);pointer-events:none;z-index:1;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
@@ -2191,6 +2192,10 @@ const CHANGELOG = [
     ],
     changed: [
       'GIF picker text and README now list Giphy as the live provider (the public Tenor API closed on June 30, 2026); an old TENOR_KEY still works as a fallback'
+    ],
+    fixed: [
+      'Display names with dark colors are lightened so they stay readable on dark backgrounds, and names with bright colors are darkened on the light theme',
+      'Names over video nameplates in the user area and member list now show in white with a dark shadow, so they no longer hide in the nameplate background'
     ]
   },
   {
@@ -7107,11 +7112,40 @@ function textPreviewHtml(m, a) {
 function profOf(id) { return id === 'you' ? state.config.profile : (USERS[id] && USERS[id].profile) || null; }
 const okHex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 const okKey = (list, k) => list.some((x) => x[0] === k);
+/* Name colors must stay readable on the theme. Keep hue and saturation, and
+   move lightness until the contrast against the theme background is at least 4.5:1. */
+const NS_READ_CACHE = new Map();
+function nsReadable(hex, light) {
+  const key = hex + (light ? ':light' : ':dark');
+  const hit = NS_READ_CACHE.get(key);
+  if (hit) return hit;
+  const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const rl = (h) => { const [r, g, b] = hexToRgbArr(h); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); };
+  const bgL = light ? 1 : 0.016;
+  const ratio = (h) => { const x = rl(h); return light ? 1.05 / (x + 0.05) : (x + 0.05) / (bgL + 0.05); };
+  let out = hex;
+  if (ratio(hex) < 4.5) {
+    const [r, g, b] = hexToRgbArr(hex).map((v) => v / 255);
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    const l0 = (mx + mn) / 2, sat = d ? d / (1 - Math.abs(2 * l0 - 1)) : 0, h = hueOf(hex);
+    let lo = light ? 0 : l0, hi = light ? l0 : 1;
+    out = light ? '#111111' : '#ffffff';
+    for (let i = 0; i < 18; i++) {
+      const mid = (lo + hi) / 2, c = hslHex(h, sat, mid);
+      if (ratio(c) >= 4.5) { out = c; if (light) lo = mid; else hi = mid; }
+      else if (light) hi = mid; else lo = mid;
+    }
+  }
+  NS_READ_CACHE.set(key, out);
+  return out;
+}
 function nameStyleAttrs(id) {
   const p = profOf(id);
   if (!p || !okKey(NAME_FONTS, p.nameFont || 'default') || !okKey(NAME_EFFECTS, p.nameEffect || 'solid') || !okHex(p.nameC1 || '#ffffff') || !okHex(p.nameC2 || '#5865f2')) return { cls: '', style: '' };
   if ((p.nameFont || 'default') === 'default' && (p.nameEffect || 'solid') === 'solid' && (p.nameC1 || '#ffffff').toLowerCase() === '#ffffff') return { cls: '', style: '' };
-  return { cls: ` ns ns-f-${p.nameFont || 'default'} ns-x-${p.nameEffect || 'solid'}`, style: `--n1:${p.nameC1 || '#ffffff'};--n2:${p.nameC2 || '#5865f2'};` };
+  const th = (typeof THEMES !== 'undefined' && THEMES[state.config.appearance.theme]) || THEMES.dark;
+  const light = !!th.light;
+  return { cls: ` ns ns-f-${p.nameFont || 'default'} ns-x-${p.nameEffect || 'solid'}`, style: `--n1:${nsReadable(p.nameC1 || '#ffffff', light)};--n2:${nsReadable(p.nameC2 || '#5865f2', light)};` };
 }
 function decorationHtml(id, s) {
   const p = profOf(id);

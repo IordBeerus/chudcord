@@ -18,6 +18,10 @@ const CHANGELOG = [
     ],
     changed: [
       'GIF picker text and README now list Giphy as the live provider (the public Tenor API closed on June 30, 2026); an old TENOR_KEY still works as a fallback'
+    ],
+    fixed: [
+      'Display names with dark colors are lightened so they stay readable on dark backgrounds, and names with bright colors are darkened on the light theme',
+      'Names over video nameplates in the user area and member list now show in white with a dark shadow, so they no longer hide in the nameplate background'
     ]
   },
   {

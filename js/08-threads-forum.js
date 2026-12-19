@@ -314,11 +314,40 @@ function textPreviewHtml(m, a) {
 function profOf(id) { return id === 'you' ? state.config.profile : (USERS[id] && USERS[id].profile) || null; }
 const okHex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 const okKey = (list, k) => list.some((x) => x[0] === k);
+/* Name colors must stay readable on the theme. Keep hue and saturation, and
+   move lightness until the contrast against the theme background is at least 4.5:1. */
+const NS_READ_CACHE = new Map();
+function nsReadable(hex, light) {
+  const key = hex + (light ? ':light' : ':dark');
+  const hit = NS_READ_CACHE.get(key);
+  if (hit) return hit;
+  const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const rl = (h) => { const [r, g, b] = hexToRgbArr(h); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); };
+  const bgL = light ? 1 : 0.016;
+  const ratio = (h) => { const x = rl(h); return light ? 1.05 / (x + 0.05) : (x + 0.05) / (bgL + 0.05); };
+  let out = hex;
+  if (ratio(hex) < 4.5) {
+    const [r, g, b] = hexToRgbArr(hex).map((v) => v / 255);
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    const l0 = (mx + mn) / 2, sat = d ? d / (1 - Math.abs(2 * l0 - 1)) : 0, h = hueOf(hex);
+    let lo = light ? 0 : l0, hi = light ? l0 : 1;
+    out = light ? '#111111' : '#ffffff';
+    for (let i = 0; i < 18; i++) {
+      const mid = (lo + hi) / 2, c = hslHex(h, sat, mid);
+      if (ratio(c) >= 4.5) { out = c; if (light) lo = mid; else hi = mid; }
+      else if (light) hi = mid; else lo = mid;
+    }
+  }
+  NS_READ_CACHE.set(key, out);
+  return out;
+}
 function nameStyleAttrs(id) {
   const p = profOf(id);
   if (!p || !okKey(NAME_FONTS, p.nameFont || 'default') || !okKey(NAME_EFFECTS, p.nameEffect || 'solid') || !okHex(p.nameC1 || '#ffffff') || !okHex(p.nameC2 || '#5865f2')) return { cls: '', style: '' };
   if ((p.nameFont || 'default') === 'default' && (p.nameEffect || 'solid') === 'solid' && (p.nameC1 || '#ffffff').toLowerCase() === '#ffffff') return { cls: '', style: '' };
-  return { cls: ` ns ns-f-${p.nameFont || 'default'} ns-x-${p.nameEffect || 'solid'}`, style: `--n1:${p.nameC1 || '#ffffff'};--n2:${p.nameC2 || '#5865f2'};` };
+  const th = (typeof THEMES !== 'undefined' && THEMES[state.config.appearance.theme]) || THEMES.dark;
+  const light = !!th.light;
+  return { cls: ` ns ns-f-${p.nameFont || 'default'} ns-x-${p.nameEffect || 'solid'}`, style: `--n1:${nsReadable(p.nameC1 || '#ffffff', light)};--n2:${nsReadable(p.nameC2 || '#5865f2', light)};` };
 }
 function decorationHtml(id, s) {
   const p = profOf(id);
