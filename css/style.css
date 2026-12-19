@@ -1392,7 +1392,7 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 
 /* ---------- Profile themes ---------- */
 .profile.themed{background:linear-gradient(var(--pt1),var(--pt2));padding:4px;--popout:var(--ptbg)}
-.profile.themed>*{position:relative}
+.profile.themed>:not(.frame-layer):not(.pfx-layer){position:relative}
 .profile.themed>.frame-layer,.profile.themed>.pfx-layer{position:absolute}
 .profile.themed .pf-banner{border-radius:4px 4px 0 0}
 .profile.themed .pf-body{background:var(--ptov);border-radius:0 0 4px 4px}

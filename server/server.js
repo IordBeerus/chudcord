@@ -734,7 +734,7 @@ function serveStatic(req, res, url) {
   const file = path.join(STATIC_ROOT, rel);
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': MIME[ext], 'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' });
+    res.writeHead(200, { 'Content-Type': MIME[ext], 'Cache-Control': ['.html', '.css', '.js'].includes(ext) ? 'no-cache' : 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' });
     res.end(data);
   });
 }
