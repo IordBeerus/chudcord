@@ -404,24 +404,30 @@ function bannerResizeToDataUrl(img) {
   canvas.getContext('2d').drawImage(src, ssx, ssy, ssw, ssh, 0, 0, BANNER_W, BANNER_H);
   return bannerEncode(canvas, fill);
 }
+function applyBannerImage(data, message) {
+  state.config.profile.bannerImg = data;
+  afterCfgChange('profile.bannerImg');
+  if (settingsEl) drawSettings();
+  toast(message, '🖼️');
+}
 $('bannerInput').addEventListener('change', (ev) => {
   const f = ev.target.files && ev.target.files[0];
   ev.target.value = '';
   if (!f) return;
-  if (f.type === 'image/svg+xml' || (f.type && !f.type.startsWith('image/'))) { toast('Pick an image file (PNG, JPG, WebP, GIF, BMP or AVIF).', '⚠️'); return; }
-  if (f.size > 20 * 1024 * 1024) { toast('That image is over 20 MB. Pick a smaller file.', '⚠️'); return; }
   const isGif = f.type === 'image/gif' || /\.gif$/i.test(f.name || '');
+  if (f.type === 'image/svg+xml' || (f.type && !f.type.startsWith('image/') && !isGif)) { toast('Pick an image file (PNG, JPG, WebP, GIF, BMP or AVIF).', '⚠️'); return; }
+  if (f.size > 20 * 1024 * 1024) { toast('That image is over 20 MB. Pick a smaller file.', '⚠️'); return; }
   if (isGif) {
     const reader = new FileReader();
     reader.onload = () => {
       let data = typeof reader.result === 'string' ? reader.result : '';
       if (/^data:[^;,]*;base64,/.test(data)) data = 'data:image/gif;base64,' + data.slice(data.indexOf(',') + 1);
       if (!/^data:image\/gif;base64,[A-Za-z0-9+/]+={0,2}$/.test(data)) { toast('Could not read that GIF.', '⚠️'); return; }
+      let sig = '';
+      try { sig = atob(data.slice(22, 30)); } catch { /* ignore */ }
+      if (!/^GIF8[79]a$/.test(sig)) { toast('That file is not a real GIF image.', '⚠️'); return; }
       if (data.length > BANNER_GIF_MAX) { toast('That GIF is too big for a banner. Use one up to 1.5 MB.', '⚠️'); return; }
-      state.config.profile.bannerImg = data;
-      afterCfgChange('profile.bannerImg');
-      if (settingsEl) drawSettings();
-      toast('Banner updated. The GIF keeps its animation and is sized to fit the banner.', '🖼️');
+      applyBannerImage(data, 'Banner updated. The GIF keeps its animation and is sized to fit the banner.');
     };
     reader.onerror = () => toast('Could not read that GIF.', '⚠️');
     reader.readAsDataURL(f);
@@ -434,10 +440,7 @@ $('bannerInput').addEventListener('change', (ev) => {
     const data = bannerResizeToDataUrl(img);
     if (data === 'too-small') { toast('That image is too small. Use one at least 680 × 210 (wider is fine) so the banner stays sharp.', '⚠️'); return; }
     if (!data) { toast('Could not prepare that image. Try a smaller or simpler picture.', '⚠️'); return; }
-    state.config.profile.bannerImg = data;
-    afterCfgChange('profile.bannerImg');
-    if (settingsEl) drawSettings();
-    toast('Banner updated. The image was cropped and resized to 680 × 210.', '🖼️');
+    applyBannerImage(data, 'Banner updated. The image was cropped and resized to 680 × 210.');
   };
   img.onerror = () => { URL.revokeObjectURL(url); toast('Could not read that image.', '⚠️'); };
   img.src = url;
