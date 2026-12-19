@@ -54,7 +54,7 @@ function isOnlineKey(key) {
 }
 
 /* ---------- people ---------- */
-const COS_OK = { nameFont: () => NAME_FONTS.map((x) => x[0]), nameEffect: () => NAME_EFFECTS.map((x) => x[0]), decoration: () => DECORATIONS.map((x) => x[0]), nameplate: () => NAMEPLATES.map((x) => x[0]), frame: () => FRAMES.map((x) => x[0]) };
+const COS_OK = { nameFont: () => NAME_FONTS.map((x) => x[0]), nameEffect: () => NAME_EFFECTS.map((x) => x[0]), decoration: () => DECORATIONS.map((x) => x[0]), nameplate: () => NAMEPLATES.map((x) => x[0]), frame: () => FRAMES.map((x) => x[0]), profileEffect: () => PROFILE_EFFECTS.map((x) => x[0]) };
 function addUser(pub) {
   if (!pub || !pub.id) return;
   if (ONLINE.me && pub.id === ONLINE.me.id) { ONLINE.me = pub; return; }
@@ -75,7 +75,7 @@ function addUser(pub) {
 function profilePayload() {
   const p = state.config.profile;
   const out = {};
-  for (const k of ['name', 'pronouns', 'color', 'banner', 'bio', 'customEmoji', 'customText', 'clan', 'nameFont', 'nameEffect', 'nameC1', 'nameC2', 'decoration', 'nameplate', 'frame', 'themeOn', 'themeP', 'themeS', 'status']) out[k] = p[k];
+  for (const k of ['name', 'pronouns', 'color', 'banner', 'bio', 'customEmoji', 'customText', 'clan', 'nameFont', 'nameEffect', 'nameC1', 'nameC2', 'decoration', 'nameplate', 'frame', 'profileEffect', 'themeOn', 'themeP', 'themeS', 'status']) out[k] = p[k];
   out.avatarImg = p.avatarImg && p.avatarImg.length < 290000 ? p.avatarImg : '';
   out.bannerImg = bannerImgOk(p.bannerImg) ? p.bannerImg : '';
   return out;

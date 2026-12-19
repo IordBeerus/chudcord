@@ -98,6 +98,7 @@ function sanitizeConfig(raw) {
   if (!DECORATIONS.some((x) => x[0] === c.profile.decoration)) c.profile.decoration = 'none';
   if (!NAMEPLATES.some((x) => x[0] === c.profile.nameplate)) c.profile.nameplate = 'none';
   if (!FRAMES.some((x) => x[0] === c.profile.frame)) c.profile.frame = 'none';
+  if (!PROFILE_EFFECTS.some((x) => x[0] === c.profile.profileEffect)) c.profile.profileEffect = 'none';
   c.profile.badges = Array.isArray(c.profile.badges) ? [...new Set(c.profile.badges.filter((x) => typeof x === 'string' && BADGES[x]))].slice(0, 8) : [];
   c.plugins.textReplaceRules = String(c.plugins.textReplaceRules).slice(0, 4000);
   return c;

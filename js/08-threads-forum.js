@@ -363,7 +363,10 @@ function nameplateInfo(id) {
   const p = profOf(id); const n = p && p.nameplate;
   if (!n || n === 'none' || !okKey(NAMEPLATES, n)) return { cls: '', video: '' };
   const asset = NAMEPLATE_ASSETS[n];
-  if (asset) return { cls: ` np np-anim np-${n}`, video: `<video class="np-video" src="${esc(asset.src)}" autoplay loop muted playsinline aria-hidden="true"></video>` };
+  if (asset) {
+    if (asset.img) return { cls: ` np np-anim np-${n}`, video: `<img class="np-img" src="${esc(asset.img)}" alt="" aria-hidden="true">` };
+    return { cls: ` np np-anim np-${n}`, video: `<video class="np-video" src="${esc(asset.src)}" autoplay loop muted playsinline aria-hidden="true"></video>` };
+  }
   return { cls: ` np np-${n}`, video: '' };
 }
 function nameplateCls(id) { return nameplateInfo(id).cls; }
@@ -372,6 +375,18 @@ function npTilePlay(v) { const a = NAMEPLATE_ASSETS[v.dataset.np]; if (!a) retur
 document.addEventListener('pointerover', (ev) => { const v = ev.target.closest && ev.target.closest('video.np-video[data-np]'); if (v) npTilePlay(v); });
 document.addEventListener('pointerout', (ev) => { const v = ev.target.closest && ev.target.closest('video.np-video[data-np]'); if (v && !v.contains(ev.relatedTarget)) v.pause(); });
 function frameCls(id) { const p = profOf(id); const f = p && p.frame; return f && f !== 'none' && okKey(FRAMES, f) ? ` frame frame-${f}` : ''; }
+function frameLayerHtml(id) {
+  const p = profOf(id); const f = p && p.frame;
+  if (!f || f === 'none' || !okKey(FRAMES, f)) return '';
+  const a = typeof FRAME_ASSETS !== 'undefined' && FRAME_ASSETS[f];
+  return a ? `<div class="frame-layer" aria-hidden="true"><img src="${esc(a.src)}" alt="" draggable="false"></div>` : '';
+}
+function profileEffectHtml(id) {
+  const p = profOf(id); const e = p && p.profileEffect;
+  if (!e || e === 'none' || !okKey(PROFILE_EFFECTS, e)) return '';
+  const a = typeof PROFILE_EFFECT_ASSETS !== 'undefined' && PROFILE_EFFECT_ASSETS[e];
+  return a ? `<div class="pfx-layer" aria-hidden="true"><video class="pfx-video" src="${esc(a.src)}"${a.poster ? ` poster="${esc(a.poster)}"` : ''} autoplay loop muted playsinline></video></div>` : '';
+}
 function cosmeticsSettingsHtml() {
   const p = state.config.profile;
   const tiles = (list, key, render) => `<div class="cos-grid">${list.map(([k, label, em]) => `<button type="button" class="cos-tile${p[key] === k ? ' on' : ''}" data-cos="${key}" data-val="${k}">${render(k, em)}<span>${esc(label)}</span></button>`).join('')}</div>`;

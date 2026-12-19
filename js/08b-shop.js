@@ -13,7 +13,7 @@ const SHOP_ORB = `<svg class="orb-ic" viewBox="0 0 24 24" aria-hidden="true"><ci
 const SHOP_HEART = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.6C1.2 8.3 3.2 5 6.6 5c2 0 3.6 1 4.4 2.4h2C13.8 6 15.4 5 17.4 5c3.4 0 5.4 3.3 3.8 6.4C19 15.6 12 20 12 20Z"/></svg>`;
 const SHOP_HOME_IC = sv('<path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>');
 const SHOP_TYPES = [
-  ['decorations', 'Avatar Decorations'], ['nameplates', 'Nameplates'], ['effects', 'Profile Effects'], ['frames', 'Profile Frames'], ['bundles', 'Bundles'],
+  ['decorations', 'Avatar Decorations'], ['nameplates', 'Nameplates'], ['profilefx', 'Profile Effects'], ['effects', 'Name Styles'], ['frames', 'Profile Frames'], ['bundles', 'Bundles'],
 ];
 const SHOP_COLORS = [
   ['purple', '#9b6dff', 'Purple'], ['blue', '#3b82f6', 'Blue'], ['green', '#23a55a', 'Green'], ['brown', '#a0522d', 'Brown'],
@@ -30,7 +30,7 @@ const SHOP_BUNDLES = [
   { key: 'neon', name: 'Neon Nights Bundle', desc: 'Aurora decoration, Aurora nameplate and Neon Glow frame.', color: 'blue', themes: ['scifi', 'gaming'], items: { decoration: 'img_aurora', nameplate: 'vid_aurora', frame: 'neon' } },
   { key: 'pixel', name: 'Bonsai Arcade Bundle', desc: 'Bonsai decoration, D20 Roll nameplate, Pixel Art frame and Arcade name font.', color: 'green', themes: ['gaming', 'anime'], items: { decoration: 'img_bonsai', nameplate: 'vid_d20_roll', frame: 'pixel', nameFont: 'pixel' } },
 ];
-const SHOP_FEATURED = ['deco:img_cat_ears', 'np:vid_aurora', 'bundle:blossom', 'deco:img_angel', 'np:vid_cosmic_guardian', 'frame:neon', 'deco:img_ramen_bowl', 'bundle:crab', 'np:vid_starfall_tides', 'deco:img_wizard_hat_purple', 'font:serif', 'deco:img_aurora'];
+const SHOP_FEATURED = ['pfx:pfe_aurora_dreams', 'deco:img_cat_ears', 'np:vid_aurora', 'frame:pf_sakura_spring', 'bundle:blossom', 'deco:img_angel', 'np:vid_cosmic_guardian', 'frame:neon', 'deco:d_a_real_fungi', 'np:n_2035', 'deco:img_ramen_bowl', 'bundle:crab', 'np:vid_starfall_tides', 'deco:img_wizard_hat_purple', 'font:serif', 'deco:img_aurora'];
 const SHOP_PACKS = [['Pocket Pack', '500', '🪙'], ['Pouch Pack', '2,500', '💰'], ['Chest Pack', '10,000', '🧰'], ['Vault Pack', '50,000', '🏦']];
 const SHOP_GAMES = [['🏎️', 'Crab Kart', 'Karts, crabs and chaos.'], ['🤖', 'Rusty Rumble', 'Robots in a scrap arena.'], ['🌌', 'Neon Drift', 'Night racing at full speed.'], ['⚒️', 'Starforge', 'Craft a ship and fly.']];
 
@@ -81,6 +81,10 @@ function shopCatalog() {
     if (k === 'none') continue;
     items.push({ id: 'np:' + k, type: 'nameplates', key: k, name: label, color: shopColorFor(label, 'blue'), themes: shopThemesFor(label, ['cozy']), equipped: () => p().nameplate === k, apply() { p().nameplate = k; afterCfgChange('profile.nameplate'); toast(label + ' nameplate equipped.', '🏷️'); } });
   }
+  for (const [k, label] of PROFILE_EFFECTS) {
+    if (k === 'none') continue;
+    items.push({ id: 'pfx:' + k, type: 'profilefx', key: k, name: label, color: shopColorFor(label, 'purple'), themes: shopThemesFor(label, ['scifi', 'fantasy']), equipped: () => (p().profileEffect || 'none') === k, apply() { p().profileEffect = k; afterCfgChange('profile.profileEffect'); toast(label + ' profile effect equipped.', '✨'); } });
+  }
   for (const [k, label] of FRAMES) {
     if (k === 'none') continue;
     items.push({ id: 'frame:' + k, type: 'frames', key: k, name: label, color: shopColorFor(label, 'yellow'), themes: shopThemesFor(label, ['gaming']), equipped: () => p().frame === k, apply() { p().frame = k; afterCfgChange('profile.frame'); toast(label + ' frame equipped.', '🖼️'); } });
@@ -108,12 +112,14 @@ function shopItemArt(it) {
   const np = (key) => {
     const a = NAMEPLATE_ASSETS[key];
     const cls = a ? ' np-anim' : '';
-    return `<span class="np-demo np np-${esc(key)}${cls}">${a ? `<video class="np-video" poster="${a.poster}" data-np="${esc(key)}" muted loop playsinline preload="none"></video>` : ''}<span>${esc(p.name)}</span></span>`;
+    const media = !a ? '' : a.img ? `<img class="np-img" src="${a.img}" alt="">` : `<video class="np-video" poster="${a.poster || ''}" data-np="${esc(key)}" muted loop playsinline preload="none"></video>`;
+    return `<span class="np-demo np np-${esc(key)}${cls}">${media}<span>${esc(p.name)}</span></span>`;
   };
   switch (it.type) {
     case 'decorations': return av(70, it.key);
     case 'nameplates': return `<span class="sc-np">${np(it.key)}</span>`;
-    case 'frames': return `<span class="frame-demo frame frame-${esc(it.key)}" style="width:70px;height:88px"></span>`;
+    case 'frames': { const fa = typeof FRAME_ASSETS !== 'undefined' && FRAME_ASSETS[it.key]; return `<span class="frame-demo frame frame-${esc(it.key)}" style="width:70px;height:88px">${fa ? `<span class="frame-demo-clip"><img src="${fa.src}" alt="" draggable="false"></span>` : ''}</span>`; }
+    case 'profilefx': { const fa = typeof PROFILE_EFFECT_ASSETS !== 'undefined' && PROFILE_EFFECT_ASSETS[it.key]; return `<span class="pfx-demo"><video class="pfx-video" poster="${fa && fa.poster ? fa.poster : ''}" data-pfx="${esc(it.key)}" muted loop playsinline preload="none"></video></span>`; }
     case 'effects': return `<span class="sc-font ns ns-f-${esc(it.key)} ns-x-solid">${esc(p.name)}</span>`;
     case 'bundles': { const b = SHOP_BUNDLES.find((x) => x.key === it.key); return `<span class="sc-bundle">${av(50, b.items.decoration)}<span class="sc-np">${np(b.items.nameplate)}</span></span>`; }
     default: return '';
@@ -132,7 +138,7 @@ function shopFeaturedHtml() {
   return `<section class="shop-hero">
       <div class="sh-kicker">Featured Collection</div>
       <h2>Show off your look</h2>
-      <p>Avatar decorations, animated nameplates, profile frames and name styles. Everything in this demo is free: pick an item to equip it.</p>
+      <p>Avatar decorations, animated nameplates, profile effects, profile frames and name styles. Everything in this demo is free: pick an item to equip it.</p>
       <button class="shop-cta" type="button" data-shop-tab="browse">Browse the collection</button>
     </section>
     <h3 class="shop-sec-h">Featured</h3>
@@ -337,3 +343,7 @@ function onShopChange(ev) {
   const t = ev.target;
   if (t && t.id === 'shopSort') { shopUI.sort = t.value; renderShop(); }
 }
+/* Profile effect previews play on hover, like nameplates. */
+function shopPfxPlay(v) { const a = typeof PROFILE_EFFECT_ASSETS !== 'undefined' && PROFILE_EFFECT_ASSETS[v.dataset.pfx]; if (!a) return; if (!v.src) v.src = a.src; v.play().catch(() => {}); }
+document.addEventListener('pointerover', (ev) => { const v = ev.target.closest && ev.target.closest('video.pfx-video[data-pfx]'); if (v) shopPfxPlay(v); });
+document.addEventListener('pointerout', (ev) => { const v = ev.target.closest && ev.target.closest('video.pfx-video[data-pfx]'); if (v && !v.contains(ev.relatedTarget)) v.pause(); });

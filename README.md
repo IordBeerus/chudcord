@@ -87,7 +87,7 @@ The second collection adds Gifting, Account Age, Streaming, Game Time and Game V
 
 Pick up to 8 badges in **Settings → Profiles**.
 
-Avatar decorations and nameplates in the Shop use assets from the two packs shared by the ChudCord author (Google Drive): 84 avatar decorations (WebP images) and 49 animated nameplates (WebM videos). They are stored as data URIs in `js/00-cosmetics.js`, so they work offline. The original CSS/emoji versions are still in the list.
+Avatar decorations, nameplates, profile borders and profile effects in the Shop use assets from the packs shared by the ChudCord author (Google Drive) and a curated selection from extra collectible packs: 735 avatar decorations (WebP images), 342 nameplates (WebM videos with alpha plus 3 static images), 70 profile frame choices (None, 5 CSS designs and 64 image borders) and 24 animated profile effects (WebM with alpha). The extra packs include standalone collectible folders plus multi-item bundle folders; each bundle folder contributes one distinct item. They are stored as data URIs in `js/00-cosmetics.js` and `js/00b-cosmetics-library.js`, so they work offline. The original CSS/emoji versions are still in the list.
 
 ## Emoji font
 
@@ -118,7 +118,7 @@ Server Settings (server dropdown → Server Settings) has the grouped sidebar fr
 - New server fields (boosts, banner, traits, games, tag, tagIcon, emoji, stickers, sounds, apps, safety, access, onboarding, webPage, template, createdAt) are saved with the server and cleaned by `cleanStructure` / `serverView` in online mode. Access and Server Safety switches are saved as settings only.
 
 ## Shop
-The Shop is its own screen, not part of User Settings. Open it with the **Shop** row in the Direct Messages sidebar. It has four tabs: **Featured**, **Browse** (search, sort and filters for item type, colour and theme), **Orbs Shop** and **Game Shops**. The Browse tab lists every avatar decoration, nameplate, profile frame, name style (Profile Effects) and bundle. Click an item to equip it. Everything is free in this demo.
+The Shop is its own screen, not part of User Settings. Open it with the **Shop** row in the Direct Messages sidebar. It has four tabs: **Featured**, **Browse** (search, sort and filters for item type, colour and theme), **Orbs Shop** and **Game Shops**. The Browse tab lists every avatar decoration, nameplate, profile effect, name style (Name Styles), profile frame and bundle. Click an item to equip it; profile frames and profile effects draw over your profile card. Everything is free in this demo.
 
 ## GIFs
 The GIF tab of the composer picker (the GIF button next to the emoji button) searches live GIFs. **Giphy** is the live provider. Google shut down the public Tenor API on June 30, 2026 (new keys stopped on January 13, 2026), so Tenor is only kept as an optional fallback for an old key. Order: **Tenor first** (if an old Tenor key is set), **Giphy next**, the built-in offline GIF library when neither answers. This copy has a Giphy key in `js/config.js`, so live GIF search works in `index.html` and in `Single File ChudCord.html`. For an online server, set `GIPHY_KEY` in the server environment so the key stays off the browser. The picker shows where the results came from: "Fetched from Tenor" or "Fetched from Giphy" with a note when Giphy had to step in. The Tenor and Giphy links open [tenor.com](https://tenor.com/) and [giphy.com](https://giphy.com/).
@@ -187,6 +187,7 @@ js/config.js              the chat server address and optional GIF keys (see abo
 js/00-badges.js           first 57 badges from the JackMa Discord Badges collection (MIT, data URIs)
 js/00-badges-extra.js     113 more badges from the mezotv Discord Badges collection (MIT, data URIs)
 js/00-cosmetics.js        avatar decoration images and animated nameplates (data URIs)
+js/00b-cosmetics-library.js  extra avatar decorations, nameplates, profile borders and profile effects (data URIs)
 js/00-changelog.js        What's New changelog (versions, Added/Changed/Removed/Fixed lists)
 js/01-data.js             icons, themes and gradients, plugins, emoji, defaults
 js/02-state.js            helpers, saved state and migrations, lookups, markdown

@@ -81,7 +81,7 @@ function userFromToken(token) {
   return s && db.users[s.uid] ? db.users[s.uid] : null;
 }
 
-const PROFILE_KEYS = { name: 32, pronouns: 40, color: 7, banner: 7, bio: 300, customEmoji: 8, customText: 128, clan: 4, nameFont: 20, nameEffect: 20, nameC1: 7, nameC2: 7, decoration: 20, nameplate: 20, frame: 20, themeP: 7, themeS: 7 };
+const PROFILE_KEYS = { name: 32, pronouns: 40, color: 7, banner: 7, bio: 300, customEmoji: 8, customText: 128, clan: 4, nameFont: 20, nameEffect: 20, nameC1: 7, nameC2: 7, decoration: 20, nameplate: 20, frame: 20, profileEffect: 20, themeP: 7, themeS: 7 };
 function cleanProfile(p, prev = {}) {
   const out = Object.assign({}, prev);
   if (!p || typeof p !== 'object') return out;

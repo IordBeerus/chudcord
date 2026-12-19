@@ -348,7 +348,7 @@ function seedMessages() { return {}; }
 
 const DEFAULT_CONFIG = {
   meta: { appName: 'ChudCord Web', cfgv: 3 },
-  profile: { name: 'You', username: 'you', pronouns: 'he/they', color: '#5865f2', banner: '#3b4bd8', bannerImg: '', bio: 'Trying every plugin. Probably breaking something.', status: 'online', customEmoji: '🦀', customText: 'rewriting it in Rust', clan: 'RUST', avatarImg: '', nameFont: 'default', nameEffect: 'solid', nameC1: '#ffffff', nameC2: '#5865f2', decoration: 'none', nameplate: 'none', frame: 'none', themeOn: false, themeP: '#1e3a8a', themeS: '#be185d', badges: ['hypesquad-bravery', 'active-developer'] },
+  profile: { name: 'You', username: 'you', pronouns: 'he/they', color: '#5865f2', banner: '#3b4bd8', bannerImg: '', bio: 'Trying every plugin. Probably breaking something.', status: 'online', customEmoji: '🦀', customText: 'rewriting it in Rust', clan: 'RUST', avatarImg: '', nameFont: 'default', nameEffect: 'solid', nameC1: '#ffffff', nameC2: '#5865f2', decoration: 'none', nameplate: 'none', frame: 'none', profileEffect: 'none', themeOn: false, themeP: '#1e3a8a', themeS: '#be185d', badges: ['hypesquad-bravery', 'active-developer'] },
   appearance: { theme: 'dark', accent: '#5865f2', fontSize: 16, density: 'cozy', groupGap: 16, saturation: 100, reduceMotion: false, underlineLinks: false, roleColors: true },
   chat: { embeds: true, reactions: true, spoilers: 'click', emoticons: true, hour24: false, locale: '', jumbo: true },
   notif: { sounds: true, desktop: false, titleBadge: true },
@@ -366,3 +366,6 @@ const NAMEPLATES = [['none', 'None'], ['aurora', 'Aurora'], ['sunset', 'Sunset D
 for (const [k, v] of Object.entries(DECO_ASSETS)) DECORATIONS.push([k, v.name, '']);
 for (const [k, v] of Object.entries(NAMEPLATE_ASSETS)) NAMEPLATES.push([k, v.name]);
 const FRAMES = [['none', 'None'], ['gold', 'Gilded'], ['neon', 'Neon Glow'], ['vines', 'Overgrown'], ['pixel', 'Pixel Art'], ['crab', 'Crab Rave']];
+for (const [k, v] of Object.entries(FRAME_ASSETS)) FRAMES.push([k, v.name]);
+const PROFILE_EFFECTS = [['none', 'None']];
+for (const [k, v] of Object.entries(PROFILE_EFFECT_ASSETS)) PROFILE_EFFECTS.push([k, v.name]);

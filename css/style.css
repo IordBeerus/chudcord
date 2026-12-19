@@ -1162,7 +1162,7 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 .np-sakura::after{content:"🌸";position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:16px;opacity:.85;z-index:0}
 .np-demo{display:flex;align-items:center;height:40px;width:100%;padding:0 10px;border-radius:6px;background:var(--hover);color:var(--header);font-weight:600;font-size:14px}
 .np-demo.np-anim{position:relative;overflow:hidden;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.75)}
-.np-anim>.np-video,.np>.np-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none;border-radius:inherit}
+.np-anim>.np-video,.np>.np-video,.np-anim>.np-img,.np>.np-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none;border-radius:inherit;display:block}
 .mem.np{overflow:visible}
 .mem.np-anim .mem-act{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);opacity:.95}
 .mem.np-anim .mem-act svg{color:#fff}
@@ -1203,6 +1203,15 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 .frame-crab::after{content:"🦀";position:absolute;right:-16px;bottom:-20px;font-size:24px;transform:rotate(-20deg);z-index:4}
 .profile.frame{position:relative}
 .frame-demo{display:block;width:64px;height:80px;border-radius:8px;background:var(--popout);position:relative;margin:6px}
+.frame-demo-clip{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+.frame-demo-clip img{display:block;width:100%;height:auto;pointer-events:none}
+.frame-layer{position:absolute;inset:0;z-index:6;border-radius:inherit;overflow:hidden;pointer-events:none}
+.frame-layer img{display:block;width:100%;height:auto;pointer-events:none}
+.pfx-layer{position:absolute;inset:0;z-index:5;border-radius:inherit;overflow:hidden;pointer-events:none;opacity:.5}
+.pfx-video{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.pfx-demo{position:relative;display:block;width:82px;height:132px;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 20%,#343747,#111318 78%);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.pfx-demo::before{content:"";position:absolute;left:10px;top:48px;right:10px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);box-shadow:0 12px 0 rgba(255,255,255,.1),0 24px 0 rgba(255,255,255,.08)}
+.pfx-demo .pfx-video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:auto}
 
 /* ---------- Shop tiles ---------- */
 .cos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}

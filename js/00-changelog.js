@@ -14,7 +14,9 @@ const CHANGELOG = [
     added: [
       'All emoji now use the Apple Color Emoji font from samuelngs/apple-emoji-ttf: picker, messages, reactions, profiles, status icons and plain text',
       'The Apple emoji font is bundled in assets/fonts/apple-emoji and inside the single file, so it works offline without installing anything',
-      'GIF search and Trending return live Giphy GIFs with the Giphy key in js/config.js; an online server can keep the key in the GIPHY_KEY environment variable instead'
+      'GIF search and Trending return live Giphy GIFs with the Giphy key in js/config.js; an online server can keep the key in the GIPHY_KEY environment variable instead',
+      'New Shop collectibles curated from extra packs: 651 more avatar decorations (735 total), 293 more nameplates (342 total, with three static ones), 64 profile border frames and 24 animated profile effects (bundle folders add one distinct item each)',
+      'Profile Effects in the Shop is now its own item type with real animated profile overlays; name fonts moved to Name Styles'
     ],
     changed: [
       'GIF picker text and README now list Giphy as the live provider (the public Tenor API closed on June 30, 2026); an old TENOR_KEY still works as a fallback'
