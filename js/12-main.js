@@ -106,6 +106,7 @@ const ACTIONS = {
     ], el, 'top-start');
   },
   settings(el) { openSettings(el.dataset.sec || null); },
+  shop() { openShop(); },
   disconnect() { disconnectVoice(); },
   'toggle-video'() { toggleVideo(); },
   'toggle-screen'() { toggleScreen(); },
@@ -304,18 +305,20 @@ document.addEventListener('keydown', (ev) => {
   }
   const mod = ev.ctrlKey || ev.metaKey;
   if (mod && !ev.shiftKey && ev.key.toLowerCase() === 'k') { ev.preventDefault(); quickSwitcher(); return; }
-  if (mod && !ev.shiftKey && ev.key.toLowerCase() === 'i') { ev.preventDefault(); const b = document.querySelector('.titlebar [data-act=inbox]'); if (b) openInbox(b); return; }
+  if (mod && !ev.shiftKey && ev.key.toLowerCase() === 'i') { ev.preventDefault(); if (shopEl) closeShop(); const b = document.querySelector('.titlebar [data-act=inbox]'); if (b) openInbox(b); return; }
   if (mod && ev.key === '/') { ev.preventDefault(); combosModal(); return; }
-  if (mod && ev.key === ',') { ev.preventDefault(); if (settingsEl) closeSettings(); else openSettings(); return; }
+  if (mod && ev.key === ',') { ev.preventDefault(); if (shopEl) closeShop(); else if (settingsEl) closeSettings(); else openSettings(); return; }
   if (mod && ev.shiftKey && ev.key.toLowerCase() === 'm') { ev.preventDefault(); toggleMute(); return; }
   if (mod && ev.shiftKey && ev.key.toLowerCase() === 'd') { ev.preventDefault(); toggleDeafen(); return; }
-  if (mod && !ev.shiftKey && ev.key.toLowerCase() === 'e' && $('emojiBtn') && !modals.length && !settingsEl) { ev.preventDefault(); openPicker($('emojiBtn'), { tab: 'emoji', placement: 'top-end' }); return; }
-  if (ev.altKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && !modals.length && !settingsEl) { ev.preventDefault(); if (ev.shiftKey) navUnread(ev.key === 'ArrowUp' ? -1 : 1); else navStep(ev.key === 'ArrowUp' ? -1 : 1); return; }
+  if (mod && !ev.shiftKey && ev.key.toLowerCase() === 'e' && $('emojiBtn') && !modals.length && !settingsEl && !shopEl) { ev.preventDefault(); openPicker($('emojiBtn'), { tab: 'emoji', placement: 'top-end' }); return; }
+  if (ev.altKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && !modals.length && !settingsEl && !shopEl) { ev.preventDefault(); if (ev.shiftKey) navUnread(ev.key === 'ArrowUp' ? -1 : 1); else navStep(ev.key === 'ArrowUp' ? -1 : 1); return; }
   if (ev.altKey && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && !isTyping(ev.target)) { ev.preventDefault(); ACTIONS[ev.key === 'ArrowLeft' ? 'nav-back' : 'nav-forward'](); return; }
   if (ev.key === 'Escape') {
     if (popout) { closePopouts(); ev.preventDefault(); return; }
     if (modals.length) { closeTopModal(); ev.preventDefault(); return; }
     if (vmRec) { cancelVoiceMessage(); ev.preventDefault(); return; }
+    if (shopEl) { closeShop(); ev.preventDefault(); return; }
+    if (typeof bsEl !== 'undefined' && bsEl) { closeServerBoosts(); ev.preventDefault(); return; }
     if (ssEl) { closeServerSettings(); ev.preventDefault(); return; }
     if (settingsEl) { closeSettings(); ev.preventDefault(); return; }
     if (ui.thread) { closeThread(); return; }
@@ -327,7 +330,7 @@ document.addEventListener('keydown', (ev) => {
     if (chId) { ACTIONS['mark-read-bar'](); ACTIONS['jump-present'](); }
     return;
   }
-  if (!isTyping(ev.target) && !modals.length && !settingsEl && !popout && !mod && !ev.altKey) {
+  if (!isTyping(ev.target) && !modals.length && !settingsEl && !shopEl && !popout && !mod && !ev.altKey) {
     if (ev.key.toLowerCase() === 'r' && ui.hoverMid && $('composer')) { ev.preventDefault(); startReply(ui.hoverMid); return; }
     if (ev.key.length === 1 && $('composer') && !$('composer').disabled) $('composer').focus();
   }
@@ -354,6 +357,72 @@ $('avatarInput').addEventListener('change', (ev) => {
     toast('Avatar updated.', '🖼️');
   };
   img.onerror = () => toast('Could not read that image.', '⚠️');
+  img.src = url;
+});
+/* ---------- Custom profile banner: center-crop and resize to 680 x 210 ---------- */
+const BANNER_W = 680, BANNER_H = 210;
+function bannerCanvas(w, h, fill) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.imageSmoothingEnabled = true;
+  x.imageSmoothingQuality = 'high';
+  if (fill) { x.fillStyle = fill; x.fillRect(0, 0, w, h); }
+  return c;
+}
+function bannerEncode(canvas, fill) {
+  const tryUrl = (c, type, q) => {
+    let u = '';
+    try { u = c.toDataURL(type, q); } catch { return ''; }
+    return u.startsWith('data:' + type + ';') ? u : ''; // skip types this browser cannot encode
+  };
+  for (const [type, q] of [['image/webp', 0.9], ['image/jpeg', 0.86], ['image/webp', 0.78], ['image/jpeg', 0.72], ['image/jpeg', 0.6]]) {
+    const u = tryUrl(canvas, type, q);
+    if (u && u.length <= BANNER_IMG_MAX) return u;
+  }
+  // Very noisy pictures: try a half-size JPEG, and refuse if it still does not fit.
+  const small = bannerCanvas(BANNER_W / 2, BANNER_H / 2, fill);
+  small.getContext('2d').drawImage(canvas, 0, 0, small.width, small.height);
+  const tiny = tryUrl(small, 'image/jpeg', 0.72);
+  return tiny && tiny.length <= BANNER_IMG_MAX ? tiny : '';
+}
+function bannerResizeToDataUrl(img) {
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  if (iw < BANNER_W || ih < BANNER_H) return 'too-small';
+  let cw = iw, ch = Math.round(iw * BANNER_H / BANNER_W);
+  if (ch > ih) { ch = ih; cw = Math.round(ih * BANNER_W / BANNER_H); }
+  const sx = Math.round((iw - cw) / 2), sy = Math.round((ih - ch) / 2);
+  const fill = isHex(state.config.profile.banner) ? state.config.profile.banner : '#5865f2';
+  let src = img, ssx = sx, ssy = sy, ssw = cw, ssh = ch;
+  // Very large uploads go through a half-size copy first so fine detail does not alias.
+  if (cw > BANNER_W * 2) {
+    const mid = bannerCanvas(BANNER_W * 2, BANNER_H * 2, fill);
+    mid.getContext('2d').drawImage(img, sx, sy, cw, ch, 0, 0, mid.width, mid.height);
+    src = mid; ssx = 0; ssy = 0; ssw = mid.width; ssh = mid.height;
+  }
+  const canvas = bannerCanvas(BANNER_W, BANNER_H, fill);
+  canvas.getContext('2d').drawImage(src, ssx, ssy, ssw, ssh, 0, 0, BANNER_W, BANNER_H);
+  return bannerEncode(canvas, fill);
+}
+$('bannerInput').addEventListener('change', (ev) => {
+  const f = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!f) return;
+  if (f.type === 'image/svg+xml' || (f.type && !f.type.startsWith('image/'))) { toast('Pick an image file (PNG, JPG, WebP, GIF, BMP or AVIF).', '⚠️'); return; }
+  if (f.size > 20 * 1024 * 1024) { toast('That image is over 20 MB. Pick a smaller file.', '⚠️'); return; }
+  const img = new Image();
+  const url = URL.createObjectURL(f);
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    const data = bannerResizeToDataUrl(img);
+    if (data === 'too-small') { toast('That image is too small. Use one at least 680 × 210 (wider is fine) so the banner stays sharp.', '⚠️'); return; }
+    if (!data) { toast('Could not prepare that image. Try a smaller or simpler picture.', '⚠️'); return; }
+    state.config.profile.bannerImg = data;
+    afterCfgChange('profile.bannerImg');
+    if (settingsEl) drawSettings();
+    toast('Banner updated. The image was cropped and resized to 680 × 210.', '🖼️');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('Could not read that image.', '⚠️'); };
   img.src = url;
 });
 $('backupInput').addEventListener('change', async (ev) => {
@@ -395,7 +464,7 @@ document.addEventListener('drop', (ev) => {
     const up = () => { document.body.classList.remove('resizing'); h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); save(); };
     h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
   });
-  h.addEventListener('dblclick', () => { state.sideW = 303; document.documentElement.style.setProperty('--side-w', '303px'); save(); });
+  h.addEventListener('dblclick', () => { state.sideW = 240; document.documentElement.style.setProperty('--side-w', '240px'); save(); });
 })();
 
 /* ---------- Window + layout ---------- */
@@ -439,6 +508,7 @@ setInterval(() => {
   applyTheme();
   renderAll();
   setTimeout(() => { checkReminders(); checkEvents(); }, 1500);
+  if (newsIsNew()) setTimeout(() => { if (!settingsEl && !modals.length && !shopEl) openSettings('whatsnew'); }, 500);
   document.documentElement.style.setProperty('--ua-h', $('userArea').offsetHeight + 'px');
   window.RustCordWeb = { getState: () => clone(state), setTheme, openSettings, quickSwitcher, reset: resetDemo };
 })();

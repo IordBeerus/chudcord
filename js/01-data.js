@@ -266,7 +266,7 @@ const ROLES = {
 };
 const USERS = {
   rencord: { name: 'Rencord Bot', username: 'rencord', avatar: '🧩', color: '#1f9d55', roles: ['bots'], status: 'online', device: 'desktop', bot: true, verified: true,
-    activity: { type: 'playing', text: 'with crabs' }, banner: '#23a55a', bio: 'Demo helper bot. Try `/help` in any channel.', badges: ['🤖'], since: '2024-01-01' },
+    activity: { type: 'playing', text: 'with crabs' }, banner: '#23a55a', bio: 'Demo helper bot. Try `/help` in any channel.', badges: ['bot-automod', 'bot-slash'], since: '2024-01-01' },
   bors: { name: 'bors', username: 'bors', avatar: '🤖', color: '#6b7280', roles: ['bots'], status: 'offline', device: 'desktop', bot: true, bio: 'Merge queue robot. Beep.', since: '2014-01-01' },
   rustfmt: { name: 'rustfmt', username: 'rustfmt', avatar: '✨', color: '#7c5cd6', roles: [], status: 'offline', device: 'console', bio: 'Spaces, not tabs. Four of them.', since: '2015-09-09' }
 };
@@ -316,8 +316,12 @@ const GIF_VARIANTS = ['', '!!', ' energy', ' mood', ' (again)', ' 🔁'];
 function gifResults(query) {
   const q = String(query || '').trim().toLowerCase();
   const pool = [];
-  GIF_CATS.forEach((c, ci) => GIF_VARIANTS.forEach((v, vi) => pool.push({ label: (c.q + v).toUpperCase(), emo: c.emo, h: (c.h + vi * 23 + ci) % 360, q: c.q })));
+  GIF_CATS.forEach((c, ci) => GIF_VARIANTS.forEach((v, vi) => { const label = (c.q + v).toUpperCase(); pool.push({ id: 'off:' + label, source: 'offline', label, emo: c.emo, h: (c.h + vi * 23 + ci) % 360, q: c.q }); }));
   return q ? pool.filter((g) => g.q.includes(q) || g.label.toLowerCase().includes(q)) : pool;
+}
+/* Only GIF image links from Tenor or Giphy are allowed in favorites and messages */
+function safeGifUrl(u) {
+  return typeof u === 'string' && /^https:\/\/([a-z0-9-]+\.)*(tenor\.com|giphy\.com)\//i.test(u) ? u : '';
 }
 const STICKERS = {
   ferris: { name: 'Crab Wave', svg: '<svg viewBox="0 0 120 120"><path d="M30 62 14 44M90 62l16-18" stroke="#c13d00" stroke-width="6" stroke-linecap="round"/><circle cx="14" cy="38" r="11" fill="#f74c00"/><circle cx="106" cy="38" r="11" fill="#f74c00"/><path d="M8 33l8 7M100 33l8 7" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M28 86 12 98M92 86l16 12M38 92l-6 14M82 92l6 14" stroke="#c13d00" stroke-width="6" stroke-linecap="round"/><ellipse cx="60" cy="74" rx="38" ry="24" fill="#f74c00"/><path d="M50 52v-12M70 52v-12" stroke="#c13d00" stroke-width="4"/><circle cx="50" cy="38" r="8" fill="#fff"/><circle cx="70" cy="38" r="8" fill="#fff"/><circle cx="51" cy="39" r="4" fill="#1b1b1b"/><circle cx="71" cy="39" r="4" fill="#1b1b1b"/><path d="M48 78q12 10 24 0" stroke="#6e1a00" stroke-width="4" fill="none" stroke-linecap="round"/></svg>' },
@@ -344,7 +348,7 @@ function seedMessages() { return {}; }
 
 const DEFAULT_CONFIG = {
   meta: { appName: 'ChudCord Web', cfgv: 3 },
-  profile: { name: 'You', username: 'you', pronouns: 'he/they', color: '#5865f2', banner: '#3b4bd8', bio: 'Trying every plugin. Probably breaking something.', status: 'online', customEmoji: '🦀', customText: 'rewriting it in Rust', clan: 'RUST', avatarImg: '', nameFont: 'default', nameEffect: 'solid', nameC1: '#ffffff', nameC2: '#5865f2', decoration: 'none', nameplate: 'none', frame: 'none', themeOn: false, themeP: '#1e3a8a', themeS: '#be185d' },
+  profile: { name: 'You', username: 'you', pronouns: 'he/they', color: '#5865f2', banner: '#3b4bd8', bannerImg: '', bio: 'Trying every plugin. Probably breaking something.', status: 'online', customEmoji: '🦀', customText: 'rewriting it in Rust', clan: 'RUST', avatarImg: '', nameFont: 'default', nameEffect: 'solid', nameC1: '#ffffff', nameC2: '#5865f2', decoration: 'none', nameplate: 'none', frame: 'none', themeOn: false, themeP: '#1e3a8a', themeS: '#be185d', badges: ['hypesquad-bravery', 'active-developer'] },
   appearance: { theme: 'dark', accent: '#5865f2', fontSize: 16, density: 'cozy', groupGap: 16, saturation: 100, reduceMotion: false, underlineLinks: false, roleColors: true },
   chat: { embeds: true, reactions: true, spoilers: 'click', emoticons: true, hour24: false, locale: '', jumbo: true },
   notif: { sounds: true, desktop: false, titleBadge: true },
@@ -358,4 +362,7 @@ const NAME_FONTS = [['default', 'Default'], ['serif', 'Storybook'], ['mono', 'Te
 const NAME_EFFECTS = [['solid', 'Solid'], ['gradient', 'Gradient'], ['neon', 'Neon'], ['toon', 'Toon'], ['pop', 'Pop'], ['prism', 'Prism'], ['gummy', 'Gummy']];
 const DECORATIONS = [['none', 'None', ''], ['sparkle', 'Sparkle Ring', '✨'], ['crab', 'Crab Pal', '🦀'], ['halo', 'Halo', '😇'], ['flames', 'Flames', '🔥'], ['hearts', 'Hearts', '💖'], ['gears', 'Gearwork', '⚙️']];
 const NAMEPLATES = [['none', 'None'], ['aurora', 'Aurora'], ['sunset', 'Sunset Drive'], ['ocean', 'Deep Sea'], ['crab', 'Crab Beach'], ['circuit', 'Circuit'], ['sakura', 'Sakura']];
+/* Image decorations and video nameplates from js/00-cosmetics.js. */
+for (const [k, v] of Object.entries(DECO_ASSETS)) DECORATIONS.push([k, v.name, '']);
+for (const [k, v] of Object.entries(NAMEPLATE_ASSETS)) NAMEPLATES.push([k, v.name]);
 const FRAMES = [['none', 'None'], ['gold', 'Gilded'], ['neon', 'Neon Glow'], ['vines', 'Overgrown'], ['pixel', 'Pixel Art'], ['crab', 'Crab Rave']];

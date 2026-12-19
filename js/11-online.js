@@ -63,7 +63,7 @@ function addUser(pub) {
   for (const k of ['color', 'banner', 'nameC1', 'nameC2', 'themeP', 'themeS']) if (p[k] && !/^#[0-9a-f]{6}$/i.test(p[k])) delete p[k];
   const prev = USERS[pub.id] || {};
   USERS[pub.id] = {
-    name: p.name || pub.username, username: pub.username, avatar: '', avatarImg: typeof p.avatarImg === 'string' && p.avatarImg.startsWith('data:image/') ? p.avatarImg : '',
+    name: p.name || pub.username, username: pub.username, avatar: '', avatarImg: typeof p.avatarImg === 'string' && p.avatarImg.startsWith('data:image/') ? p.avatarImg : '', bannerImg: bannerImgOk(p.bannerImg) ? p.bannerImg : '',
     color: p.color || '#5865f2', banner: p.banner || p.color || '#5865f2', bio: p.bio || '', pronouns: p.pronouns || '', roles: prev.roles || [],
     status: pub.status || prev.status || 'offline', device: 'desktop', since: pub.since, guest: !!pub.guest, online: true,
     activity: p.customText || p.customEmoji ? { type: 'custom', emoji: p.customEmoji || '', text: p.customText || '' } : null,
@@ -77,6 +77,7 @@ function profilePayload() {
   const out = {};
   for (const k of ['name', 'pronouns', 'color', 'banner', 'bio', 'customEmoji', 'customText', 'clan', 'nameFont', 'nameEffect', 'nameC1', 'nameC2', 'decoration', 'nameplate', 'frame', 'themeOn', 'themeP', 'themeS', 'status']) out[k] = p[k];
   out.avatarImg = p.avatarImg && p.avatarImg.length < 290000 ? p.avatarImg : '';
+  out.bannerImg = bannerImgOk(p.bannerImg) ? p.bannerImg : '';
   return out;
 }
 
@@ -91,6 +92,7 @@ function structOf(s) {
   const to = Object.fromEntries(Object.entries(state.timeouts[s.id] || {}).filter(([, v]) => v > Date.now()));
   return {
     id: s.id, name: s.name, icon: s.icon, color: s.color, description: s.description || '', sysChannel: s.sysChannel || '', sysFlags: s.sysFlags, defNotif: s.defNotif, automod: s.automod, everyonePerms: s.everyonePerms,
+    boosts: boostSpent(s), banner: s.banner || '', traits: s.traits || [], games: s.games || [], tag: s.tag || '', tagIcon: s.tagIcon || '', emojis: s.emojis || [], stickers: s.stickers || [], sounds: s.sounds || [], apps: s.apps || [], safety: s.safety || {}, access: s.access || {}, onboarding: s.onboarding !== false, webPage: !!s.webPage, createdAt: Number(s.createdAt) || 0, template: s.template || '', boostLog: s.boostLog || [],
     members: s.members.filter((m) => !LOCAL_BOTS.includes(m)), bans, timeouts: to,
     categories: s.categories.map((c) => ({ id: c.id, name: c.name, channels: c.channels.map((ch) => { const o = { id: ch.id, name: ch.name, type: ch.type, topic: ch.topic || '' }; if (ch.stage) o.stage = true; if (ch.nsfw) o.nsfw = true; if (ch.slowmode) o.slowmode = ch.slowmode; if (ch.tags) o.tags = ch.tags; return o; }) }))
   };
@@ -177,7 +179,7 @@ save = function (now = false) {
     if (!writeJson(ONLINE_STORE, cache)) { delete cache.messages; writeJson(ONLINE_STORE, cache); }
     // Settings (theme, profile and so on) stay shared with offline mode.
     const off = readJson(STORE_KEY);
-    if (off && off.v === 2) { off.config = state.config; writeJson(STORE_KEY, off); }
+    if (off && off.v === 2) { off.config = state.config; off.boostAvail = state.boostAvail; off.boostPromoClosed = state.boostPromoClosed; writeJson(STORE_KEY, off); }
   };
   if (now) { clearTimeout(onlineSaveTimer); run(); return; }
   if (!onlineSaveTimer) onlineSaveTimer = setTimeout(run, 400);
@@ -239,7 +241,8 @@ function scheduleReconnect() {
 /* ---------- messages from the server ---------- */
 function applyServer(raw) {
   const s = toLocal(raw);
-  const local = { id: s.id, owner: s.owner, name: s.name, icon: s.icon, color: s.color, description: s.description, members: s.members, categories: s.categories, invite: s.invite, sysChannel: s.sysChannel, sysFlags: s.sysFlags, defNotif: s.defNotif, automod: s.automod, everyonePerms: s.everyonePerms, boosts: 0 };
+  const local = { id: s.id, owner: s.owner, name: s.name, icon: s.icon, color: s.color, description: s.description, members: s.members, categories: s.categories, invite: s.invite, sysChannel: s.sysChannel, sysFlags: s.sysFlags, defNotif: s.defNotif, automod: s.automod, everyonePerms: s.everyonePerms, boosts: s.boosts, banner: s.banner, traits: s.traits, games: s.games, tag: s.tag, tagIcon: s.tagIcon, emojis: s.emojis, stickers: s.stickers, sounds: s.sounds, apps: s.apps, safety: s.safety, access: s.access, onboarding: s.onboarding, webPage: s.webPage, createdAt: s.createdAt, template: s.template, boostLog: s.boostLog };
+  normalizeServer(local);
   const i = state.servers.findIndex((x) => x.id === s.id);
   if (i >= 0) state.servers[i] = local; else { state.servers.push(local); if (!state.order.includes(s.id) && !state.folders.some((f) => f.servers.includes(s.id))) state.order.push(s.id); }
   state.bans[s.id] = s.bans || [];

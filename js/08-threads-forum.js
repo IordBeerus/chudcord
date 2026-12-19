@@ -325,21 +325,47 @@ function decorationHtml(id, s) {
   if (!p || s < 24) return '';
   const d = p.decoration;
   if (!d || d === 'none' || !okKey(DECORATIONS, d)) return '';
+  const asset = DECO_ASSETS[d];
+  if (asset) return `<img class="deco-img" style="--ds:${asset.fit || 1.7}" src="${esc(asset.src)}" alt="" draggable="false">`;
   const em = (DECORATIONS.find((x) => x[0] === d) || [])[2] || '';
   return `<span class="deco deco-${esc(d)}" aria-hidden="true">${em && s >= 32 ? `<i class="emoji">${em}</i>` : ''}</span>`;
 }
-function nameplateCls(id) { const p = profOf(id); const n = p && p.nameplate; return n && n !== 'none' && okKey(NAMEPLATES, n) ? ` np np-${n}` : ''; }
+function nameplateInfo(id) {
+  const p = profOf(id); const n = p && p.nameplate;
+  if (!n || n === 'none' || !okKey(NAMEPLATES, n)) return { cls: '', video: '' };
+  const asset = NAMEPLATE_ASSETS[n];
+  if (asset) return { cls: ` np np-anim np-${n}`, video: `<video class="np-video" src="${esc(asset.src)}" autoplay loop muted playsinline aria-hidden="true"></video>` };
+  return { cls: ` np np-${n}`, video: '' };
+}
+function nameplateCls(id) { return nameplateInfo(id).cls; }
+function nameplateVideo(id) { return nameplateInfo(id).video; }
+function npTilePlay(v) { const a = NAMEPLATE_ASSETS[v.dataset.np]; if (!a) return; if (!v.src) v.src = a.src; v.play().catch(() => {}); }
+document.addEventListener('pointerover', (ev) => { const v = ev.target.closest && ev.target.closest('video.np-video[data-np]'); if (v) npTilePlay(v); });
+document.addEventListener('pointerout', (ev) => { const v = ev.target.closest && ev.target.closest('video.np-video[data-np]'); if (v && !v.contains(ev.relatedTarget)) v.pause(); });
 function frameCls(id) { const p = profOf(id); const f = p && p.frame; return f && f !== 'none' && okKey(FRAMES, f) ? ` frame frame-${f}` : ''; }
 function cosmeticsSettingsHtml() {
   const p = state.config.profile;
   const tiles = (list, key, render) => `<div class="cos-grid">${list.map(([k, label, em]) => `<button type="button" class="cos-tile${p[key] === k ? ' on' : ''}" data-cos="${key}" data-val="${k}">${render(k, em)}<span>${esc(label)}</span></button>`).join('')}</div>`;
+  const decoTile = (k) => {
+    const base = `<span class="avatar" style="--s:48px;--av:${esc(p.color)}"><span class="face">${esc(initials(p.name))}</span>`;
+    if (k === 'none') return base + '</span>';
+    const a = DECO_ASSETS[k];
+    if (a) return base + `<img class="deco-img" style="--ds:${a.fit || 1.7}" src="${a.src}" alt="" draggable="false"></span>`;
+    const em = (DECORATIONS.find((x) => x[0] === k) || [])[2] || '';
+    return base + `<span class="deco deco-${k}">${em ? `<i class="emoji">${em}</i>` : ''}</span></span>`;
+  };
+  const npTile = (k) => {
+    const a = NAMEPLATE_ASSETS[k];
+    if (!a) return `<span class="np-demo np np-${k}">${esc(p.name)}</span>`;
+    return `<span class="np-demo np np-${k} np-anim"><video class="np-video" poster="${a.poster}" data-np="${k}" muted loop playsinline preload="none"></video><span>${esc(p.name)}</span></span>`;
+  };
   return `<h3>Display Name Style</h3><p class="theme-row-h">Pick a font and an effect for your display name. It shows in chat, the member list and your profile.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
       <div class="field"><label>Font</label><select class="input" data-cfg="profile.nameFont">${NAME_FONTS.map(([k, l]) => `<option value="${k}"${p.nameFont === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="field"><label>Effect</label><select class="input" data-cfg="profile.nameEffect">${NAME_EFFECTS.map(([k, l]) => `<option value="${k}"${p.nameEffect === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div></div>
     <div class="field"><label>Colors</label><div class="accent-row"><input type="color" data-cfg="profile.nameC1" value="${esc(p.nameC1)}" aria-label="Primary name color"><input type="color" data-cfg="profile.nameC2" value="${esc(p.nameC2)}" aria-label="Secondary name color"><span class="hint">Effects like Gradient and Pop use both colors.</span></div></div>
-    <h3>Avatar Decoration</h3>${tiles(DECORATIONS, 'decoration', (k) => `<span class="avatar" style="--s:48px;--av:${esc(p.color)}"><span class="face">${esc(initials(p.name))}</span>${k !== 'none' ? `<span class="deco deco-${k}">${(DECORATIONS.find((x) => x[0] === k) || [])[2] ? `<i class="emoji">${DECORATIONS.find((x) => x[0] === k)[2]}</i>` : ''}</span>` : ''}</span>`)}
-    <h3>Nameplate</h3>${tiles(NAMEPLATES, 'nameplate', (k) => `<span class="np-demo np np-${k}">${esc(p.name)}</span>`)}
+    <h3>Avatar Decoration</h3>${tiles(DECORATIONS, 'decoration', decoTile)}
+    <h3>Nameplate</h3>${tiles(NAMEPLATES, 'nameplate', npTile)}
     <h3>Profile Frame</h3>${tiles(FRAMES, 'frame', (k) => `<span class="frame-demo frame frame-${k}"></span>`)}`;
 }
 

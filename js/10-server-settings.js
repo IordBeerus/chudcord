@@ -117,12 +117,13 @@ function automodHit(s, text) {
 }
 
 /* ---------- Full-screen Server Settings ---------- */
-let ssEl = null, ssSec = 'overview', ssSid = null, ssRole = null, ssMemberQ = '';
+let ssEl = null, ssSec = 'profile', ssSid = null, ssRole = null, ssMemberQ = '', ssGameQ = '';
 function openServerSettings(sid, sec) {
   const s = serverById(sid);
   if (!s) return;
   closePopouts(); closeMenus(); hideTip();
-  ssSid = sid; ssSec = sec || 'overview'; ssRole = null;
+  closeServerBoosts();
+  ssSid = sid; ssSec = !sec || sec === 'overview' ? 'profile' : sec; ssRole = null; ssGameQ = '';
   if (!ssEl) {
     ssEl = document.createElement('div');
     ssEl.className = 'settings ss';
@@ -142,43 +143,48 @@ function closeServerSettings() {
   return true;
 }
 function refreshServerSettings() { if (ssEl) drawServerSettings(); }
-const SS_SECTIONS = (s) => [[s.name.toUpperCase()], ['overview', 'Overview'], ['roles', 'Roles'], ['automod', 'AutoMod'], ['People'], ['members', 'Members'], ['bans', 'Bans'], ['Moderation'], ['audit', 'Audit Log']];
+const SS_SECTIONS = (s) => [
+  ['Boost'],
+  ['profile', 'Server Profile'], ['tag', 'Server Tag'], ['engagement', 'Engagement'], ['perks', 'Boost Perks'],
+  ['Expression'],
+  ['emoji', 'Emoji'], ['stickers', 'Stickers'], ['soundboard', 'Soundboard'],
+  ['People'],
+  ['members', 'Members'], ['roles', 'Roles'], ['invites', 'Invites'], ['access', 'Access'],
+  ['Apps'],
+  ['integrations', 'Integrations'], ['appdir', 'App Directory'],
+  ['Moderation'],
+  ['automod', 'Safety Setup'], ['audit', 'Audit Log'], ['bans', 'Bans'],
+  ['Community'],
+  ['community', 'Community Overview'], ['onboarding', 'Onboarding'], ['insights', 'Server Insights'], ['webpage', 'Server Web Page'], ['template', 'Server Template']
+];
 function drawServerSettings() {
   const s = serverById(ssSid);
   if (!ssEl || !s) { closeServerSettings(); return; }
-  const nav = SS_SECTIONS(s).map((x) => x.length === 1 ? `<div class="set-h ellip">${esc(x[0])}</div>` : `<button class="set-item${ssSec === x[0] ? ' on' : ''}" type="button" data-ss="${x[0]}">${esc(x[1])}</button>`).join('');
+  const nav = SS_SECTIONS(s).map((x) => x.length === 1 ? `<div class="set-h ellip">${esc(x[0])}</div>` : `<button class="set-item${ssSec === x[0] ? ' on' : ''}" type="button" data-ss="${x[0]}">${esc(x[1])}${x[0] === 'onboarding' ? `<span class="ss-on">${s.onboarding === false ? 'OFF' : 'ON'}</span>` : ''}</button>`).join('');
   const st = ssEl.querySelector('.set-main')?.scrollTop || 0;
   ssEl.innerHTML = `<div class="set-side"><nav class="set-nav">${nav}<div class="set-sep"></div><button class="set-item red" type="button" data-ss-act="delete">Delete Server ${I.trash}</button></nav></div>
     <div class="set-main"><div class="set-content">${ssBody(s)}</div><div class="set-close"><button type="button" data-ss-act="close" aria-label="Close server settings"><span>${I.x}</span>ESC</button></div></div>`;
   ssEl.querySelector('.set-main').scrollTop = st;
 }
 function ssBody(s) {
-  const flags = s.sysFlags || { welcome: true, sticker: true, boost: true, tips: true };
+  const flags = Object.assign({ welcome: true, sticker: true, boost: true, tips: true }, s.sysFlags || {});
   switch (ssSec) {
-    case 'overview': return `<h2>Server Overview</h2>
-      <div class="ss-ov"><div class="ss-icon" style="background:${esc(s.color)}">${esc(s.icon)}</div>
-        <div style="flex:1"><div class="field"><label for="ssoName">Server Name</label><input class="input" id="ssoName" data-sso="name" value="${esc(s.name)}" maxlength="100"></div>
-        <div class="field" style="margin:0"><label for="ssoIcon">Icon Text</label><input class="input" id="ssoIcon" data-sso="icon" value="${esc(s.icon)}" maxlength="3"></div></div></div>
-      <div class="field"><label>Icon Color</label><div class="accent-row">${['#5865f2', '#eb459e', '#23a55a', '#f0b232', '#ed4245', '#00a8fc', '#9b59b6', '#e8502b'].map((c) => `<button type="button" class="swatch${c === s.color ? ' on' : ''}" style="--c:${c}" data-ss-color="${c}" aria-label="${c}"></button>`).join('')}<input type="color" data-sso="color" value="${esc(s.color)}" aria-label="Custom icon color"></div></div>
-      <div class="field"><label for="ssoDesc">Server Description</label><textarea class="input" id="ssoDesc" data-sso="description" maxlength="300" placeholder="Tell new members what this server is about. Shown in the Server Guide.">${esc(s.description || '')}</textarea></div>
-      <h3>System Messages Channel</h3><div class="field"><select class="input" data-sso="sysChannel"><option value="">No System Messages</option>${textChannels(s).filter((c) => c.type === 'text').map((c) => `<option value="${esc(c.id)}"${s.sysChannel === c.id ? ' selected' : ''}># ${esc(c.name)}</option>`).join('')}</select><small class="hint">The channel we send system event messages to. These can be turned off at any time.</small></div>
-      ${[['welcome', 'Send a random welcome message when someone joins this server.'], ['sticker', 'Prompt members to reply to welcome messages with a sticker.'], ['boost', 'Send a message when someone boosts this server.'], ['tips', 'Send helpful tips for server setup.']].map(([k, t]) => row(t, '', `<button type="button" class="toggle${flags[k] ? ' on' : ''}" role="switch" aria-checked="${!!flags[k]}" data-ss-flag="${k}" aria-label="Toggle"></button>`)).join('')}
-      <h3>Default Notification Settings</h3><div class="seg" role="group">${[['all', 'All Messages'], ['mentions', 'Only @mentions']].map(([k, l]) => `<button type="button" class="${(s.defNotif || 'mentions') === k ? 'on' : ''}" data-ss-notif="${k}">${l}</button>`).join('')}</div>`;
+    case 'profile': return ssProfileHtml(s);
+    case 'tag': return ssTagHtml(s);
+    case 'engagement': return ssEngagementHtml(s, flags);
+    case 'perks': return ssPerksHtml(s);
+    case 'emoji': return ssExpressionHtml(s, 'emoji');
+    case 'stickers': return ssExpressionHtml(s, 'stickers');
+    case 'soundboard': return ssSoundboardHtml(s);
     case 'roles': {
       if (ssRole && ROLES[ssRole]) return roleEditorHtml(ssRole, s);
-      const list = rolesSorted();
+      const list = rolesSorted(), bl = serverBoostLevel(s), blLeft = Math.max(0, 14 - boostSpent(s));
       return `<h2>Roles</h2><p class="hint" style="margin-bottom:16px">Use roles to group your server members and assign permissions. Roles are shared across this demo's servers.</p>
+        <div class="ss-note" style="margin:0 0 14px">✨ <b>Enhanced Role Styles</b> ${bl >= 3 ? 'are active on this server: role colours glow in the role list.' : `unlock at Level 3 (14 Boosts). This server needs ${blLeft} more Boost${blLeft === 1 ? '' : 's'}.`}</div>
         <div class="ss-everyone" data-ss-role="@everyone"><span class="emoji">👥</span><div><b>Default Permissions</b><small>@everyone · applies to all server members</small></div>${I.chevR || '›'}</div>
         <div class="btn-row" style="justify-content:space-between;align-items:center;margin:16px 0 8px"><span class="flabel" style="margin:0">Roles — ${list.length}</span><button class="btn sm" type="button" data-ss-act="role-new">Create Role</button></div>
         <div class="ss-table"><div class="ss-tr ss-th"><span>Roles — ${list.length}</span><span>Members</span><span></span></div>
-        ${list.map(([rid, r]) => { const n = s.members.filter((m) => getUser(m).roles.includes(rid)).length; return `<div class="ss-tr" data-ss-role="${esc(rid)}"><span class="ss-rn"><i style="background:${esc(r.color)}"></i>${r.icon ? `<span class="emoji">${esc(r.icon)}</span>` : ''}${esc(r.name)}</span><span>${n} ${I.user}</span><span class="ss-tr-acts"><button class="ico-btn" type="button" data-ss-role="${esc(rid)}" aria-label="Edit role">${I.edit}</button></span></div>`; }).join('') || '<div class="ss-tr"><span class="hint">No roles yet.</span></div>'}</div>`;
-    }
-    case 'automod': {
-      const am = s.automod || { on: false, words: [] };
-      return `<h2>AutoMod</h2><p class="hint" style="margin-bottom:16px">Keep your server tidy without watching every message. Messages that match a rule are blocked before anyone sees them.</p>
-        <div class="am-card"><div class="am-head"><span class="emoji" style="font-size:28px">🛡️</span><div style="flex:1"><b>Block Custom Words</b><small>Block messages with words you choose. Use * at either end to match part of a word.</small></div><button type="button" class="toggle${am.on ? ' on' : ''}" role="switch" aria-checked="${!!am.on}" data-ss-act="am-toggle" aria-label="Toggle rule"></button></div>
-        <div class="field" style="margin:12px 0 0"><label for="amWords">Blocked words (comma or new line separated, up to 1,000)</label><textarea class="input" id="amWords" data-ss-am="words" rows="4" placeholder="badword, *spoiler*">${esc((am.words || []).join(', '))}</textarea></div>
-        <div class="am-resp"><b>Response</b><span>${I.check} Block message, and show the sender a notice</span></div></div>`;
+        ${list.map(([rid, r]) => { const n = s.members.filter((m) => getUser(m).roles.includes(rid)).length; return `<div class="ss-tr" data-ss-role="${esc(rid)}"><span class="ss-rn"><i class="${bl >= 3 ? 'glow' : ''}" style="background:${esc(r.color)}${bl >= 3 ? ';box-shadow:0 0 8px 1px ' + esc(r.color) : ''}"></i>${r.icon ? `<span class="emoji">${esc(r.icon)}</span>` : ''}${esc(r.name)}</span><span>${n} ${I.user}</span><span class="ss-tr-acts"><button class="ico-btn" type="button" data-ss-role="${esc(rid)}" aria-label="Edit role">${I.edit}</button></span></div>`; }).join('') || '<div class="ss-tr"><span class="hint">No roles yet.</span></div>'}</div>`;
     }
     case 'members': {
       const q = ssMemberQ.toLowerCase();
@@ -189,6 +195,11 @@ function ssBody(s) {
           <span class="ss-mr">${u.roles.filter((r) => ROLES[r]).map((r) => `<span class="role-chip" style="--rc:${ROLES[r].color}">${esc(ROLES[r].name)}</span>`).join('') || '<span class="hint">None</span>'}</span>
           <span class="ss-tr-acts">${m !== (s.owner || 'you') ? `<button class="ico-btn" type="button" data-ss-mem="${esc(m)}" aria-label="Member options">${I.more}</button>` : '<span class="tag" style="background:var(--yellow);color:#000">OWNER</span>'}</span>${t ? '' : ''}</div>`; }).join('')}</div>`;
     }
+    case 'automod': return ssSafetyHtml(s);
+    case 'invites': return ssInvitesHtml(s);
+    case 'access': return ssAccessHtml(s);
+    case 'integrations': return ssIntegrationsHtml(s);
+    case 'appdir': return ssAppDirHtml(s);
     case 'bans': {
       const list = state.bans[s.id] || [];
       return `<h2>Server Ban List</h2><p class="hint" style="margin-bottom:16px">Bans are by account. Banned people can't rejoin until you revoke the ban.</p>
@@ -200,6 +211,11 @@ function ssBody(s) {
       return `<h2>Audit Log</h2>${list.length ? `<div class="audit">${list.map((a) => `<div class="au-row">${avatarHtml(a.by, 32, { status: false })}<div><b>${esc(getUser(a.by).name)}</b> ${esc(a.action.toLowerCase())}${a.target ? ` <b>${esc(USERS[a.target] || a.target === 'you' ? getUser(a.target).name : a.target)}</b>` : ''}${a.detail ? ` <span class="hint">· ${esc(a.detail)}</span>` : ''}<small>${esc(fmtRelative(a.at))}</small></div></div>`).join('')}</div>`
         : `<div class="pop-empty"><span class="emoji">📜</span><b>No logs yet</b>Changes and moderation actions in this server show up here.</div>`}`;
     }
+    case 'community': return ssCommunityHtml(s);
+    case 'onboarding': return ssOnboardingHtml(s);
+    case 'insights': return ssInsightsHtml(s);
+    case 'webpage': return ssWebPageHtml(s);
+    case 'template': return ssTemplateHtml(s);
   }
   return '';
 }
@@ -224,7 +240,7 @@ function onSsClick(ev) {
   const s = serverById(ssSid);
   if (!s) return;
   const sec = t.closest('[data-ss]');
-  if (sec) { ssSec = sec.dataset.ss; ssRole = null; drawServerSettings(); return; }
+  if (sec) { ssSec = sec.dataset.ss; ssRole = null; if (ssSec !== 'profile') ssGameQ = ''; drawServerSettings(); const mn = ssEl.querySelector('.set-main'); if (mn) mn.scrollTop = 0; return; }
   const a = t.closest('[data-ss-act]');
   if (a) {
     const act = a.dataset.ssAct;
@@ -262,7 +278,8 @@ function onSsClick(ev) {
   const mm = t.closest('[data-ss-mem]');
   if (mm) { const id = mm.dataset.ssMem; openMenu([{ label: 'Roles', submenu: rolesSorted().map(([rid, r]) => ({ label: r.name, check: getUser(id).roles.includes(rid), keepOpen: true, act: () => { toggleRole(id, rid); drawServerSettings(); } })) }, ...moderationItems(id, s)], mm, 'bottom-end'); return; }
   const ub = t.closest('[data-ss-unban]');
-  if (ub) { const b = (state.bans[s.id] || [])[Number(ub.dataset.ssUnban)]; if (!b) return; state.bans[s.id].splice(Number(ub.dataset.ssUnban), 1); audit(s.id, 'Revoked ban', b.uid); save(); drawServerSettings(); toast(`Ban on ${getUser(b.uid).name} revoked.`, '✅'); }
+  if (ub) { const b = (state.bans[s.id] || [])[Number(ub.dataset.ssUnban)]; if (!b) return; state.bans[s.id].splice(Number(ub.dataset.ssUnban), 1); audit(s.id, 'Revoked ban', b.uid); save(); drawServerSettings(); toast(`Ban on ${getUser(b.uid).name} revoked.`, '✅'); return; }
+  ssExtraClick(t, s);
 }
 function onSsInput(ev) {
   const t = ev.target, s = serverById(ssSid);
@@ -276,13 +293,22 @@ function onSsInput(ev) {
     else if (k === 'sysChannel') s.sysChannel = t.value;
     if (ev.type === 'change') { audit(s.id, 'Updated server', '', k === 'description' ? 'description' : k === 'sysChannel' ? 'system messages channel' : k); }
     save(); renderRail(); renderTitlebar(); renderSidebar();
-    const ic = ssEl.querySelector('.ss-icon'); if (ic) { ic.textContent = s.icon; ic.style.background = s.color; }
+    refreshSsPreview(s);
     return;
   }
   if (t.dataset.ssAm !== undefined) { s.automod = Object.assign({ on: true }, s.automod, { words: t.value.split(/[,\n]/).map((w) => w.trim()).filter(Boolean).slice(0, 1000) }); save(); return; }
   if (t.dataset.ssRe && ROLES[ssRole]) { const k = t.dataset.ssRe; ROLES[ssRole][k] = k === 'name' ? (t.value.slice(0, 100) || 'new role') : t.value; saveRoles(); if (ev.type === 'change') drawServerSettings(); return; }
   if (t.dataset.ssRmem && ev.type === 'change') { toggleRole(t.dataset.ssRmem, ssRole); return; }
-  if (t.dataset.ssQ !== undefined) { ssMemberQ = t.value; const pos = t.selectionStart; drawServerSettings(); const n = ssEl.querySelector('#ssMemQ'); n.focus(); n.setSelectionRange(pos, pos); }
+  if (t.dataset.ssQ !== undefined) { ssMemberQ = t.value; const pos = t.selectionStart; drawServerSettings(); const n = ssEl.querySelector('#ssMemQ'); n.focus(); n.setSelectionRange(pos, pos); return; }
+  if (t.dataset.ssTag !== undefined) {
+    if (boostSpent(s) < BOOST_ADDITIONAL[0].cost) { t.value = s.tag || ''; toast('Server Tag needs 3 Boosts to unlock.', '💎'); return; }
+    const clean = t.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    if (t.value !== clean) t.value = clean;
+    if (s.tag !== clean) { s.tag = clean; save(); if (ev.type === 'change') audit(s.id, 'Updated server tag', '', clean ? '#' + clean : 'cleared'); }
+    refreshSsPreview(s);
+    return;
+  }
+  if (t.dataset.ssGameq !== undefined) { ssGameQ = t.value; const pos = t.selectionStart; drawServerSettings(); const n = ssEl.querySelector('#ssGameQ'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } return; }
 }
 
 /* ---------- Voice messages ---------- */

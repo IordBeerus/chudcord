@@ -9,11 +9,20 @@
  *   DATA_DIR   folder for db.json (use a persistent disk in production)
  *   ORIGINS    optional comma-separated list of allowed browser origins for the
  *              API and WebSocket (for example https://you.github.io). Empty = any.
+ *   GIPHY_KEY  Giphy API key for the GIF search proxy (/api/gif). Live provider.
+ *   TENOR_KEY  Optional old Tenor API key for /api/gif. Google closed the public Tenor API on June 30, 2026.
+ *
+ * Routes for browsers:
+ *   GET /api/info              server status
+ *   GET /api/gif?q=...         GIF search (Giphy; an old Tenor key is tried first only if set)
+ *   GET /api/preview?url=...   Open Graph link preview for a public web page
  */
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const dns = require('dns').promises;
+const net = require('net');
 const { WebSocketServer } = require('ws');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -24,6 +33,8 @@ const ORIGINS = (process.env.ORIGINS || '').split(',').map((s) => s.trim()).filt
 const MAX_MSG_BYTES = 3 * 1024 * 1024;     // one message, attachments included
 const MAX_PER_CHANNEL = 500;               // messages kept per channel
 const HISTORY_ON_READY = 150;              // messages sent per channel on connect
+const TENOR_KEY = (process.env.TENOR_KEY || '').trim();
+const GIPHY_KEY = (process.env.GIPHY_KEY || '').trim();
 
 /* ---------------------------------------------------------------- storage */
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -78,6 +89,7 @@ function cleanProfile(p, prev = {}) {
   for (const k of ['color', 'banner', 'nameC1', 'nameC2', 'themeP', 'themeS']) if (out[k] && !isColor(out[k])) delete out[k];
   if (typeof p.themeOn === 'boolean') out.themeOn = p.themeOn;
   if (typeof p.avatarImg === 'string') out.avatarImg = p.avatarImg.startsWith('data:image/') && p.avatarImg.length < 300000 ? p.avatarImg : '';
+  if (typeof p.bannerImg === 'string') out.bannerImg = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.bannerImg) && p.bannerImg.length < 300000 ? p.bannerImg : '';
   if (['online', 'idle', 'dnd', 'invisible'].includes(p.status)) out.status = p.status;
   if (!out.name) out.name = prev.name || 'Someone';
   return out;
@@ -114,6 +126,28 @@ function cleanStructure(src, prev) {
   s.defNotif = src.defNotif === 'all' ? 'all' : 'mentions';
   if (src.automod && typeof src.automod === 'object') s.automod = { on: !!src.automod.on, words: (Array.isArray(src.automod.words) ? src.automod.words : []).slice(0, 1000).map((w) => str(w, 60)).filter(Boolean) };
   if (Array.isArray(src.everyonePerms)) s.everyonePerms = src.everyonePerms.slice(0, 64).map((p) => str(p, 32));
+  const list = (v, cap, len) => (Array.isArray(v) ? v : []).slice(0, cap).map((x) => str(x, len)).filter(Boolean);
+  s.boosts = Math.max(0, Math.min(1000, Math.floor(Number(src.boosts !== undefined ? src.boosts : prev.boosts) || 0)));
+  s.banner = str(src.banner, 24).replace(/[^a-z0-9-]/g, '');
+  const slugList = (v, cap, len) => (Array.isArray(v) ? v : []).slice(0, cap).map((x) => str(x, len).toLowerCase().replace(/[^a-z0-9-]/g, '')).filter(Boolean);
+  s.traits = slugList(src.traits, 5, 24);
+  s.games = slugList(src.games, 12, 32);
+  s.tag = str(src.tag, 4).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  s.tagIcon = /^tag-\d{1,3}$/.test(src.tagIcon || '') ? src.tagIcon : '';
+  const expr = (v, cap) => (Array.isArray(v) ? v : []).slice(0, cap).map((e) => ({ name: str(e && e.name, 20).replace(/[^a-zA-Z0-9_]/g, '').toLowerCase(), emoji: str(e && e.emoji, 8) })).filter((e) => e.name.length >= 2 && e.emoji);
+  s.emojis = expr(src.emojis, 100);
+  s.stickers = expr(src.stickers, 50);
+  const kinds = ['ping', 'ding', 'join', 'leave', 'crab', 'drum', 'fanfare', 'boom', 'sad'];
+  s.sounds = (Array.isArray(src.sounds) ? src.sounds : []).slice(0, 24).map((e) => ({ name: str(e && e.name, 30), emoji: str(e && e.emoji, 8) || '🔊', kind: kinds.includes(e && e.kind) ? e.kind : 'ping' })).filter((e) => e.name);
+  s.apps = slugList(src.apps, 12, 24);
+  const bools = (obj, keys, prevObj) => { const o = {}; for (const k of keys) o[k] = !!(obj && typeof obj === 'object' ? obj[k] : (prevObj && prevObj[k])); return o; };
+  s.safety = bools(src.safety, ['raid', 'mentionSpam', 'explicit', 'dmScan'], prev.safety);
+  s.access = bools(src.access, ['inviteOnly', 'approve'], prev.access);
+  s.onboarding = src.onboarding !== false;
+  s.webPage = !!src.webPage;
+  s.createdAt = Number(src.createdAt) > 0 ? Number(src.createdAt) : (Number(prev.createdAt) || Date.now());
+  s.template = str(src.template, 40);
+  s.boostLog = (Array.isArray(src.boostLog) ? src.boostLog : []).slice(0, 20).map((e) => ({ kind: e && e.kind === 'level' ? 'level' : 'boost', level: Math.max(1, Math.min(3, Math.floor(Number(e && e.level) || 1))), text: str(e && e.text, 160) || 'Boost applied.', at: Number(e && e.at) || Date.now() }));
   return s;
 }
 function channelIds(s) { return new Set(s.categories.flatMap((c) => c.channels.map((ch) => ch.id))); }
@@ -195,7 +229,7 @@ function contactsOf(uid) {
   return out;
 }
 function serverView(s) {
-  return { id: s.id, owner: s.owner, name: s.name, icon: s.icon, color: s.color, description: s.description || '', members: s.members, categories: s.categories, invite: s.invite, sysChannel: s.sysChannel || '', sysFlags: s.sysFlags, defNotif: s.defNotif, automod: s.automod, everyonePerms: s.everyonePerms, bans: s.bans || [], timeouts: s.timeouts || {}, boosts: 0 };
+  return { id: s.id, owner: s.owner, name: s.name, icon: s.icon, color: s.color, description: s.description || '', members: s.members, categories: s.categories, invite: s.invite, sysChannel: s.sysChannel || '', sysFlags: s.sysFlags, defNotif: s.defNotif, automod: s.automod, everyonePerms: s.everyonePerms, bans: s.bans || [], timeouts: s.timeouts || {}, boosts: s.boosts || 0, banner: s.banner || '', traits: s.traits || [], games: s.games || [], tag: s.tag || '', tagIcon: s.tagIcon || '', emojis: s.emojis || [], stickers: s.stickers || [], sounds: s.sounds || [], apps: s.apps || [], safety: s.safety || {}, access: s.access || {}, onboarding: s.onboarding !== false, webPage: !!s.webPage, createdAt: s.createdAt || 0, template: s.template || '', boostLog: s.boostLog || [] };
 }
 function readyPayload(uid) {
   const servers = Object.values(db.servers).filter((s) => s.members.includes(uid));
@@ -425,6 +459,209 @@ function readBody(req) {
     req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch { resolve({}); } });
   });
 }
+
+/* ---------------------------------------------------------------- GIF search proxy
+ * GET /api/gif?q=cats  or  GET /api/gif?trending=1
+ * Giphy is the live provider; an old Tenor key is tried first only when TENOR_KEY is set.
+ * Keys stay on the server (GIPHY_KEY, optional TENOR_KEY). Results are cached for 10 minutes. */
+const gifCache = new Map();
+const cleanGifUrl = (u) => (typeof u === 'string' && /^https:\/\/([a-z0-9-]+\.)*(tenor\.com|giphy\.com)\//i.test(u) ? u : '');
+const cleanGifText = (t) => String(t || 'GIF').replace(/\s+/g, ' ').trim().slice(0, 100) || 'GIF';
+async function gifJson(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(7000), headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function tenorGifs(q, trending) {
+  if (!TENOR_KEY) throw new Error('no Tenor key');
+  const p = new URLSearchParams({ key: TENOR_KEY, client_key: 'chudcord_web', limit: '24', media_filter: 'tinygif,gif', contentfilter: 'high', locale: 'en_US' });
+  if (!trending) p.set('q', q);
+  const j = await gifJson('https://tenor.googleapis.com/v2/' + (trending ? 'featured' : 'search') + '?' + p.toString());
+  const out = (Array.isArray(j.results) ? j.results : []).map((it) => {
+    const mf = it.media_formats || {};
+    const full = mf.gif || mf.mediumgif || mf.tinygif || {};
+    const tiny = mf.tinygif || full;
+    const url = cleanGifUrl(full.url), prev = cleanGifUrl(tiny.url) || url;
+    if (!url) return null;
+    return { id: String(it.id || url).slice(0, 120), label: cleanGifText(it.content_description || it.title), url, prev, w: Number(full.dims && full.dims[0]) || 0, ht: Number(full.dims && full.dims[1]) || 0 };
+  }).filter(Boolean);
+  if (!out.length) throw new Error('no Tenor results');
+  return out;
+}
+async function giphyGifs(q, trending) {
+  if (!GIPHY_KEY) throw new Error('no Giphy key');
+  const p = new URLSearchParams({ api_key: GIPHY_KEY, limit: '24', rating: 'pg-13', lang: 'en' });
+  if (!trending) p.set('q', q);
+  const j = await gifJson('https://api.giphy.com/v1/gifs/' + (trending ? 'trending' : 'search') + '?' + p.toString());
+  const out = (Array.isArray(j.data) ? j.data : []).map((it) => {
+    const im = it.images || {};
+    const full = im.fixed_height || im.downsized || im.original || {};
+    const small = im.fixed_height_small || im.downsized_small || im.fixed_height_downsampled || full;
+    const url = cleanGifUrl(full.url), prev = cleanGifUrl(small.url) || url;
+    if (!url) return null;
+    return { id: String(it.id || url).slice(0, 120), label: cleanGifText(it.title || it.slug), url, prev, w: Number(full.width) || 0, ht: Number(full.height) || 0 };
+  }).filter(Boolean);
+  if (!out.length) throw new Error('no Giphy results');
+  return out;
+}
+/* ---------------------------------------------------------------- link previews */
+const previewCache = new Map();
+const previewBlockedIps = new net.BlockList();
+for (const [addr, bits] of [
+  ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
+  ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15],
+  ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4], ['255.255.255.255', 32]
+]) previewBlockedIps.addSubnet(addr, bits, 'ipv4');
+for (const [addr, bits] of [
+  ['::', 128], ['::', 96], ['64:ff9b::', 96], ['64:ff9b:1::', 48],
+  ['100::', 64], ['2001:db8::', 32], ['fc00::', 7], ['fe80::', 10], ['fec0::', 10], ['ff00::', 8]
+]) previewBlockedIps.addSubnet(addr, bits, 'ipv6');
+function previewIpPrivate(ip) {
+  let v = String(ip || '').trim().toLowerCase();
+  const zone = v.indexOf('%');
+  if (zone >= 0) v = v.slice(0, zone);
+  const kind = net.isIP(v);
+  if (!kind) return true;
+  return previewBlockedIps.check(v, kind === 6 ? 'ipv6' : 'ipv4');
+}
+async function previewCheckUrl(raw, base) {
+  let u;
+  try { u = new URL(raw, base); } catch { return null; }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+  if (u.username || u.password) return null;
+  if (u.port && !((u.protocol === 'http:' && u.port === '80') || (u.protocol === 'https:' && u.port === '443'))) return null;
+  const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (!host || host === 'localhost' || /\.(localhost|local|internal|home\.arpa)$/.test(host)) return null;
+  if (net.isIP(host)) return previewIpPrivate(host) ? null : u;
+  let addrs;
+  try { addrs = await dns.lookup(host, { all: true, verbatim: true }); } catch { return null; }
+  if (!addrs.length || addrs.some((a) => previewIpPrivate(a.address))) return null;
+  return u;
+}
+async function previewFetchHtml(startUrl) {
+  let cur = await previewCheckUrl(startUrl);
+  if (!cur) throw new Error('This address is not allowed.');
+  for (let hop = 0; hop < 4; hop++) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 6500);
+    try {
+      let r;
+      try {
+        r = await fetch(cur.href, {
+          redirect: 'manual',
+          signal: ctl.signal,
+          headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ChudCordLinkPreview/1.0)', Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5', 'Accept-Language': 'en-US,en;q=0.8' }
+        });
+      } catch (e) {
+        throw new Error(e && e.name === 'AbortError' ? 'The page took too long to answer.' : 'Could not reach that page.');
+      }
+      if (r.status >= 300 && r.status < 400) {
+        try { if (r.body && r.body.cancel) await r.body.cancel(); } catch { /* ignore */ }
+        const loc = r.headers.get('location');
+        if (!loc) throw new Error('Bad redirect.');
+        cur = await previewCheckUrl(loc, cur.href);
+        if (!cur) throw new Error('Redirect target is not allowed.');
+        continue;
+      }
+      if (!r.ok) throw new Error('The page answered with HTTP ' + r.status + '.');
+      const ct = String(r.headers.get('content-type') || '').toLowerCase();
+      if (!ct.includes('text/html') && !ct.includes('application/xhtml+xml')) throw new Error('That link is not a web page.');
+      let label = 'utf-8';
+      const cm = ct.match(/charset=["']?([\w-]+)/);
+      if (cm) { try { new TextDecoder(cm[1]); label = cm[1]; } catch { /* keep utf-8 */ } }
+      const dec = new TextDecoder(label);
+      let html = '', total = 0;
+      const reader = r.body && r.body.getReader ? r.body.getReader() : null;
+      try {
+        if (reader) {
+          while (total < 300000) {
+            const chunk = await reader.read();
+            if (chunk.done) break;
+            total += chunk.value.byteLength;
+            html += dec.decode(chunk.value, { stream: true });
+          }
+          try { reader.cancel(); } catch { /* ignore */ }
+        } else {
+          html = String(await r.text()).slice(0, 300000);
+        }
+      } catch (e) {
+        throw new Error(e && e.name === 'AbortError' ? 'The page took too long to answer.' : 'Could not read that page.');
+      }
+      return { html, url: cur.href };
+    } finally { clearTimeout(timer); }
+  }
+  throw new Error('Too many redirects.');
+}
+function previewDecode(s) {
+  return String(s == null ? '' : s)
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (m, n) => { try { return String.fromCodePoint(Math.min(0x10ffff, Number(n))); } catch { return ''; } })
+    .replace(/&#x([0-9a-f]+);/gi, (m, n) => { try { return String.fromCodePoint(Math.min(0x10ffff, parseInt(n, 16))); } catch { return ''; } });
+}
+function previewParseHtml(html, baseUrl) {
+  const meta = {};
+  const re = /<meta\b[^>]*>/gi;
+  let m;
+  while ((m = re.exec(html))) {
+    const tag = m[0];
+    const attr = (name) => {
+      const am = tag.match(new RegExp('(?:^|\\s)' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s"\'>]+))', 'i'));
+      return am ? previewDecode(am[1] != null ? am[1] : am[2] != null ? am[2] : am[3]) : '';
+    };
+    const key = (attr('property') || attr('name') || attr('itemprop')).toLowerCase();
+    const val = attr('content').trim();
+    if (key && val && !Object.prototype.hasOwnProperty.call(meta, key)) meta[key] = val;
+  }
+  let title = meta['og:title'] || meta['twitter:title'] || '';
+  if (!title) { const tm = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i); if (tm) title = previewDecode(tm[1]); }
+  const desc = meta['og:description'] || meta['twitter:description'] || meta['description'] || '';
+  const abs = (v) => { if (!v) return ''; try { const u = new URL(v, baseUrl); return /^https?:$/.test(u.protocol) ? u.href.slice(0, 600) : ''; } catch { return ''; } };
+  const image = abs(meta['og:image:secure_url'] || meta['og:image'] || meta['og:image:url'] || meta['twitter:image'] || meta['twitter:image:src'] || meta['image'] || '');
+  const provider = meta['og:site_name'] || meta['application-name'] || '';
+  let color = (meta['theme-color'] || '').trim();
+  if (!/^#[0-9a-f]{6}$/i.test(color)) color = '';
+  const clean = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
+  return { title: clean(title, 160), desc: clean(desc, 320), image, provider: clean(provider, 80), color };
+}
+async function apiPreview(res, url, origin) {
+  const raw = String(url.searchParams.get('url') || '').trim();
+  if (!raw || raw.length > 2000) return sendJson(res, 400, { error: 'Missing or invalid url.' }, origin);
+  const key = raw.slice(0, 1000);
+  const hit = previewCache.get(key);
+  if (hit && Date.now() - hit.ts < 30 * 60 * 1000) return sendJson(res, 200, { ok: true, preview: hit.preview }, origin);
+  let page;
+  try { page = await previewFetchHtml(raw); } catch (e) { return sendJson(res, 422, { error: String((e && e.message) || 'Could not fetch that page.').slice(0, 120) }, origin); }
+  const host = new URL(page.url).hostname.replace(/^www\./i, '');
+  const m = previewParseHtml(page.html, page.url);
+  if (!m.title && !m.desc && !m.image) return sendJson(res, 422, { error: 'That page has no preview information.' }, origin);
+  const preview = { url: page.url.slice(0, 1000), provider: m.provider || host, title: m.title || host, desc: m.desc, image: m.image || '', color: m.color || '' };
+  if (previewCache.size > 200) previewCache.clear();
+  previewCache.set(key, { ts: Date.now(), preview });
+  return sendJson(res, 200, { ok: true, preview }, origin);
+}
+async function apiGif(res, url, origin) {
+  const q = String(url.searchParams.get('q') || '').trim().slice(0, 60);
+  const trending = url.searchParams.get('trending') === '1';
+  if (!q && !trending) return sendJson(res, 400, { error: 'Missing q' }, origin);
+  const key = trending ? '__trend' : q.toLowerCase();
+  const hit = gifCache.get(key);
+  if (hit && Date.now() - hit.ts < 10 * 60 * 1000) return sendJson(res, 200, hit.body, origin);
+  const save = (body) => { if (gifCache.size > 200) gifCache.clear(); gifCache.set(key, { ts: Date.now(), body }); return sendJson(res, 200, body, origin); };
+  let note = '';
+  try {
+    const results = await tenorGifs(q, trending);
+    return save({ source: 'tenor', results, note: '' });
+  } catch (e) {
+    if (TENOR_KEY) note = 'Tenor did not answer, so these come from Giphy.';
+    else if (GIPHY_KEY) note = 'These come from Giphy.';
+  }
+  try {
+    const results = await giphyGifs(q, trending);
+    return save({ source: 'giphy', results, note });
+  } catch (e) {
+    return sendJson(res, 503, { error: 'GIF search is not available right now. Set TENOR_KEY or GIPHY_KEY on the server, or add keys in js/config.js.' }, origin);
+  }
+}
 const USERNAME_RE = /^[a-z0-9_.]{2,32}$/;
 async function api(req, res, url) {
   const origin = req.headers.origin;
@@ -434,6 +671,18 @@ async function api(req, res, url) {
   }
   if (!originOk(origin)) return sendJson(res, 403, { error: 'This site is not allowed to use this server.' }, origin);
   if (url.pathname === '/api/info') return sendJson(res, 200, { app: 'chudcord', version: 1, users: Object.keys(db.users).length }, origin);
+  if (url.pathname === '/api/gif') {
+    if (req.method !== 'GET') return sendJson(res, 405, { error: 'Method not allowed' }, origin);
+    const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
+    if (limited('gif|' + ip, 60)) return sendJson(res, 429, { error: 'Too many GIF searches. Wait a minute and try again.' }, origin);
+    return apiGif(res, url, origin);
+  }
+  if (url.pathname === '/api/preview') {
+    if (req.method !== 'GET') return sendJson(res, 405, { error: 'Method not allowed' }, origin);
+    const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
+    if (limited('preview|' + ip, 30)) return sendJson(res, 429, { error: 'Too many link previews. Wait a minute and try again.' }, origin);
+    return apiPreview(res, url, origin);
+  }
   if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' }, origin);
   const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
   if (limited(ip)) return sendJson(res, 429, { error: 'Too many attempts. Wait a minute and try again.' }, origin);

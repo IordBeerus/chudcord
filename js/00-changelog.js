@@ -1,0 +1,163 @@
+'use strict';
+/* ============================================================================
+   Changelog for Settings -> What's New.
+   To log a new update: add a new entry at the TOP of CHANGELOG (the first
+   entry is the current version). You can use any of these lists:
+   added, changed, removed, fixed. Empty or missing lists are skipped.
+   After the next page load, the app opens What's New by itself and shows a
+   green NEW dot on the settings gear until the page has been seen.
+   ========================================================================== */
+const CHANGELOG = [
+  {
+    version: '2.6',
+    title: 'ChudCord Web 2.6 — Server settings and Boosts',
+    added: [
+      'Server Boosts screen: Level 1, 2 and 3 perk cards with progress lines and View Perks, Additional Perks (Server Tag, Server Tag Badge Packs, Enhanced Role Styles), Available / Spent / Total stats, level notice, How do Boosts work card and Recent Activity',
+      'Boost This Server uses free demo Boosts: each profile starts with 2 Available Boosts, and you can get a free Boost when none are left',
+      'Server Profile: 10 banner presets, up to 5 traits, description, game picker with search, icon colour and a live preview card',
+      'Server Settings sections: Server Profile, Server Tag, Engagement, Boost Perks, Emoji, Stickers, Soundboard, Invites, Access, Integrations, App Directory, Safety Setup, Community Overview, Onboarding, Server Insights, Server Web Page and Server Template',
+      'Server Tag unlocks at 3 Boosts: pick 1 to 4 letters or numbers and one of 41 badge pack icons, shown in the server preview',
+      'Boost perks in action: Level 1 gives 100 emoji slots, 24 soundboard slots and an animated icon glow, Level 2 unlocks Server Banners, Level 3 adds an animated banner, glowing role styles and the Custom Server Invite Link'
+    ],
+    changed: [
+      'Server Settings sidebar now uses the grouped layout: Boost, Expression, People, Apps, Moderation and Community',
+      'System messages channel, welcome flags and default notifications moved from Overview to Engagement',
+      'AutoMod now sits under Safety Setup with extra Server Safety switches',
+      'Boosts, banner, traits, games, tag, emoji, stickers, sounds, apps and web page settings sync in online mode and survive reloads'
+    ]
+  },
+  {
+    version: '2.5',
+    title: 'ChudCord Web 2.5 — Custom profile banners',
+    added: [
+      'Upload your own profile banner in Settings → Profiles → Upload Banner (PNG, JPG, WebP, GIF, BMP or AVIF up to 20 MB)',
+      'Uploaded banners are center-cropped and resized to 680 × 210 with a high-quality downscale, so they look sharp in the 340 × 105 profile banner',
+      'Banner images sync to other people in online mode and are saved in backups, like avatars'
+    ],
+    changed: [
+      'Banner Color now sits behind the image and shows when no image is set or the image has transparent parts',
+      'Profile banners in the profile popout, the Profiles preview and My Account show the image with cover cropping',
+      'Images under 680 × 210 are refused with a message, so banners are never stretched and blurry'
+    ]
+  },
+  {
+    version: '2.4',
+    title: 'ChudCord Web 2.4 — Rich link previews',
+    added: [
+      'Paste a link and ChudCord builds a Discord-style preview card: site name, clickable blue title, description, the page\'s big preview image and a coloured left bar',
+      'New server route GET /api/preview?url=... reads a page\'s Open Graph and Twitter card tags (30 previews a minute per IP, local and private addresses blocked)',
+      'Resolved previews are cached in the browser for 7 days, so they show at once after a reload; messages from other people in online mode get previews too'
+    ],
+    changed: [
+      'Links to pages without preview tags, or when no server is running, still get a simple card with the site name, blue title and the link path',
+      'The built-in previews for rust-lang.org, doc.rust-lang.org and example.com still work offline',
+      'Messages with a GIF, sticker or poll do not get a link preview; code blocks and inline code are ignored'
+    ]
+  },
+  {
+    version: '2.3',
+    title: 'ChudCord Web 2.3 — Live GIFs and favorites',
+    added: [
+      'GIF search now fetches real GIFs: Tenor first, Giphy as the fallback, and the offline library when Tenor and Giphy are not set up or not reachable',
+      'The GIF picker shows where results come from: "Fetched from Tenor" or "Fetched from Giphy" (with a note when Giphy had to step in for Tenor)',
+      'Favorite GIFs: click the star on any GIF to save it, then open Favorites in the GIF picker and click it to send it again',
+      'GIF keys: set TENOR_KEY and GIPHY_KEY on the ChudCord server (new /api/gif proxy), or set tenorKey and giphyKey in js/config.js'
+    ],
+    changed: [
+      'Tenor and Giphy results show the real animated image in the picker and in chat messages, not a text tile',
+      'Trending GIFs and the category tiles now search live through Tenor and Giphy when available',
+      'Favorites are saved as full GIF entries (image links for live GIFs), and old label-only favorites are converted on load'
+    ],
+    removed: [
+      'The "right-click to favorite" hint in the GIF picker (right-click never saved favorites); favorites now use the star button'
+    ]
+  },
+  {
+    version: '2.2',
+    title: 'ChudCord Web 2.2 — Badges, nameplates and decoration fixes',
+    added: [
+      '170 profile badges from two open-source MIT collections (JackMa and mezotv)',
+      'Hall of Fame bots: HypeBot, DBug, Bug-Bot, Sapphire, GearBot, Spongetext and Wumpus',
+      'Event badges: HypeSquad Balance (Gold) and HypeSquad Balance (King of the Hat)',
+      'Nitro Basic, plus the old Nitro designs for Bronze, Silver, Gold, Platinum, Diamond, Emerald, Ruby and Fire',
+      'Extra Discord tags: old Bot tag, old Verified Bot tag, AI Dark, and the Internal Employee (Staff) server badge',
+      '41 server tag icons: 20 Badge Pack icons, 10 free icons and 11 legacy icons',
+      'Nameplate behind your name in the bottom-left user panel'
+    ],
+    changed: [
+      'Gifting, Account Age, Streaming, Game Time and Game Variety badges now use the real badge art',
+      'Avatar decorations keep their own fit size on big avatars; the profile popout, chat messages and compact rows cap them at 1.3× the avatar so they hug it',
+      'Halo, Crab, Hearts, Gears, Sparkle and Flames decorations now sit at the avatar edge',
+      'Profile frames wrap the whole profile card with corner art',
+      'Profile popout avatar decorations are now smaller (up to 1.3× the avatar) and sit behind the avatar picture',
+      "What's New is now a changelog with Added, Changed, Removed and Fixed lists for each version"
+    ],
+    removed: [
+      '46 hand-drawn badge icons, replaced by the real badge art',
+      'The dark gap ring around the profile avatar, so decorations touch the avatar',
+      'Nameplate pill and background from the profile popout (nameplates stay in the bottom user panel and member list rows)'
+    ],
+    fixed: [
+      'Avatar decorations were cut off at the left edge of the profile popout',
+      'Decorations were too big in the bottom user panel and member list rows',
+      'Avatar decorations were too big on chat message avatars; they now stay close to the 40px avatar',
+      'The status bubble was hidden behind the avatar decoration',
+      'A big avatar decoration covered part of the profile picture in the profile popout',
+      'Sparkle Ring and Flames decorations did not show on avatars because their ring fell outside the box',
+      'The mute, deafen and settings buttons were hard to see on bright nameplates; they are now bold white icons with a dark shadow'
+    ]
+  },
+  {
+    version: '2.1',
+    title: 'ChudCord Web 2.1 — Shop screen and cosmetics',
+    added: [
+      'Shop is now its own full-screen view, not part of User Settings',
+      'Shop tabs: Featured, Browse, Orbs Shop and Game Shops',
+      'Browse tab with search, sorting and filters for item type, colour and theme',
+      'Shop bundles: Crab Rave, Blossom, Neon Nights and Bonsai Arcade',
+      '84 avatar decorations (WebP images) and 49 animated nameplates (WebM with alpha) from the shared cosmetic packs'
+    ],
+    changed: [
+      'Shop opens from the Shop row in the Direct Messages sidebar or the gift icon in the title bar',
+      'Clicking a Shop item equips it straight away; equipped items show an Equipped tag'
+    ],
+    removed: [
+      'Shop entry from the User Settings menu',
+      'Green FREE badge on the sidebar Shop row'
+    ]
+  },
+  {
+    version: '2.0',
+    title: 'ChudCord Web 2.0',
+    added: [
+      'A Discord-style layout with a title bar, server folders and a floating user panel',
+      'Right-click menus everywhere, hover toolbars and inline editing',
+      'Emoji, GIF and sticker pickers, plus :emoji: autocomplete',
+      'Voice channels with camera and screen sharing tiles',
+      'Friends, DMs, inbox, pins, search filters and a quick switcher (Ctrl K)',
+      '13 Rencord plugins and live QuickCSS',
+      'Threads, forum channels (#ideas), Super Reactions and the text formatting toolbar',
+      'Pin channels and DMs, Move to… for channels and servers, Markdown file previews',
+      'A Shop with display name styles, avatar decorations, nameplates and profile frames (all free in this demo)'
+    ]
+  }
+];
+const APP_VERSION = CHANGELOG[0].version;
+const NEWS_SEEN_KEY = 'chudcord-news-seen-v1';
+function newsSeenVersion() { try { return localStorage.getItem(NEWS_SEEN_KEY) || ''; } catch { return ''; } }
+function newsIsNew() { return newsSeenVersion() !== APP_VERSION; }
+function markNewsSeen() { try { localStorage.setItem(NEWS_SEEN_KEY, APP_VERSION); } catch { /* ignore */ } }
+
+const NEWS_KINDS = [['added', 'Added'], ['changed', 'Changed'], ['removed', 'Removed'], ['fixed', 'Fixed']];
+function newsEntryHtml(e) {
+  const secs = NEWS_KINDS.filter(([k]) => Array.isArray(e[k]) && e[k].length).map(([k, label]) => `<div class="wn-sec wn-${k}"><span class="wn-tag">${label}</span><ul class="wn-list">${e[k].map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+  return `<div class="embed wn-card" style="--ec:var(--accent);max-width:none"><div class="e-main"><div class="e-title">${esc(e.title)}</div><div class="wn-meta">Version ${esc(e.version)}${e.date ? ' · ' + esc(e.date) : ''}</div>${secs}</div><span></span></div>`;
+}
+function whatsNewHtml() {
+  const latest = CHANGELOG[0];
+  const older = CHANGELOG.slice(1);
+  return `<h2>What's New <span class="wn-ver">v${esc(APP_VERSION)}</span></h2>
+    <p class="wn-lead">Every update lists what was added, changed, removed and fixed. Newest update is at the top.</p>
+    ${newsEntryHtml(latest)}
+    ${older.length ? `<div class="wn-old-h">Earlier updates</div>${older.map((e) => `<details class="wn-old"><summary><span>${esc(e.title)}</span><small>v${esc(e.version)}</small></summary>${newsEntryHtml(e)}</details>`).join('')}` : ''}`;
+}

@@ -236,6 +236,7 @@ function createServerModal() {
         const gen = 'general-' + uid().slice(-5);
         const s = { id, name: n.slice(0, 100), icon: initials(n).slice(0, 3), color, boosts: 0, members: ['you', 'rencord'],
           categories: [{ id: 'cat-' + uid(), name: 'Text Channels', channels: [{ id: gen, name: 'general', type: 'text', topic: '' }] }, { id: 'cat-' + uid(), name: 'Voice Channels', channels: [{ id: 'vc-' + uid().slice(-6), name: 'General', type: 'voice' }] }] };
+        normalizeServer(s); s.createdAt = Date.now(); s.banner = 'purple'; s.invite = uid().replace(/[^a-z0-9]/gi, '').slice(0, 8);
         state.servers.push(s); state.order.push(id);
         state.messages[gen] = [{ id: uid(), authorId: 'rencord', ts: Date.now() + 1, text: `Welcome to **${n}**! Invite friends with the button next to a channel, or right-click the server icon.` }];
         rebuildIndex(); save(); closeModal(l);
@@ -298,15 +299,7 @@ function lightbox(src, name) {
 }
 function boostsModal() {
   const s = currentServer();
-  if (!s) return;
-  const level = s.boosts >= 14 ? 3 : s.boosts >= 7 ? 2 : s.boosts >= 2 ? 1 : 0;
-  openModal({
-    title: 'Server Boosts', sub: `${esc(s.name)} has <b style="color:#ff73fa">${s.boosts} Boosts</b> — Level ${level}`,
-    body: `<div class="mic-meter" style="height:10px;margin:0 0 16px"><span style="width:${Math.min(100, s.boosts / 14 * 100)}%;background:linear-gradient(90deg,#ff73fa,#5865f2)"></span></div>
-      <ul class="md" style="margin:0 0 8px 18px;color:var(--header2)"><li>Level 1: animated server icon, better audio</li><li>Level 2: server banner, bigger uploads</li><li>Level 3: vanity URL, studio audio</li></ul>
-      <div class="note-box">Boosting is not available in this demo, and nothing here costs money.</div>`,
-    foot: `<button class="btn link" type="button" data-close>Close</button>`
-  });
+  if (s) openServerBoosts(s.id);
 }
 
 function pollModal() {
@@ -382,12 +375,13 @@ function quickSwitcher() {
    ========================================================================== */
 let settingsEl = null, settingsSec = 'account', micStream = null, micRaf = 0;
 const SET_SECTIONS = [
-  ['User Settings'], ['account', 'My Account'], ['profiles', 'Profiles'], ['shop', 'Shop'], ['privacy', 'Content & Social'],
+  ['User Settings'], ['account', 'My Account'], ['profiles', 'Profiles'], ['privacy', 'Content & Social'],
   ['App Settings'], ['appearance', 'Appearance'], ['accessibility', 'Accessibility'], ['voice', 'Voice & Video'], ['chat', 'Chat'], ['notifications', 'Notifications'], ['keybinds', 'Keybinds'], ['language', 'Language & Time'], ['advanced', 'Advanced'],
   ['Rencord'], ['online', 'Online'], ['plugins', 'Plugins'], ['quickcss', 'Themes & QuickCSS'], ['backup', 'Backup & Config'],
 ];
 function openSettings(sec) {
   closePopouts(); closeMenus(); hideTip();
+  if (shopEl) closeShop();
   if (sec) settingsSec = sec;
   if (!settingsEl) {
     settingsEl = document.createElement('div');
@@ -416,20 +410,21 @@ function drawSettings() {
   const nav = SET_SECTIONS.map((s) => s.length === 1 ? `<div class="set-h">${esc(s[0])}</div>` : (!q || s[1].toLowerCase().includes(q)) ? `<button class="set-item${settingsSec === s[0] ? ' on' : ''}" type="button" data-sec="${s[0]}">${esc(s[1])}</button>` : '').join('');
   const scrollTop = settingsEl.querySelector('.set-main')?.scrollTop || 0;
   settingsEl.innerHTML = `<div class="set-side"><nav class="set-nav"><label class="set-search"><input id="setSearch" placeholder="Search" value="${esc(q)}" aria-label="Search settings">${I.search}</label>${nav}
-      <div class="set-sep"></div><button class="set-item" type="button" data-sec="whatsnew">What's New</button><div class="set-sep"></div>
+      <div class="set-sep"></div><button class="set-item${settingsSec === 'whatsnew' ? ' on' : ''}" type="button" data-sec="whatsnew">What's New${newsIsNew() && settingsSec !== 'whatsnew' ? '<span class="news-dot">NEW</span>' : ''}</button><div class="set-sep"></div>
       <button class="set-item red" type="button" data-set-act="logout">Log Out ${I.logout}</button><div class="set-sep"></div>
-      <div class="set-foot">${esc(state.config.meta.appName)} 2.0 (fan-made demo)<br>Rencord 13 plugins<br>Not affiliated with Discord</div></nav></div>
+      <div class="set-foot">${esc(state.config.meta.appName)} ${esc(APP_VERSION)} (fan-made demo)<br>Rencord 13 plugins<br>Not affiliated with Discord</div></nav></div>
     <div class="set-main"><div class="set-content" id="setContent"><button class="btn grey sm set-menu-btn" type="button" data-set-act="menu">${I.menu} Menu</button>${settingsBody(settingsSec)}</div>
       <div class="set-close"><button type="button" data-set-act="close" aria-label="Close settings"><span>${I.x}</span>ESC</button></div></div>`;
   settingsEl.querySelector('.set-main').scrollTop = scrollTop;
   if (q) { const si = settingsEl.querySelector('#setSearch'); si.focus(); si.setSelectionRange(q.length, q.length); }
-  if (settingsSec === 'profiles' || settingsSec === 'shop') updateProfilePreview();
+  if (settingsSec === 'profiles') updateProfilePreview();
+  if (settingsSec === 'whatsnew' && newsIsNew()) { markNewsSeen(); renderUserArea(); }
 }
 function settingsBody(sec) {
   const c = state.config, p = c.profile, a = c.appearance, ch = c.chat, n = c.notif, P = c.plugins;
   switch (sec) {
     case 'account': return `<h2>My Account</h2>
-      <div class="acct-card" style="--bn:${esc(p.banner)}"><div class="ac-banner"></div><div class="ac-top">${avatarHtml('you', 80)}<h3>${esc(p.name)}</h3><button class="btn sm" type="button" data-sec="profiles">Edit User Profile</button></div>
+      <div class="acct-card" style="${esc(bannerStyleAttr(p.banner, p.bannerImg))}"><div class="ac-banner"></div><div class="ac-top">${avatarHtml('you', 80)}<h3>${esc(p.name)}</h3><button class="btn sm" type="button" data-sec="profiles">Edit User Profile</button></div>
         <div class="ac-box">
           <div class="acct-line"><div><small>Display Name</small><span>${esc(p.name)}</span></div><button class="btn grey sm" type="button" data-sec="profiles">Edit</button></div>
           <div class="acct-line"><div><small>Username</small><span>${esc(p.username)}</span></div><button class="btn grey sm" type="button" data-sec="profiles">Edit</button></div>
@@ -446,13 +441,14 @@ function settingsBody(sec) {
       <div class="field"><label>Avatar</label><div class="btn-row" style="margin:0"><button class="btn sm" type="button" data-set-act="avatar">Change Avatar</button>${p.avatarImg ? '<button class="btn link sm" type="button" data-set-act="avatar-remove">Remove Avatar</button>' : ''}</div></div>
       <div class="field"><label>Avatar Color</label><div class="accent-row"><input type="color" data-cfg="profile.color" value="${esc(p.color)}" aria-label="Avatar color"></div></div>
       <div class="field"><label>Banner Color</label><div class="accent-row"><input type="color" data-cfg="profile.banner" value="${esc(p.banner)}" aria-label="Banner color"></div></div>
+      <div class="field"><label>Banner Image</label><div class="btn-row" style="margin:0"><button class="btn sm" type="button" data-set-act="banner">Upload Banner</button>${p.bannerImg ? '<button class="btn link sm" type="button" data-set-act="banner-remove">Remove Banner Image</button>' : ''}</div><small class="hint">PNG, JPG, WebP, GIF, BMP or AVIF up to 20 MB, at least 680 × 210. ChudCord keeps the middle, crops the rest, and resizes the image to 680 × 210 (shown at 340 × 105, so it stays sharp on high-density screens). Smaller images are refused, and GIF or animated WebP files use the first frame only.</small></div>
       <div class="field"><label>Profile Theme</label>${row('Use a two-colour profile theme', 'Like Nitro profile themes: your card is drawn in these colours.', tog('profile.themeOn', p.themeOn))}<div class="accent-row"${p.themeOn ? '' : ' hidden'}><label class="pt-pick"><input type="color" data-cfg="profile.themeP" value="${esc(p.themeP)}" aria-label="Primary profile colour"><small>Primary</small></label><label class="pt-pick"><input type="color" data-cfg="profile.themeS" value="${esc(p.themeS)}" aria-label="Accent profile colour"><small>Accent</small></label></div></div>
       <div class="field"><label for="pfTag">Server Tag</label><input class="input" id="pfTag" data-cfg="profile.clan" value="${esc(p.clan)}" maxlength="4" placeholder="RUST"></div>
       <div class="field"><label for="pfBio">About Me</label><textarea class="input" id="pfBio" data-cfg="profile.bio" maxlength="300" placeholder="You can use markdown and links if you'd like.">${esc(p.bio)}</textarea><small class="hint">You can use markdown and links if you'd like.</small></div>
       <div class="field"><label>Custom Status</label><div class="prefix-input"><input data-cfg="profile.customEmoji" value="${esc(p.customEmoji)}" maxlength="8" style="flex:0 0 40px;font-size:18px" aria-label="Status emoji"><input data-cfg="profile.customText" value="${esc(p.customText)}" maxlength="128" placeholder="What's on your mind?" aria-label="Status text"></div></div>
-      <div class="note-box">Want a name style, avatar decoration, nameplate or profile frame? <a data-sec="shop">Open the Shop</a> (everything is free in this demo).</div>
+      <div class="field"><label>Profile Badges</label>${(() => { const cur = Array.isArray(p.badges) ? p.badges : []; return `<div class="badge-picker">${BADGE_CATS.map(([cat, label]) => { const ids = Object.keys(BADGES).filter((id) => BADGES[id].cat === cat); return `<div><span class="bp-h">${label}</span><div class="bp-row">${ids.map((id) => `<button type="button" class="badge-pick${cur.includes(id) ? ' on' : ''}" data-badge="${id}" aria-pressed="${cur.includes(id)}" aria-label="${esc(BADGES[id].name)}">${badgeHtml(id)}</button>`).join('')}</div></div>`; }).join('')}</div><small class="hint">Pick up to 8 badges to show on your profile. Icons come from two open-source MIT collections: Discord Badges Collection by JackMa, and Discord Badges by Dominik K. (mezotv).</small>`; })()}</div>
+      <div class="note-box">Want a name style, avatar decoration, nameplate or profile frame? <a data-set-act="open-shop">Open the Shop</a> (everything is free in this demo).</div>
       </div><div><div class="flabel">Preview</div><div id="pfPreview"></div></div></div>`;
-    case 'shop': return `<h2>Shop</h2><div class="note-box">Everything here is free in this demo: nothing costs money and no payment is ever asked for. Inspired by Discord's Shop (name styles, avatar decorations, nameplates and profile frames).</div><div class="prof-grid"><div>${cosmeticsSettingsHtml()}</div><div><div class="flabel">Preview</div><div id="pfPreview"></div><div class="flabel" style="margin-top:16px">Member list</div><div id="npPreview" style="background:var(--chat);border-radius:8px;padding:6px;border:1px solid var(--border)"></div></div></div>`;
     case 'privacy': return `<h2>Content &amp; Social</h2>${row('Allow DMs from server members', 'Demo only. Everyone in this demo can DM you.', tog('privacy.dms', true))}${row('Show current activity as a status message', 'Your custom status shows in the member list and on your profile.', tog('privacy.activity', true))}`;
     case 'appearance': return `<h2>Appearance</h2>
       <h3>Theme</h3><div class="theme-grid">${BASE_THEMES.map((k) => themeTile(k)).join('')}</div>
@@ -510,7 +506,7 @@ function settingsBody(sec) {
       <div class="btn-row"><button class="btn grey" type="button" data-set-act="backup-export">${I.download} Export backup</button><button class="btn grey" type="button" data-set-act="backup-import">${I.upload} Import backup</button></div>
       <h3>Reset</h3><button class="btn red" type="button" data-set-act="reset">Reset Demo</button>`;
     case 'online': return onlineSettingsHtml();
-    case 'whatsnew': return `<h2>What's New</h2><div class="embed" style="--ec:var(--accent);max-width:none"><div class="e-main"><div class="e-title">ChudCord Web 2.0</div><div class="e-desc md">${md('- A Discord-style layout with a title bar, server folders and a floating user panel\n- Right-click menus everywhere, hover toolbars and inline editing\n- Emoji, GIF and sticker pickers, plus `:emoji:` autocomplete\n- Voice channels with camera and screen sharing tiles\n- Friends, DMs, inbox, pins, search filters and a quick switcher (`Ctrl K`)\n- 13 - 13 Rencord plugins and live QuickCSS\n- Threads, forum channels (#ideas), Super Reactions and the text formatting toolbar\n- Pin channels and DMs, Move to… for channels and servers, Markdown file previews\n- Shop: name styles, avatar decorations, nameplates and profile frames (all free here)')}</div></div><span></span></div>`;
+    case 'whatsnew': return whatsNewHtml();
     default: return '';
   }
 }
@@ -583,6 +579,16 @@ async function onSettingsClick(ev) {
   }
   const cos = t.closest('[data-cos]');
   if (cos) { state.config.profile[cos.dataset.cos] = cos.dataset.val; afterCfgChange('profile.' + cos.dataset.cos); drawSettings(); return; }
+  const bd = t.closest('[data-badge]');
+  if (bd) {
+    const id = bd.dataset.badge;
+    const cur = Array.isArray(state.config.profile.badges) ? state.config.profile.badges.slice() : [];
+    const i = cur.indexOf(id);
+    if (i >= 0) cur.splice(i, 1);
+    else { if (cur.length >= 8) { toast('You can show up to 8 badges on your profile.', '🎖️'); return; } cur.push(id); }
+    state.config.profile.badges = cur;
+    afterCfgChange('profile.badges'); drawSettings(); return;
+  }
   const th = t.closest('[data-theme]');
   if (th) { setTheme(th.dataset.theme, true); drawSettings(); return; }
   const ac = t.closest('[data-accent]');
@@ -596,6 +602,7 @@ async function onSettingsClick(ev) {
   const act = actBtn.dataset.setAct;
   switch (act) {
     case 'close': closeSettings(); break;
+    case 'open-shop': closeSettings(); openShop(); break;
     case 'menu': settingsEl.classList.toggle('nav'); break;
     case 'online-logout': onlineLogoutConfirm(); break;
     case 'online-connect': onlineConnectFromSettings(); break;
@@ -605,6 +612,8 @@ async function onSettingsClick(ev) {
     case 'reset': resetDemo(); break;
     case 'avatar': $('avatarInput').click(); break;
     case 'avatar-remove': state.config.profile.avatarImg = ''; afterCfgChange('profile.avatarImg'); drawSettings(); break;
+    case 'banner': $('bannerInput').click(); break;
+    case 'banner-remove': state.config.profile.bannerImg = ''; afterCfgChange('profile.bannerImg'); drawSettings(); toast('Banner image removed.', '🖼️'); break;
     case 'mic-test': if (micStream) stopMicTest(); else await startMicTest(); drawSettings(); break;
     case 'test-sound': playTone('ping'); break;
     case 'rules': settingsEl.querySelector('#rulesHead')?.scrollIntoView({ behavior: 'smooth' }); break;

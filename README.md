@@ -41,6 +41,8 @@ Settings (environment variables):
 | `PORT` | Port to listen on (default 3000). |
 | `DATA_DIR` | Folder for `db.json`. Use a persistent disk in production. |
 | `ORIGINS` | Optional comma-separated list of sites allowed to connect, for example `https://iordbeerus.github.io`. Empty allows any site. |
+| `TENOR_KEY` | Optional old Tenor API key for GIF search (`GET /api/gif`). Tenor closed its public API on June 30, 2026. Tried first only if set. |
+| `GIPHY_KEY` | Giphy API key for GIF search (`GET /api/gif`). This is the live GIF provider. Used when Tenor is missing or fails. |
 
 ### Deploy it on Render (free)
 
@@ -74,6 +76,96 @@ Right-click a server and choose **Invite People** to copy its link. Anyone who o
 
 These are not shared yet: threads, forum posts, scheduled events, Stage and voice calls (no audio or video between people), role assignments, the Shop and plugins.
 
+## Badges
+Profile badges use icons from two open-source MIT collections. They are stored as data URIs, so they work offline.
+
+- [Discord Badges Collection](https://github.com/Fmasterpro27/Discord-badges) by JackMa (MIT License, text in `assets/badges/LICENSE`): 57 badges in `js/00-badges.js`.
+- [Discord Badges](https://github.com/mezotv/discord-badges) by Dominik K. (MIT License, text in `assets/badges/LICENSE-mezotv.txt`): 113 badges in `js/00-badges-extra.js`.
+
+The second collection adds Gifting, Account Age, Streaming, Game Time and Game Variety tiers, Nitro Basic and the old Nitro badge designs, the Hall of Fame bots, limited event badges (Snowsgiving gold HypeSquad Balance, King of the Hat), extra Discord flags (old Bot and Verified Bot tags, dark AI tag), the Internal Employee server badge and 41 server tag icons.
+
+Pick up to 8 badges in **Settings → Profiles**.
+
+Avatar decorations and nameplates in the Shop use assets from the two packs shared by the ChudCord author (Google Drive): 84 avatar decorations (WebP images) and 49 animated nameplates (WebM videos). They are stored as data URIs in `js/00-cosmetics.js`, so they work offline. The original CSS/emoji versions are still in the list.
+
+## Profile banners
+You can set a banner image for your profile in **Settings → Profiles → Banner Image → Upload Banner**. You can also keep a Banner Color; it sits behind the image and shows when no image is set or the image has transparent parts.
+
+- Accepted files: PNG, JPG, WebP, GIF, BMP or AVIF, up to 20 MB, and at least 680 × 210. SVG files and smaller images are refused with a message, so a banner is never stretched and blurry. For a GIF or animated WebP, the first frame is used.
+- ChudCord keeps the middle of the image, crops the rest to the banner shape and resizes it to **680 × 210**. That is 2× the 340 × 105 banner in the profile popout, so it stays sharp on high-density screens. A wide image at least 680 × 210 looks best.
+- Large uploads (wider than 1360 px) are scaled down in two high-quality steps, so fine detail does not turn jagged. The result is saved as WebP (or JPEG when WebP is not available) at the smallest good quality that stays under 290,000 characters; very noisy pictures fall back to a half-size JPEG, and if that still does not fit, the old banner is kept.
+- The image is stored as a data URI in `state.config.profile.bannerImg`. Only whole PNG, JPEG, WebP or GIF base64 data is accepted (client limit 290,000 characters, `cleanProfile` limit 300,000), so a profile or backup cannot inject CSS. It works offline, goes into backups and is sent to the server in online mode.
+- **Remove Banner Image** puts the plain Banner Color back.
+
+## Server settings and Boosts
+Server Settings (server dropdown → Server Settings) has the grouped sidebar from Discord: **Boost** (Server Profile, Server Tag, Engagement, Boost Perks), **Expression** (Emoji, Stickers, Soundboard), **People** (Members, Roles, Invites, Access), **Apps** (Integrations, App Directory), **Moderation** (Safety Setup, Audit Log, Bans) and **Community** (Community Overview, Onboarding, Server Insights, Server Web Page, Server Template).
+
+- **Server Profile**: name, icon letters and colour, up to 5 traits, a description up to 300 characters, and a game picker with search. The preview card on the right updates as you type. The 10 banner presets unlock at **Level 2** (Server Banner); at Level 1 the preview shows an animated icon glow, and at Level 3 the banner animates (both respect the system reduce-motion setting).
+- **Server Tag** (3 Boosts): pick 1 to 4 letters or numbers and one of 41 badge pack icons. The tag shows in the server preview. Server Tag Badge Packs is listed as 2+ Boosts, but the icons need the tag itself, so both unlock at 3 Boosts.
+- **Expression**: custom emoji, stickers and soundboard sounds (each sound plays with the built-in tones). Level 1 gives 100 emoji slots and 24 soundboard slots; without boosts you get 50 emoji slots, 5 stickers and 8 sounds.
+- **Server Boosts** (pink row in the server sidebar, server dropdown, or Boost Perks): Level 1 at 2 Boosts, Level 2 at 7, Level 3 at 14. Additional Perks: Server Tag (3), Server Tag Badge Packs (2+) and Enhanced Role Styles (3). The right side shows Available, Spent and Total Boosts, the next-level notice, a How do Boosts work card and Recent Activity.
+- **Free demo Boosts**: every profile starts with 2 Available Boosts. **Boost This Server** uses one; when none are left it gives one free Boost. Boost counts sync in online mode for the server owner; other members get a message that only the owner can use demo Boosts there.
+- **Roles** shows when Enhanced Role Styles (Level 3) are active: role colour dots glow in the role list.
+- **Invites** shows the server invite link and a demo custom link at Level 3. **Onboarding**, **Server Insights**, **Server Web Page** and **Server Template** live under Community; the Onboarding row shows ON or OFF in the sidebar.
+- New server fields (boosts, banner, traits, games, tag, tagIcon, emoji, stickers, sounds, apps, safety, access, onboarding, webPage, template, createdAt) are saved with the server and cleaned by `cleanStructure` / `serverView` in online mode. Access and Server Safety switches are saved as settings only.
+
+## Shop
+The Shop is its own screen, not part of User Settings. Open it with the **Shop** row in the Direct Messages sidebar. It has four tabs: **Featured**, **Browse** (search, sort and filters for item type, colour and theme), **Orbs Shop** and **Game Shops**. The Browse tab lists every avatar decoration, nameplate, profile frame, name style (Profile Effects) and bundle. Click an item to equip it. Everything is free in this demo.
+
+## GIFs
+The GIF tab of the composer picker (the GIF button next to the emoji button) searches live GIFs. **Giphy** is the live provider. Google shut down the public Tenor API on June 30, 2026 (new keys stopped on January 13, 2026), so Tenor is only kept as an optional fallback for an old key. Order: **Tenor first** (if an old Tenor key is set), **Giphy next**, the built-in offline GIF library when neither answers. This copy has a Giphy key in `js/config.js`, so live GIF search works in `index.html` and in `Single File ChudCord.html`. For an online server, set `GIPHY_KEY` in the server environment so the key stays off the browser. The picker shows where the results came from: "Fetched from Tenor" or "Fetched from Giphy" with a note when Giphy had to step in. The Tenor and Giphy links open [tenor.com](https://tenor.com/) and [giphy.com](https://giphy.com/).
+
+Live GIFs need an API key. There are two ways to give it:
+
+1. **Server keys (best).** Set `GIPHY_KEY` on the ChudCord server (an old `TENOR_KEY` is optional). The page asks `GET /api/gif?q=…` (or `?trending=1`) on its own server and the keys never reach the browser. The server tries Tenor first only when a Tenor key is set, then Giphy, and caches answers for 10 minutes.
+   - Tenor key: no longer offered (the Tenor API closed on June 30, 2026). An existing Tenor key still works as a fallback if Tenor keeps it active.
+   - Giphy key: create an app at https://developers.giphy.com/dashboard/.
+2. **Browser keys (for static hosting or the single file).** Edit `js/config.js`:
+
+```js
+window.CHUDCORD = {
+  server: '',
+  tenorKey: 'YOUR_TENOR_KEY',
+  giphyKey: 'YOUR_GIPHY_KEY'
+};
+```
+
+With browser keys the page calls `https://tenor.googleapis.com/v2/search` (or `featured`) when a Tenor key is set, then `https://api.giphy.com/v1/gifs/search` (or `trending`) directly. When you edit `js/config.js`, rebuild `Single File ChudCord.html` to include the new config. The key in `js/config.js` is visible to anyone who opens the page or the single file, so do not push a public copy with your key if you want to keep it private; use the server `GIPHY_KEY` for a hosted server. Without any working key the picker uses the offline GIF library and says so.
+
+**Favorites:** every GIF result has a star button. Click it to save the GIF to Favorites; open **Favorites** at the top of the GIF tab and click a saved GIF to send it again (click the filled star to remove it). Favorites hold up to 100 GIFs and are saved in the browser with the rest of the local state, so they survive reloads. Live GIF favorites keep their Tenor/Giphy image links; if a link stops working, the browser shows the GIF name in place of the picture.
+
+The `/gif` slash command still sends from the offline library only. Use the GIF button for Giphy search.
+
+## Link previews
+When a message has a link and no embed of its own, ChudCord turns the first link into a Discord-style preview card: site name in small grey text, a clickable blue title, the description, a large preview image below, and the site colour on the left bar. The chat setting **Show embeds and preview website links** (Settings → Chat) must be on; it is on by default.
+
+How the page data is found, in order:
+
+1. **Built-in previews.** Links to hosts in `LINK_PREVIEWS` (`js/04-views.js`) always show a card, even offline.
+2. **ChudCord server.** The page asks `GET /api/preview?url=…` on its own server (or the `server` address in `js/config.js`). The server reads the page's Open Graph and Twitter tags (`og:title`, `og:description`, `og:image`, `og:site_name`, `theme-color`, with `<title>` and the description meta tag as fallbacks). Limits: 6 second timeout, 300 KB of HTML, 4 redirects, 30 previews a minute per IP, and answers are cached for 30 minutes. Local, private and link-local addresses are refused at every hop, so the route cannot be used to probe your network.
+3. **Direct fetch (no server).** On static hosting or the single file, the page tries to fetch the link itself. This only works for sites that allow cross-origin requests.
+4. **Simple card.** If nothing answers, the message still gets a small card: site name, blue title and the link path, with a colour picked from the host name.
+
+Resolved previews are cached in the browser for 7 days (localStorage key `chudcord-link-previews-v1`, up to 150 links). In online mode every member's page builds the preview, so incoming messages get cards too. Only the first link in a message is previewed, and links inside code blocks or inline code are ignored. The single file cannot reach `/api/preview`: without a server it shows built-in previews and simple cards, plus full cards for sites that allow cross-origin requests.
+
+## What's New (changelog)
+Settings → **What's New** shows one entry per update. Each entry lists **Added**, **Changed**, **Removed** and **Fixed** items. The newest entry is shown first; older entries fold away under *Earlier updates*.
+
+The list lives in `js/00-changelog.js` (`CHANGELOG`). To log an update, add a new entry at the top with a higher `version`:
+
+```js
+{
+  version: '2.3',
+  title: 'ChudCord Web 2.3 — My update',
+  added: ['New thing'],
+  changed: ['Changed thing'],
+  removed: ['Old thing'],
+  fixed: ['Bug fix']
+}
+```
+
+All four lists are optional. The first entry is the current version. When the version in the file is newer than the last version you opened, the next page load opens What's New by itself. It also shows a green dot on the settings gear and a NEW tag on the What's New menu item until the page is read. The seen version is stored in the browser under `chudcord-news-seen-v1`, so clearing site data shows it again.
+
 ## Project layout
 
 ```
@@ -81,17 +173,25 @@ index.html                page markup; loads the stylesheet and scripts in order
 Single File ChudCord.html the whole app in one file
 css/style.css             all styles and theme variables
 assets/favicon.svg        tab icon
-js/config.js              the chat server address (see above)
+js/config.js              the chat server address and optional GIF keys (see above)
+js/00-badges.js           first 57 badges from the JackMa Discord Badges collection (MIT, data URIs)
+js/00-badges-extra.js     113 more badges from the mezotv Discord Badges collection (MIT, data URIs)
+js/00-cosmetics.js        avatar decoration images and animated nameplates (data URIs)
+js/00-changelog.js        What's New changelog (versions, Added/Changed/Removed/Fixed lists)
 js/01-data.js             icons, themes and gradients, plugins, emoji, defaults
 js/02-state.js            helpers, saved state and migrations, lookups, markdown
 js/03-ui-core.js          avatars, toasts, tooltips, menus, popouts, modals, server list, sidebar
 js/04-views.js            chat, messages, member list, search, friends, voice view
 js/05-composer.js         message box, slash commands, sending, editing, reactions, navigation
 js/06-popouts.js          profiles, emoji/GIF/sticker picker, pins, inbox, context menus
+js/06b-gifs.js            GIF search (Giphy, old Tenor key fallback, then offline) and GIF favorites
+js/06c-links.js          link previews: page metadata, cache and simple fallback cards
 js/07-modals-settings.js  dialogs and the full-screen User Settings
 js/08-threads-forum.js    threads, forums, Super Reactions, file previews, Shop cosmetics
+js/08b-shop.js            the Shop screen: Featured, Browse with filters, Orbs Shop, Game Shops
 js/09-events-stage.js     Scheduled Events, Stage channels, reminders, Server Guide
-js/10-server-settings.js  Server Settings, roles, moderation, AutoMod, voice messages, profile themes
+js/10-server-settings.js  Server Settings shell, nav, roles, moderation, audit, voice messages, profile themes
+js/10b-boosts.js          Server Boosts page and the newer Server Settings sections (profile, tag, expression, people, apps, community)
 js/11-online.js           online mode: sign-in, live sync with the server, invites, friends, typing
 js/12-main.js             click and keyboard handling, timers, start-up
 server/server.js          the chat server: HTTP API, WebSocket relay, storage

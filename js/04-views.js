@@ -106,7 +106,7 @@ function memberRow(id, server) {
   const act = activityHtml(u);
   const ns = nameStyleAttrs(id);
   return `<button class="mem${u.status === 'offline' ? ' offline' : ''}${nameplateCls(id)}" type="button" data-act="profile" data-uid="${esc(id)}" data-ctx="user" data-pop="left">
-    ${avatarHtml(id, 32)}
+    ${nameplateVideo(id)}${avatarHtml(id, 32)}
     <span class="mem-txt"><span class="mem-line"><span class="mem-name${ns.cls}" style="${nc ? 'color:' + nc : 'color:var(--header2)'};${ns.style}">${esc(displayName(id, server && server.id))}</span>
       ${u.clan ? `<span class="tag clan">${esc(u.clan.tag)}</span>` : ''}${u.bot ? `<span class="tag app">${u.verified ? I.verified : ''}APP</span>` : ''}${timeoutBadge(id, server)}${dev}</span>
       ${act ? `<span class="mem-act">${act}</span>` : ''}</span>
@@ -152,15 +152,19 @@ function accHtml(m, o = {}) {
       html += `<div class="att-file"><span class="f-ico">${I.file}</span><span class="f-txt"><a ${a.url ? `href="${esc(a.url)}" download="${esc(a.name)}"` : ''}>${esc(a.name)}</a><small>${fmtBytes(a.size || 0)}</small></span>${a.url ? `<a class="ico-btn" href="${esc(a.url)}" download="${esc(a.name)}" data-tip="Download" aria-label="Download">${I.download}</a>` : ''}</div>`;
     }
   }
-  if (m.gif) html += `<div class="gif" style="--h:${Number(m.gif.h) || 0}" data-tip="${esc(m.gif.label)}" data-tip-pos="top"><span class="g-badge">GIF</span><span><span class="g-emo emoji">${esc(m.gif.emo)}</span>${esc(m.gif.label)}</span></div>`;
+  if (m.gif) {
+    const gurl = safeGifUrl(m.gif.url);
+    if (gurl) html += `<div class="gif gif-img" data-tip="${esc(m.gif.label || 'GIF')}" data-tip-pos="top"><span class="g-badge">GIF</span><img src="${esc(gurl)}" alt="${esc(m.gif.label || 'GIF')}" loading="lazy" referrerpolicy="no-referrer"></div>`;
+    else html += `<div class="gif" style="--h:${Number(m.gif.h) || 0}" data-tip="${esc(m.gif.label)}" data-tip-pos="top"><span class="g-badge">GIF</span><span><span class="g-emo emoji">${esc(m.gif.emo)}</span>${esc(m.gif.label)}</span></div>`;
+  }
   if (m.poll && m.poll.answers) html += pollHtml(m);
   if (m.threadId && !o.noReactions && !o.noThread) html += threadBoxHtml(m);
   if (m.sticker && STICKERS[m.sticker]) html += `<span class="sticker" data-tip="${esc(STICKERS[m.sticker].name)}" data-tip-pos="top">${STICKERS[m.sticker].svg}</span>`;
   if (C.embeds) {
     if (m.embed) html += embedHtml(m.embed);
-    const urlMatch = !m.embed && (m.text || '').match(/https?:\/\/[^\s<>)]+/);
-    if (urlMatch) {
-      try { const host = new URL(urlMatch[0]).hostname; const lp = LINK_PREVIEWS[host]; if (lp) html += embedHtml({ color: lp.color, provider: lp.provider, title: lp.title, url: urlMatch[0], desc: lp.desc, thumb: lp.thumb }); } catch { /* ignore */ }
+    else if (!m.gif && !m.sticker && !m.poll && m.text) {
+      const linkUrl = linkPvFirstUrl(m.text);
+      if (linkUrl) { const lp = linkPreviewEmbed(linkUrl); if (lp) html += embedHtml(lp); }
     }
   }
   if (C.reactions && !o.noReactions) {
@@ -196,6 +200,7 @@ function embedHtml(e) {
     </div>
     ${e.thumb ? `<div class="e-thumb emoji">${esc(e.thumb)}</div>` : '<span></span>'}
     ${e.hero ? `<div class="e-hero emoji">${esc(e.hero)}</div>` : ''}
+    ${e.image && linkPvSafeUrl(e.image) ? `<div class="e-image"><img src="${esc(linkPvSafeUrl(e.image))}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>` : ''}
     ${e.footer ? `<div class="e-foot">${esc(e.footer)}</div>` : ''}
   </div>`;
 }

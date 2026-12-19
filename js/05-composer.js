@@ -16,7 +16,7 @@ const COMMANDS = [
   { name: 'me', desc: 'Displays text with emphasis.', arg: 'message' },
   { name: 'spoiler', desc: 'Marks your message as a spoiler.', arg: 'message' },
   { name: 'nick', desc: 'Change your nickname on this server.', arg: 'new nickname' },
-  { name: 'gif', desc: 'Send a GIF from the offline library.', arg: 'search' },
+  { name: 'gif', desc: 'Send a GIF from the offline library. Use the GIF button for Tenor and Giphy search.', arg: 'search' },
   { name: 'flip', desc: 'Flip a coin.' },
   { name: 'roll', desc: 'Roll a die. Try /roll 20.', arg: 'sides' },
   { name: 'theme', desc: 'Switch theme: light, ash, dark, onyx, navy, or a Nitro color such as Midnight Blurple.', arg: 'name' },

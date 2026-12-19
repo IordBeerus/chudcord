@@ -10,6 +10,9 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const snowflake = () => String(BigInt(Date.now() - 1420070400000) * 4194304n + BigInt(Math.floor(Math.random() * 4194304)));
 const pad2 = (n) => String(n).padStart(2, '0');
 const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+const BANNER_IMG_MAX = 290000;
+const bannerImgOk = (v) => typeof v === 'string' && v.length <= BANNER_IMG_MAX && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(v);
+const bannerStyleAttr = (color, img) => `--bn:${isHex(color) ? color : '#5865f2'}` + (bannerImgOk(img) ? `;--bni:url(${img})` : '');
 const hexRgb = (hex) => { const h = (isHex(hex) ? hex : '#5865f2').slice(1); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
 const initials = (name) => { const p = String(name || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p[1] ? p[1][0] : '')).toUpperCase(); };
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -42,15 +45,18 @@ function freshState() {
     roleEdits: {},
     nicknames: {},
     gifFavs: [],
+    boostAvail: 2,
+    boostPromoClosed: false,
     saved: [],
-    sideW: 303,
+    sideW: 240,
     threads: seedThreads(),
     pinnedCh: [],
     events: [],
     reminders: [],
     mig4: true,
     mig5: true,
-    mig6: true
+    mig6: true,
+    mig7: true
   };
 }
 function mergeTyped(def, raw) {
@@ -71,6 +77,7 @@ function sanitizeConfig(raw) {
   if (!isHex(c.appearance.accent)) c.appearance.accent = THEMES[c.appearance.theme].accent;
   if (!isHex(c.profile.color)) c.profile.color = DEFAULT_CONFIG.profile.color;
   if (!isHex(c.profile.banner)) c.profile.banner = DEFAULT_CONFIG.profile.banner;
+  c.profile.bannerImg = bannerImgOk(c.profile.bannerImg) ? c.profile.bannerImg : '';
   if (!['online', 'idle', 'dnd', 'offline'].includes(c.profile.status)) c.profile.status = 'online';
   c.appearance.fontSize = Math.max(12, Math.min(20, Math.round(c.appearance.fontSize) || 16));
   c.appearance.groupGap = [0, 4, 8, 16, 24].includes(c.appearance.groupGap) ? c.appearance.groupGap : 16;
@@ -88,6 +95,7 @@ function sanitizeConfig(raw) {
   if (!DECORATIONS.some((x) => x[0] === c.profile.decoration)) c.profile.decoration = 'none';
   if (!NAMEPLATES.some((x) => x[0] === c.profile.nameplate)) c.profile.nameplate = 'none';
   if (!FRAMES.some((x) => x[0] === c.profile.frame)) c.profile.frame = 'none';
+  c.profile.badges = Array.isArray(c.profile.badges) ? [...new Set(c.profile.badges.filter((x) => typeof x === 'string' && BADGES[x]))].slice(0, 8) : [];
   c.plugins.textReplaceRules = String(c.plugins.textReplaceRules).slice(0, 4000);
   return c;
 }
@@ -98,7 +106,16 @@ function sanitizeMessages(raw, seed) {
     const list = Array.isArray(src[key]) ? src[key] : seed[key];
     if (!Array.isArray(list)) continue;
     out[key] = list.filter((m) => m && typeof m === 'object' && typeof m.id === 'string' && typeof m.authorId === 'string' && Number.isFinite(m.ts))
-      .map((m) => Object.assign({}, m, { text: typeof m.text === 'string' ? m.text.slice(0, 6000) : '' }))
+      .map((m) => {
+        const o = Object.assign({}, m, { text: typeof m.text === 'string' ? m.text.slice(0, 6000) : '' });
+        if (o.gif && typeof o.gif === 'object') {
+          const g = { label: String(o.gif.label || 'GIF').slice(0, 100), emo: typeof o.gif.emo === 'string' ? o.gif.emo.slice(0, 16) : '', h: Number.isFinite(+o.gif.h) ? +o.gif.h : 0 };
+          const u = safeGifUrl(o.gif.url);
+          if (u) { g.url = u; g.prev = safeGifUrl(o.gif.prev) || u; g.source = o.gif.source === 'giphy' ? 'giphy' : 'tenor'; g.w = Math.max(0, Math.round(+o.gif.w || 0)); g.ht = Math.max(0, Math.round(+o.gif.ht || 0)); }
+          o.gif = g;
+        }
+        return o;
+      })
       .slice(-600);
   }
   return out;
@@ -106,6 +123,30 @@ function sanitizeMessages(raw, seed) {
 function validServers(list) {
   return Array.isArray(list) && list.length > 0 && list.every((s) => s && typeof s.id === 'string' && typeof s.name === 'string' && Array.isArray(s.members) && Array.isArray(s.categories) &&
     s.categories.every((c) => c && typeof c.id === 'string' && Array.isArray(c.channels) && c.channels.every((ch) => ch && typeof ch.id === 'string' && typeof ch.name === 'string')));
+}
+const SND_KIND_LIST = ['ping', 'ding', 'join', 'leave', 'crab', 'drum', 'fanfare', 'boom', 'sad'];
+function normalizeServer(sn) {
+  if (!sn || typeof sn !== 'object') return sn;
+  sn.boosts = Math.max(0, Math.min(1000, Math.floor(Number(sn.boosts) || 0)));
+  if (typeof sn.banner !== 'string') sn.banner = '';
+  sn.traits = Array.isArray(sn.traits) ? sn.traits.filter((x) => typeof x === 'string').slice(0, 5) : [];
+  sn.games = Array.isArray(sn.games) ? sn.games.filter((x) => typeof x === 'string').slice(0, 12) : [];
+  sn.tag = typeof sn.tag === 'string' ? sn.tag.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) : '';
+  sn.tagIcon = typeof sn.tagIcon === 'string' && /^tag-\d{1,3}$/.test(sn.tagIcon) ? sn.tagIcon : '';
+  const cleanExpr = (list, cap) => (Array.isArray(list) ? list : []).filter((e) => e && typeof e.emoji === 'string' && typeof e.name === 'string').map((e) => ({ name: e.name.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase().slice(0, 20), emoji: e.emoji.slice(0, 8) })).filter((e) => e.name.length >= 2 && e.emoji).slice(0, cap);
+  sn.emojis = cleanExpr(sn.emojis, 100);
+  sn.stickers = cleanExpr(sn.stickers, 50);
+  sn.sounds = (Array.isArray(sn.sounds) ? sn.sounds : []).filter((e) => e && typeof e.name === 'string').map((e) => ({ name: e.name.trim().slice(0, 30), emoji: typeof e.emoji === 'string' ? e.emoji.slice(0, 8) : '🔊', kind: SND_KIND_LIST.includes(e.kind) ? e.kind : 'ping' })).filter((e) => e.name).slice(0, 24);
+  sn.apps = Array.isArray(sn.apps) ? sn.apps.filter((x) => typeof x === 'string').slice(0, 12) : [];
+  const bools = (obj, keys) => { const o = {}; for (const k of keys) o[k] = !!(obj && typeof obj === 'object' && obj[k]); return o; };
+  sn.safety = bools(sn.safety, ['raid', 'mentionSpam', 'explicit', 'dmScan']);
+  sn.access = bools(sn.access, ['inviteOnly', 'approve']);
+  sn.onboarding = sn.onboarding !== false;
+  sn.webPage = !!sn.webPage;
+  sn.createdAt = Number(sn.createdAt) > 0 ? Number(sn.createdAt) : Date.now();
+  sn.boostLog = (Array.isArray(sn.boostLog) ? sn.boostLog : []).filter((e) => e && typeof e === 'object').map((e) => ({ kind: e.kind === 'level' ? 'level' : 'boost', level: Math.max(1, Math.min(3, Math.floor(Number(e.level) || 1))), text: typeof e.text === 'string' ? e.text.slice(0, 160) : 'Boost applied.', at: Number(e.at) || Date.now() })).slice(0, 20);
+  sn.template = typeof sn.template === 'string' ? sn.template.slice(0, 40) : '';
+  return sn;
 }
 function loadState() {
   const base = freshState();
@@ -119,12 +160,26 @@ function loadState() {
   if (Array.isArray(saved.folders)) s.folders = saved.folders.filter((f) => f && typeof f.id === 'string' && Array.isArray(f.servers));
   if (Array.isArray(saved.order)) s.order = saved.order.filter((x) => typeof x === 'string');
   s.messages = sanitizeMessages(saved.messages, base.messages);
-  for (const key of ['dms', 'friends', 'blocked', 'emojiFreq', 'gifFavs', 'saved', 'pinnedCh']) if (Array.isArray(saved[key])) s[key] = saved[key].filter((x) => typeof x === 'string').slice(0, 200);
+  for (const key of ['dms', 'friends', 'blocked', 'emojiFreq', 'saved', 'pinnedCh']) if (Array.isArray(saved[key])) s[key] = saved[key].filter((x) => typeof x === 'string').slice(0, 200);
+  /* GIF favorites: old plain labels (strings) become offline favorites; live GIFs keep their Tenor/Giphy links */
+  s.gifFavs = Array.isArray(saved.gifFavs) ? saved.gifFavs.map((x) => {
+    if (typeof x === 'string') { const off = gifResults('').find((g) => g.label === x); return off ? { id: off.id, source: 'offline', label: off.label, emo: off.emo, h: off.h } : null; }
+    if (!x || typeof x !== 'object' || typeof x.label !== 'string') return null;
+    if (x.source === 'tenor' || x.source === 'giphy') {
+      const url = safeGifUrl(x.url); if (!url) return null;
+      const raw = String(x.id || url).replace(new RegExp('^' + x.source + ':'), '');
+      return { id: (x.source + ':' + raw).slice(0, 160), source: x.source, label: x.label.replace(/\s+/g, ' ').trim().slice(0, 100) || 'GIF', emo: '', h: 0, url, prev: safeGifUrl(x.prev) || url, w: Math.max(0, Math.round(+x.w || 0)), ht: Math.max(0, Math.round(+x.ht || 0)) };
+    }
+    if (x.source === 'offline') { const off = gifResults('').find((g) => g.label === x.label || g.id === x.id); return off ? { id: off.id, source: 'offline', label: off.label, emo: off.emo, h: off.h } : null; }
+    return null;
+  }).filter(Boolean).slice(0, 100) : [];
   if (Array.isArray(saved.pending)) s.pending = saved.pending.filter((p) => p && typeof p.id === 'string');
   for (const key of ['unread', 'notes', 'lastChannel', 'collapsed', 'muted', 'roleEdits', 'nicknames', 'roleDefs', 'bans', 'timeouts', 'audit']) if (saved[key] && typeof saved[key] === 'object' && !Array.isArray(saved[key])) s[key] = saved[key];
   if (Array.isArray(saved.events)) s.events = saved.events.filter((e) => e && typeof e.id === 'string' && typeof e.serverId === 'string' && e.loc && Number.isFinite(e.start));
   if (Array.isArray(saved.reminders)) s.reminders = saved.reminders.filter((r) => r && typeof r.mid === 'string' && Number.isFinite(r.due));
   if (Number.isFinite(saved.sideW)) s.sideW = Math.max(192, Math.min(360, Math.round(saved.sideW)));
+  if (!saved.mig7 && s.sideW === 303) s.sideW = 240;
+  s.mig7 = true;
   if (Number.isInteger(saved.skinTone) && saved.skinTone >= 0 && saved.skinTone < 6) s.skinTone = saved.skinTone;
   if (saved.route && typeof saved.route === 'object') s.route = saved.route;
   if (saved.threads && typeof saved.threads === 'object' && !Array.isArray(saved.threads)) s.threads = Object.fromEntries(Object.entries(saved.threads).filter(([k, t]) => t && typeof t.parent === 'string' && typeof t.name === 'string' && k.startsWith('th:')));
@@ -157,6 +212,9 @@ function loadState() {
     if (s.route && (s.route.kind === 'server' || s.route.kind === 'voice') && goneSrv.has(s.route.serverId)) s.route = { kind: 'home' };
     s.mig6 = true;
   }
+  if (Number.isFinite(saved.boostAvail)) s.boostAvail = Math.max(0, Math.min(99, Math.floor(saved.boostAvail)));
+  s.boostPromoClosed = !!saved.boostPromoClosed;
+  s.servers.forEach(normalizeServer);
   purgeRemovedUsers(s);
   return s;
 }
@@ -229,6 +287,8 @@ function rebuildIndex() {
 }
 rebuildIndex();
 const serverById = (id) => state.servers.find((s) => s.id === id) || null;
+const serverBoostLevel = (s) => (!s ? 0 : s.boosts >= 14 ? 3 : s.boosts >= 7 ? 2 : s.boosts >= 2 ? 1 : 0);
+const serverBoostBadge = (s) => 'server-boost-level-' + serverBoostLevel(s);
 function chInfo(id) {
   if (typeof id === 'string' && id.startsWith('th:')) {
     const t = state.threads[id];
@@ -255,7 +315,7 @@ function getUser(id) {
       id: 'you', name: p.name, username: p.username, pronouns: p.pronouns, avatar: '', avatarImg: p.avatarImg, color: p.color, roles: state.roleEdits.you || [],
       status: p.status, device: 'desktop', clan: p.clan ? { tag: p.clan.slice(0, 4).toUpperCase(), icon: '🦀' } : null,
       activity: p.customText || p.customEmoji ? { type: 'custom', emoji: p.customEmoji, text: p.customText } : null,
-      banner: p.banner, bio: p.bio, badges: ['🧩', '🦀'], isYou: true, since: '2024-06-01'
+      banner: p.banner, bannerImg: p.bannerImg, bio: p.bio, badges: Array.isArray(p.badges) ? p.badges : [], isYou: true, since: '2024-06-01'
     };
   }
   const u = USERS[id];

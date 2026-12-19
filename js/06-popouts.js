@@ -23,13 +23,13 @@ function profileCard(id, o = {}) {
   const ns = nameStyleAttrs(id);
   const pt = profileThemeAttrs(id);
   return `<div class="profile${frameCls(id)}${pt.cls}" role="dialog" aria-label="${esc(u.name)} profile" style="${pt.style}${o.panel ? 'width:100%;border:0;border-radius:0;box-shadow:none;max-height:none;height:100%' : ''}">
-    <div class="pf-banner" style="--bn:${esc(u.banner || u.color)}"><div class="pf-tbtns">${topBtns}</div>
+    <div class="pf-banner" style="${esc(bannerStyleAttr(u.banner || u.color, u.bannerImg))}"><div class="pf-tbtns">${topBtns}</div>
       <div class="pf-av">${avatarHtml(id, 80, { ring: 'var(--popout)' })}</div>${bubble}</div>
     <div class="pf-body">
       <div class="pf-name"><span class="${ns.cls}" style="${ns.style}">${esc(displayName(id, s && s.id))}</span>${u.bot ? `<span class="tag app">${u.verified ? I.verified : ''}APP</span>` : ''}</div>
       <div class="pf-sub"><span>${esc(u.username)}</span>${u.pronouns ? `<span class="dot"></span><span>${esc(u.pronouns)}</span>` : ''}
         ${u.clan ? `<span class="tag clan"><span class="emoji">${esc(u.clan.icon)}</span>${esc(u.clan.tag)}</span>` : ''}
-        ${u.badges && u.badges.length ? `<span class="pf-badges">${u.badges.map((b) => `<span class="emoji">${esc(b)}</span>`).join('')}</span>` : ''}</div>
+        ${u.badges && u.badges.length ? `<span class="pf-badges">${u.badges.map((b) => badgeHtml(b)).join('')}</span>` : ''}</div>
       ${mutual.length && !isYou ? `<div class="pf-mutual" data-tip="${esc(mutual.map((x) => x.name).join(', '))}"><span class="mm">${mutual.slice(0, 3).map((x) => `<span style="background:${esc(x.color)}">${esc(x.icon.slice(0, 2))}</span>`).join('')}</span>${plural(mutual.length, 'Mutual Server')}</div>` : ''}
       ${u.bio ? `<div class="pf-sec"><div class="pf-bio md">${md(u.bio)}</div></div>` : ''}
       ${act}
@@ -110,7 +110,7 @@ let pk = null;
 function openPicker(anchor, o = {}) {
   const key = 'picker:' + (o.mode || 'composer') + ':' + (o.tab || 'emoji');
   if (popoutIs(key) && !o.force) { closePopouts(); return; }
-  pk = { tab: o.tab || 'emoji', mode: o.mode || 'composer', msgId: o.msgId || null, query: '', gifCat: null, collapsed: new Set(), tones: false, onPick: o.onPick || null };
+  pk = { tab: o.tab || 'emoji', mode: o.mode || 'composer', msgId: o.msgId || null, query: '', gifCat: null, gifs: null, gifTimer: 0, collapsed: new Set(), tones: false, onPick: o.onPick || null };
   const el = openPopout('<div class="picker" id="picker"></div>', anchor, o.placement || 'top-end', { key, gap: o.gap == null ? 12 : o.gap, onClose: () => { pk = null; } });
   drawPicker();
   place(el, anchor, o.placement || 'top-end', o.gap == null ? 12 : o.gap);
@@ -120,7 +120,7 @@ function drawPicker(keepScroll) {
   if (!root || !pk) return;
   const scrollTop = keepScroll && $('pkScroll') ? $('pkScroll').scrollTop : 0;
   const t = pk.tab;
-  const ph = t === 'gif' ? 'Search GIFs (offline library)' : t === 'sticker' ? 'Find the perfect sticker' : 'Find the perfect emoji';
+  const ph = t === 'gif' ? 'Search GIFs on Giphy' : t === 'sticker' ? 'Find the perfect sticker' : 'Find the perfect emoji';
   root.innerHTML = `${pk.mode === 'composer' ? `<div class="pk-tabs" role="tablist">${[['gif', 'GIFs'], ['sticker', 'Stickers'], ['emoji', 'Emoji']].map(([k, l]) => `<button type="button" role="tab" class="${t === k ? 'on' : ''}" data-pk-tab="${k}" aria-selected="${t === k}">${l}</button>`).join('')}</div>` : ''}
     <div class="pk-head"><label class="pk-search">${I.search}<input id="pkSearch" placeholder="${ph}" value="${esc(pk.query)}" autocomplete="off" aria-label="${ph}"></label>
       ${t === 'emoji' ? `<button class="pk-tone emoji" type="button" id="pkTone" data-tip="Default Skin Tone: ${TONE_NAMES[state.skinTone]}" aria-label="Skin tone">${toned('👏')}</button>` : ''}
@@ -130,7 +130,20 @@ function drawPicker(keepScroll) {
     ${t === 'emoji' ? `<div class="pk-foot" id="pkFoot">${I.emojiSm}<span>Shift-click to pick several.</span></div>` : ''}`;
   if (keepScroll && $('pkScroll')) $('pkScroll').scrollTop = scrollTop;
   const inp = $('pkSearch');
-  inp.addEventListener('input', () => { pk.query = inp.value; pk.gifCat = null; drawPickerBody(); });
+  inp.addEventListener('input', () => {
+    pk.query = inp.value; pk.gifCat = null;
+    if (pk.tab === 'gif') {
+      clearTimeout(pk.gifTimer);
+      const gq = pk.query.trim();
+      if (gq) {
+        pk.gifs = { key: 'q:' + gq.toLowerCase(), loading: true };
+        drawPickerBody();
+        pk.gifTimer = setTimeout(() => { if (pk && pk.tab === 'gif' && pk.query.trim().toLowerCase() === gq.toLowerCase() && !pk.gifCat) startGifSearch(); }, 350);
+      } else { pk.gifs = null; drawPickerBody(); }
+      return;
+    }
+    drawPickerBody();
+  });
   inp.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closePopouts(); $('composer')?.focus(); }
     if (ev.key === 'Enter') { ev.preventDefault(); const first = $('pkScroll').querySelector('[data-e],[data-gif],[data-stk]'); if (first) first.click(); }
@@ -156,15 +169,21 @@ function pickerBody() {
       return `<div class="gif-grid">
         <div class="gif-cat" data-gifcat="__fav"><div class="gif sm" style="--h:45"><span class="g-emo emoji">⭐</span></div><b>Favorites${fav ? ` (${fav})` : ''}</b></div>
         <div class="gif-cat" data-gifcat="__trend"><div class="gif sm" style="--h:200"><span class="g-emo emoji">📈</span></div><b>Trending GIFs</b></div>
-        ${GIF_CATS.map((c) => `<div class="gif-cat" data-gifcat="${esc(c.q)}"><div class="gif sm" style="--h:${c.h}"><span class="g-emo emoji">${c.emo}</span></div><b>${esc(c.q)}</b></div>`).join('')}</div>`;
+        ${GIF_CATS.map((c) => `<div class="gif-cat" data-gifcat="${esc(c.q)}"><div class="gif sm" style="--h:${c.h}"><span class="g-emo emoji">${c.emo}</span></div><b>${esc(c.q)}</b></div>`).join('')}</div>
+        <div class="gif-src gif-src-foot"><span>GIF search uses <a href="https://giphy.com/" target="_blank" rel="noopener noreferrer">Giphy</a> and the offline library last. (Google closed the public Tenor API on June 30, 2026.) Click ☆ on a GIF to save it to Favorites.</span></div>`;
     }
-    let list;
-    if (pk.gifCat === '__fav') list = gifResults('').filter((g) => state.gifFavs.includes(g.label));
-    else if (pk.gifCat === '__trend') list = gifResults('').filter((_, i) => i % 6 === 0);
-    else list = gifResults(pk.gifCat || q);
     const back = pk.gifCat ? `<button class="gif-back" type="button" data-gifback>${I.chevLeft}${esc(pk.gifCat === '__fav' ? 'Favorites' : pk.gifCat === '__trend' ? 'Trending GIFs' : pk.gifCat)}</button>` : '';
-    if (!list.length) return back + `<div class="pk-empty"><span class="emoji">🔍</span>${pk.gifCat === '__fav' ? 'Right-click a GIF result to favorite it.' : 'No GIFs found. Try "crab", "ship" or "dance".'}</div>`;
-    return back + `<div class="gif-grid">${list.map((g) => `<div class="gif-cat" data-gif="${esc(JSON.stringify(g))}" data-tip="${state.gifFavs.includes(g.label) ? '★ ' : ''}${esc(g.label)} — right-click to favorite" data-tip-pos="top"><div class="gif sm" style="--h:${g.h}"><span class="g-badge">GIF</span><span><span class="g-emo emoji">${g.emo}</span>${esc(g.label)}</span></div></div>`).join('')}</div>`;
+    if (pk.gifCat === '__fav') {
+      const favs = state.gifFavs;
+      if (!favs.length) return back + `<div class="pk-empty"><span class="emoji">⭐</span>No favorite GIFs yet. Open a category or search, then click ☆ on a GIF to save it here.</div>`;
+      return back + `<div class="gif-src"><span>Your favorite GIFs (${favs.length})</span><small>Click a GIF to send it again. Click ★ to remove it from Favorites.</small></div><div class="gif-grid">${favs.map(gifTileHtml).join('')}</div>`;
+    }
+    const key = pk.gifCat === '__trend' ? 'trend' : 'q:' + (pk.gifCat || q).toLowerCase();
+    const g = pk.gifs && pk.gifs.key === key ? pk.gifs : null;
+    if (!g || g.loading) return back + `<div class="pk-empty gif-wait"><span class="emoji">💫</span>Searching GIFs…</div>`;
+    const src = gifSourceHtml(g.source, g.note);
+    if (!g.list || !g.list.length) return back + src + `<div class="pk-empty"><span class="emoji">🔍</span>No GIFs found for “${esc(pk.gifCat || q)}”. Try "crab", "ship" or "dance".</div>`;
+    return back + src + `<div class="gif-grid">${g.list.map(gifTileHtml).join('')}</div>`;
   }
   if (pk.tab === 'sticker') {
     const list = Object.entries(STICKERS).filter(([k, s]) => !q || s.name.toLowerCase().includes(q) || k.includes(q));
@@ -196,7 +215,7 @@ function onPickerClick(ev) {
   if (!root) return false;
   const t = ev.target;
   const tab = t.closest('[data-pk-tab]');
-  if (tab) { pk.tab = tab.dataset.pkTab; pk.query = ''; pk.gifCat = null; popout.key = 'picker:' + pk.mode + ':' + pk.tab; drawPicker(); return true; }
+  if (tab) { pk.tab = tab.dataset.pkTab; pk.query = ''; pk.gifCat = null; pk.gifs = null; clearTimeout(pk.gifTimer); popout.key = 'picker:' + pk.mode + ':' + pk.tab; drawPicker(); return true; }
   if (t.closest('#pkTone')) { pk.tones = !pk.tones; drawPicker(true); return true; }
   const tone = t.closest('[data-tone]');
   if (tone) { state.skinTone = Number(tone.dataset.tone); pk.tones = false; save(); drawPicker(true); return true; }
@@ -214,10 +233,19 @@ function onPickerClick(ev) {
     return true;
   }
   const gc = t.closest('[data-gifcat]');
-  if (gc) { pk.gifCat = gc.dataset.gifcat; drawPickerBody(); return true; }
-  if (t.closest('[data-gifback]')) { pk.gifCat = null; pk.query = ''; $('pkSearch').value = ''; drawPickerBody(); return true; }
+  if (gc) {
+    pk.gifCat = gc.dataset.gifcat; pk.query = '';
+    const si = $('pkSearch'); if (si) si.value = '';
+    clearTimeout(pk.gifTimer);
+    if (pk.gifCat === '__fav') { pk.gifs = null; drawPickerBody(); }
+    else { pk.gifs = { key: pk.gifCat === '__trend' ? 'trend' : 'q:' + pk.gifCat.toLowerCase(), loading: true }; drawPickerBody(); startGifSearch(); }
+    return true;
+  }
+  if (t.closest('[data-gifback]')) { pk.gifCat = null; pk.gifs = null; pk.query = ''; $('pkSearch').value = ''; clearTimeout(pk.gifTimer); drawPickerBody(); return true; }
+  const favBtn = t.closest('[data-giffav]');
+  if (favBtn) { const fg = findGifById(favBtn.dataset.giffav); if (fg) { toggleGifFav(fg); drawPickerBody(); } return true; }
   const g = t.closest('[data-gif]');
-  if (g) { const gif = JSON.parse(g.dataset.gif); closePopouts(); sendExtra({ gif: { label: gif.label, emo: gif.emo, h: gif.h } }); return true; }
+  if (g) { const gif = JSON.parse(g.dataset.gif); closePopouts(); sendExtra({ gif }); return true; }
   const st = t.closest('[data-stk]');
   if (st) { closePopouts(); sendExtra({ sticker: st.dataset.stk }); return true; }
   return true;
@@ -450,6 +478,7 @@ function serverMenu(sid, at, placement = 'point') {
     { label: 'Hide Muted Channels', check: !!state.hideMuted, act: () => { state.hideMuted = !state.hideMuted; save(); renderSidebar(); } },
     { sep: true },
     { label: 'Move to…', icon: I.folder, submenu: [{ label: 'New Folder', icon: I.plus, act: () => moveServerTo(sid, 'new') }].concat(state.folders.filter((f) => !f.servers.includes(sid)).map((f) => ({ label: f.name, icon: `<span style="width:12px;height:12px;border-radius:4px;background:${esc(f.color)};display:inline-block"></span>`, act: () => moveServerTo(sid, f.id) })), folderOfServer(sid) ? [{ sep: true }, { label: 'Remove from Folder', act: () => moveServerTo(sid, 'none') }] : []) },
+    { label: 'Server Boosts', icon: I.boost, act: () => openServerBoosts(sid) },
     { label: 'Server Settings', icon: I.gear, act: () => openServerSettings(sid) },
     { label: 'Create Channel', icon: I.plus, act: () => { if (state.route.serverId !== sid) selectServer(sid); createChannelModal(s.categories[0]?.id); } },
     { label: 'Create Category', icon: I.folder, act: () => { if (state.route.serverId !== sid) selectServer(sid); categoryModal(null); } },
@@ -462,14 +491,14 @@ function serverDropdown(anchor) {
   const s = currentServer();
   if (!s) return;
   const el = openMenu([
-    { label: 'Server Boost', icon: I.boost, act: () => boostsModal(), iconRight: '' },
+    { label: 'Server Boosts', icon: I.boost, act: () => openServerBoosts(s.id), iconRight: '' },
     { sep: true },
     { label: 'Invite People', icon: I.invite, brand: true, act: () => inviteModal() },
     { label: 'Server Settings', icon: I.gear, act: () => openServerSettings(s.id) },
     { label: 'Create Channel', icon: I.plus, act: () => createChannelModal(s.categories[0]?.id) },
     { label: 'Create Category', icon: I.folder, act: () => categoryModal(null) },
     { label: 'Create Event', icon: I.calendar, act: () => createEventModal() },
-    { label: 'App Directory', icon: I.apps, act: () => toast('The app directory is not part of this offline demo.', '🧩') },
+    { label: 'App Directory', icon: I.apps, act: () => openServerSettings(s.id, 'appdir') },
     { sep: true },
     { label: 'Notification Settings', icon: I.bell, act: () => toast('Notification settings for servers are demo-only. Right-click a channel to mute it.', '🔔') },
     { label: 'Privacy Settings', icon: I.shield, act: () => toast('Privacy settings are demo-only.', '🛡️') },

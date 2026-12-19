@@ -248,7 +248,7 @@ function applyTheme() {
   root.style.setProperty('--fs', a.fontSize + 'px');
   root.style.setProperty('--group-gap', (a.groupGap + 1) + 'px');
   root.style.setProperty('--sat', String(a.saturation / 100));
-  root.style.setProperty('--side-w', (state.sideW || 303) + 'px');
+  root.style.setProperty('--side-w', (state.sideW || 240) + 'px');
   const syn = SYNTAX[theme.base] || SYNTAX.dark;
   ['code', 'kw', 'ty', 'fn', 'attr', 'num', 'str', 'mac', 'com'].forEach((k, i) => root.style.setProperty('--hl-' + k, syn[i]));
   const b = document.body;
@@ -320,6 +320,7 @@ function renderTitlebar() {
     </div>
     <div class="tb-title">${ico}<span class="ellip">${esc(title)}</span></div>
     <div class="tb-side r">
+      <button class="tb-btn" type="button" data-act="shop" aria-label="Shop" data-tip="Shop" data-tip-pos="bottom">${I.gift}</button>
       <button class="tb-btn tb-badge" type="button" data-act="inbox" aria-label="Inbox" data-tip="Inbox" data-tip-pos="bottom">${I.inbox}${inboxDot}</button>
       <button class="tb-btn" type="button" data-act="help" aria-label="Help" data-tip="Help" data-tip-pos="bottom">${I.help}</button>
     </div>`;
@@ -434,7 +435,7 @@ function renderSidebar() {
       <div class="side-scroll">
         <button class="side-row${!r.dm ? ' active' : ''}" type="button" data-act="friends">${I.friends}<span style="flex:1">Friends</span>${pendingIn ? `<span class="badge">${pendingIn}</span>` : ''}</button>
         <button class="side-row" type="button" data-act="toast" data-msg="Message requests are empty. Nobody new has messaged you." data-icon="📨">${I.mail}<span>Message Requests</span></button>
-        <button class="side-row" type="button" data-act="settings" data-sec="shop">${I.gift}<span>Shop</span><span style="margin-left:auto;font-size:10px;font-weight:700;background:var(--green);color:#fff;border-radius:8px;padding:1px 6px">FREE</span></button>
+        <button class="side-row" type="button" data-act="shop">${I.gift}<span style="flex:1">Shop</span></button>
         <div class="dm-head"><span>Direct Messages</span><button class="ico-btn" type="button" data-act="new-dm" data-tip="Create DM" aria-label="Create DM">${I.plus}</button></div>
         ${state.dms.slice().sort((a, b) => (isPinned('dm:' + b) ? 1 : 0) - (isPinned('dm:' + a) ? 1 : 0)).map((id) => {
           const u = getUser(id), un = unreadOf('dm:' + id);
@@ -456,7 +457,7 @@ function renderSidebar() {
       ${liveEventBanner(s)}
       <button class="side-row${state.route.kind === 'guide' ? ' active' : ''}" type="button" data-act="guide">${I.book}<span>Server Guide</span></button>
       <button class="side-row" type="button" data-act="events">${I.calendar}<span>Events</span>${serverEvents(s.id).length ? `<span style="margin-left:auto;font-size:12px;font-weight:600;color:var(--header2)">${serverEvents(s.id).length}</span>` : ''}</button>
-      <button class="side-row" type="button" data-act="boosts">${I.boost}<span>Server Boosts</span>${s.boosts ? `<span style="margin-left:auto;font-size:12px;color:#ff73fa">${s.boosts} Boosts</span>` : ''}</button>
+      <button class="side-row" type="button" data-act="boosts">${badgeHtml(serverBoostBadge(s), 20)}<span>Server Boosts</span>${s.boosts ? `<span style="margin-left:auto;font-size:12px;color:#ff73fa">${s.boosts} Boosts</span>` : ''}</button>
       <div class="side-sep"></div>`;
   const pinned = state.pinnedCh.map((id) => chInfo(id)).filter((x) => x && x.server && x.server.id === s.id);
   if (pinned.length) {
@@ -496,14 +497,15 @@ function renderUserArea() {
     </div>`;
   }
   const sub = activityText(me) || statusLabel(me.status);
-  html += `<div class="user-row">
+  const np = nameplateInfo('you');
+  html += `<div class="user-row${np.cls}">${np.video}
     <button class="me-btn" type="button" data-act="me-popout" id="meBtn">${avatarHtml('you', 32, { ring: 'var(--panel)' })}
       <span class="me-txt"><span class="me-name" style="display:block"><span class="${nameStyleAttrs('you').cls}" style="${nameStyleAttrs('you').style}">${esc(me.name)}</span></span><span class="me-sub" style="display:block"><span class="a">${esc(sub)}</span><span class="b">${esc(me.username)}</span></span></span>
     </button>
     <div class="ua-ctl">
       <span class="split"><button class="ico-btn${ui.voice.muted ? ' off' : ''}" type="button" data-act="mute" data-tip="${ui.voice.muted ? 'Unmute' : 'Mute'}" aria-pressed="${ui.voice.muted}">${ui.voice.muted ? I.micOff : I.mic}</button><button class="ico-btn chev" type="button" data-act="mic-menu" data-tip="Input Options" aria-label="Input options">${I.chevDown}</button></span>
       <span class="split"><button class="ico-btn${ui.voice.deaf ? ' off' : ''}" type="button" data-act="deafen" data-tip="${ui.voice.deaf ? 'Undeafen' : 'Deafen'}" aria-pressed="${ui.voice.deaf}">${ui.voice.deaf ? I.headOff : I.head}</button><button class="ico-btn chev" type="button" data-act="out-menu" data-tip="Output Options" aria-label="Output options">${I.chevDown}</button></span>
-      <button class="ico-btn" type="button" data-act="settings" data-tip="User Settings" aria-label="User Settings">${I.gear}</button>
+      <button class="ico-btn" type="button" data-act="settings" data-tip="User Settings" aria-label="User Settings">${I.gear}${newsIsNew() ? '<b class="gear-dot"></b>' : ''}</button>
     </div>
   </div>`;
   $('userArea').innerHTML = html;
