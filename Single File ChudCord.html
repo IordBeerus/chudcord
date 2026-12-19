@@ -701,11 +701,11 @@ body.spoilers-always .md .spoiler *{visibility:visible}
 .pf-av{position:absolute;left:28px;top:60px}
 .pf-av .avatar{--s:80px}
 .pf-av .st{box-shadow:none}
-.pf-av .avatar .deco-img{width:calc(min(var(--ds,1.7),1.3) * 100%);height:calc(min(var(--ds,1.7),1.3) * 100%)}
-.pf-av .avatar .deco{inset:-5%}
-.pf-av .avatar :is(.deco-sparkle,.deco-flames){inset:-15%}
-.pf-av .avatar .face{position:relative;z-index:2}
-.pf-av .avatar>.st{z-index:3}
+:is(.pf-av,.acct-card .ac-top,.dm-welcome) .avatar .deco-img{width:calc(min(var(--ds,1.7),1.3) * 100%);height:calc(min(var(--ds,1.7),1.3) * 100%)}
+:is(.pf-av,.acct-card .ac-top,.dm-welcome) .avatar .deco{inset:-5%}
+:is(.pf-av,.acct-card .ac-top,.dm-welcome) .avatar :is(.deco-sparkle,.deco-flames){inset:-15%}
+:is(.pf-av,.acct-card .ac-top,.dm-welcome) .avatar .face{position:relative;z-index:2}
+:is(.pf-av,.acct-card .ac-top,.dm-welcome) .avatar>.st{z-index:3}
 .pf-bubble{position:absolute;left:116px;top:96px;max-width:200px;z-index:3;display:flex;align-items:center;gap:6px;background:var(--popout);border:1px solid var(--border);border-radius:18px;padding:7px 12px;font-size:14px;color:var(--header2);box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .pf-bubble::before,.pf-bubble::after{content:"";position:absolute;background:var(--popout);border:1px solid var(--border);border-radius:50%}
 .pf-bubble::before{width:12px;height:12px;left:-6px;top:-8px}
@@ -1185,14 +1185,14 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 .deco-img{position:absolute;left:50%;top:50%;width:calc(var(--ds,1.7) * 100%);height:calc(var(--ds,1.7) * 100%);max-width:none;transform:translate(-50%,-50%);pointer-events:none;z-index:1;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 .avatar>.st{z-index:2}
 /* Compact rows (user panel, member list, DM list, etc.): keep the decoration inside the row */
-.mem .avatar .deco-img,.me-btn .avatar .deco-img,.dm-row .avatar .deco-img,.fr-row .avatar .deco-img,.ac-row .avatar .deco-img,.qs-row .avatar .deco-img,.an-top .avatar .deco-img,.reply .avatar .deco-img,.embed .e-author .avatar .deco-img,.res .avatar .deco-img,.pin-item .avatar .deco-img{width:calc(min(var(--ds,1.7),1.3) * 100%);height:calc(min(var(--ds,1.7),1.3) * 100%);filter:none}
-.mem .avatar .deco,.me-btn .avatar .deco,.dm-row .avatar .deco,.fr-row .avatar .deco,.ac-row .avatar .deco,.qs-row .avatar .deco,.an-top .avatar .deco,.reply .avatar .deco,.embed .e-author .avatar .deco,.res .avatar .deco,.pin-item .avatar .deco{inset:-5%}
+.mem .avatar .deco-img,.me-btn .avatar .deco-img,.rail-btn .avatar .deco-img,.vc-user .avatar .deco-img,.dm-row .avatar .deco-img,.fr-row .avatar .deco-img,.ac-row .avatar .deco-img,.qs-row .avatar .deco-img,.an-top .avatar .deco-img,.reply .avatar .deco-img,.embed .e-author .avatar .deco-img,.res .avatar .deco-img,.pin-item .avatar .deco-img{width:calc(min(var(--ds,1.7),1.3) * 100%);height:calc(min(var(--ds,1.7),1.3) * 100%);filter:none}
+.mem .avatar .deco,.me-btn .avatar .deco,.rail-btn .avatar .deco,.vc-user .avatar .deco,.dm-row .avatar .deco,.fr-row .avatar .deco,.ac-row .avatar .deco,.qs-row .avatar .deco,.an-top .avatar .deco,.reply .avatar .deco,.embed .e-author .avatar .deco,.res .avatar .deco,.pin-item .avatar .deco{inset:-5%}
 .reply .avatar .deco,.embed .e-author .avatar .deco,.ac-row .avatar .deco{display:none}
 /* Chat message avatars: keep the decoration close to the 40px avatar so it does not spill over text or nearby rows */
 .msg .m-av .avatar .deco-img{width:calc(min(var(--ds,1.7),1.3) * 100%);height:calc(min(var(--ds,1.7),1.3) * 100%);filter:none}
 .msg .m-av .avatar .deco{inset:-5%}
 /* The masked ring decorations (Sparkle Ring, Flames) need a wider box so the ring clears the avatar edge */
-:is(.mem,.me-btn,.dm-row,.fr-row,.qs-row,.an-top,.pin-item,.res,.msg .m-av) .avatar :is(.deco-sparkle,.deco-flames){inset:-12%}
+:is(.mem,.me-btn,.rail-btn,.vc-user,.dm-row,.fr-row,.qs-row,.an-top,.pin-item,.res,.msg .m-av) .avatar :is(.deco-sparkle,.deco-flames){inset:-12%}
 
 /* ---------- Profile frames ---------- */
 .profile.frame{overflow:visible;position:relative;border-radius:10px}
@@ -2196,7 +2196,8 @@ const CHANGELOG = [
     ],
     fixed: [
       'Display names with dark colors are lightened so they stay readable on dark backgrounds, and names with bright colors are darkened on the light theme',
-      'Names over nameplates in the user area and member list now show in white with a dark shadow, and the Prism and Gummy effects use readable colors on the light theme'
+      'Names over nameplates in the user area and member list now show in white with a dark shadow, and the Prism and Gummy effects use readable colors on the light theme',
+      'Avatar decorations in My Account no longer get cut off at the left edge; decorations on rail DM icons, voice channel rows and DM welcome avatars now use the smaller fit size so they hug the avatar'
     ]
   },
   {

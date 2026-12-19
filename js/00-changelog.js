@@ -21,7 +21,8 @@ const CHANGELOG = [
     ],
     fixed: [
       'Display names with dark colors are lightened so they stay readable on dark backgrounds, and names with bright colors are darkened on the light theme',
-      'Names over nameplates in the user area and member list now show in white with a dark shadow, and the Prism and Gummy effects use readable colors on the light theme'
+      'Names over nameplates in the user area and member list now show in white with a dark shadow, and the Prism and Gummy effects use readable colors on the light theme',
+      'Avatar decorations in My Account no longer get cut off at the left edge; decorations on rail DM icons, voice channel rows and DM welcome avatars now use the smaller fit size so they hug the avatar'
     ]
   },
   {
