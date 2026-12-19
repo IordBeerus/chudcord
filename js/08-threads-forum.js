@@ -374,12 +374,19 @@ function nameplateVideo(id) { return nameplateInfo(id).video; }
 function npTilePlay(v) { const a = NAMEPLATE_ASSETS[v.dataset.np]; if (!a) return; if (!v.src) v.src = a.src; v.play().catch(() => {}); }
 document.addEventListener('pointerover', (ev) => { const v = ev.target.closest && ev.target.closest('video.np-video[data-np]'); if (v) npTilePlay(v); });
 document.addEventListener('pointerout', (ev) => { const v = ev.target.closest && ev.target.closest('video.np-video[data-np]'); if (v && !v.contains(ev.relatedTarget)) v.pause(); });
-function frameCls(id) { const p = profOf(id); const f = p && p.frame; return f && f !== 'none' && okKey(FRAMES, f) ? ` frame frame-${f}` : ''; }
-function frameLayerHtml(id) {
+function frameCls(id) {
+  const p = profOf(id); const f = p && p.frame;
+  if (!f || f === 'none' || !okKey(FRAMES, f)) return '';
+  const art = typeof FRAME_ASSETS !== 'undefined' && FRAME_ASSETS[f];
+  return ` frame frame-${f}${art ? ' frame-art' + (art.pb && art.pb !== 90 ? ' fpb-' + art.pb : '') : ''}`;
+}
+function frameLayerHtml(id, o = {}) {
   const p = profOf(id); const f = p && p.frame;
   if (!f || f === 'none' || !okKey(FRAMES, f)) return '';
   const a = typeof FRAME_ASSETS !== 'undefined' && FRAME_ASSETS[f];
-  return a ? `<div class="frame-layer" aria-hidden="true"><img src="${esc(a.src)}" alt="" draggable="false"></div>` : '';
+  if (!a) return '';
+  const part = (cls, src) => src ? `<img class="frame-${cls}" src="${esc(src)}" alt="" draggable="false">` : '';
+  return `<div class="frame-layer${o.panel ? ' inline' : ''}" style="--fpb:${a.pb || 90}px" aria-hidden="true">${part('mid', a.mid)}${part('top', a.top)}${part('bottom', a.bottom)}</div>`;
 }
 function profileEffectHtml(id) {
   const p = profOf(id); const e = p && p.profileEffect;

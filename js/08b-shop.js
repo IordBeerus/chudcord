@@ -118,7 +118,7 @@ function shopItemArt(it) {
   switch (it.type) {
     case 'decorations': return av(70, it.key);
     case 'nameplates': return `<span class="sc-np">${np(it.key)}</span>`;
-    case 'frames': { const fa = typeof FRAME_ASSETS !== 'undefined' && FRAME_ASSETS[it.key]; return `<span class="frame-demo frame frame-${esc(it.key)}" style="width:70px;height:88px">${fa ? `<span class="frame-demo-clip"><img src="${fa.src}" alt="" draggable="false"></span>` : ''}</span>`; }
+    case 'frames': { const fa = typeof FRAME_ASSETS !== 'undefined' && FRAME_ASSETS[it.key]; const fp = (cls, src) => src ? `<img class="fd-${cls}" src="${esc(src)}" alt="" draggable="false">` : ''; return `<span class="frame-demo frame frame-${esc(it.key)}" style="width:70px;height:88px"><span class="frame-demo-clip">${fa ? fp('mid', fa.mid) + fp('top', fa.top) + fp('bottom', fa.bottom) : ''}</span></span>`; }
     case 'profilefx': { const fa = typeof PROFILE_EFFECT_ASSETS !== 'undefined' && PROFILE_EFFECT_ASSETS[it.key]; return `<span class="pfx-demo"><video class="pfx-video" poster="${fa && fa.poster ? fa.poster : ''}" data-pfx="${esc(it.key)}" muted loop playsinline preload="none"></video></span>`; }
     case 'effects': return `<span class="sc-font ns ns-f-${esc(it.key)} ns-x-solid">${esc(p.name)}</span>`;
     case 'bundles': { const b = SHOP_BUNDLES.find((x) => x.key === it.key); return `<span class="sc-bundle">${av(50, b.items.decoration)}<span class="sc-np">${np(b.items.nameplate)}</span></span>`; }

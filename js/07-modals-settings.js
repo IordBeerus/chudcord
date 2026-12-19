@@ -537,7 +537,7 @@ function updateProfilePreview() {
   const np = settingsEl && settingsEl.querySelector('#npPreview');
   if (np) np.innerHTML = memberRow('you', currentServer());
   const host = settingsEl && settingsEl.querySelector('#pfPreview');
-  if (host) host.innerHTML = profileCard('you', { panel: false }).replace('class="profile"', 'class="profile" style="position:relative"').replace(/<div class="pf-menu">[\s\S]*?<\/div>\s*<\/div><\/div>$/, '</div></div>');
+  if (host) host.innerHTML = profileCard('you', { panel: false }).replace('class="profile"', 'class="profile" style="position:relative"').replace('class="frame-layer"', 'class="frame-layer inline"').replace(/<div class="pf-menu">[\s\S]*?<\/div>\s*<\/div><\/div>$/, '</div></div>');
 }
 function onSettingsInput(ev) {
   const t = ev.target;

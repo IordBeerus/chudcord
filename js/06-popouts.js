@@ -46,7 +46,7 @@ function profileCard(id, o = {}) {
           <button class="mi" type="button" data-act="copy" data-text="${esc(userSnowflake('you'))}">${I.id}<span class="mi-l">Copy User ID</span></button>
         </div>` : ''}
       ${!isYou && !o.panel ? `<form class="pf-msg" data-dm="${esc(id)}"><input placeholder="Message @${esc(u.name)}" aria-label="Message ${esc(u.name)}" maxlength="2000"></form>` : ''}
-    </div>${profileEffectHtml(id)}${frameLayerHtml(id)}</div>`;
+    </div>${profileEffectHtml(id)}${frameLayerHtml(id, o)}</div>`;
 }
 function userSnowflake(id) { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return String(1000000000000000000n + BigInt(h) * 9973n); }
 function openProfile(id, anchor, placement) {
