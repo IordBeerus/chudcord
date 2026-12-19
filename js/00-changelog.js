@@ -21,7 +21,7 @@ const CHANGELOG = [
     ],
     fixed: [
       'Display names with dark colors are lightened so they stay readable on dark backgrounds, and names with bright colors are darkened on the light theme',
-      'Names over video nameplates in the user area and member list now show in white with a dark shadow, so they no longer hide in the nameplate background'
+      'Names over nameplates in the user area and member list now show in white with a dark shadow, and the Prism and Gummy effects use readable colors on the light theme'
     ]
   },
   {

@@ -196,8 +196,8 @@ svg{flex:0 0 auto;display:block}
 .user-row.np .me-btn:hover{background:transparent}
 .user-row.np-anim .me-sub{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8)}
 .user-row.np-anim .me-sub span{position:relative;z-index:1}
-.user-row.np-anim .me-name{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.55)}
-.user-row.np-anim .me-name .ns{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.55)!important}
+.user-row.np .me-name{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.55)}
+.user-row.np .me-name .ns,.mem.np .mem-name{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.55)!important}
 .user-row.np .ua-ctl .ico-btn{color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.9))}
 .user-row.np .ua-ctl .ico-btn svg{stroke-width:2.7px}
 .user-row.np .ua-ctl .ico-btn.off{color:#ff8080}
@@ -1142,6 +1142,8 @@ body.resizing{cursor:col-resize;user-select:none}
 .ns-x-prism{background:linear-gradient(90deg,#ff5f6d,#ffc371,#47e891,#3fa7ff,#b16cff,#ff5f6d);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;animation:prism 3s linear infinite}
 @keyframes prism{to{background-position:200% 0}}
 .ns-x-gummy{background:linear-gradient(180deg,color-mix(in srgb,var(--n1) 45%,#fff) 0 40%,var(--n1) 55%,var(--n2));-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))}
+body.light .ns-x-gummy{background:linear-gradient(180deg,color-mix(in srgb,var(--n1) 70%,#000) 0 40%,var(--n1) 55%,var(--n2));-webkit-background-clip:text;background-clip:text}
+body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,#0a5fb0,#6234c4,#c62828);background-size:200% 100%;-webkit-background-clip:text;background-clip:text}
 .ns-x-neon{text-shadow:0 0 4px var(--n1),0 0 10px var(--n1),0 0 18px var(--n2)}
 .ns-x-toon{text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,2px 2px 0 var(--n2)}
 .ns-x-pop{text-shadow:2px 2px 0 var(--n2)}
@@ -1178,7 +1180,6 @@ body.resizing{cursor:col-resize;user-select:none}
 .np-demo.np-anim{position:relative;overflow:hidden;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.75)}
 .np-anim>.np-video,.np>.np-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none;border-radius:inherit}
 .mem.np{overflow:visible}
-.mem.np-anim .mem-name{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.55)!important}
 .mem.np-anim .mem-act{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);opacity:.95}
 .mem.np-anim .mem-act svg{color:#fff}
 .deco-img{position:absolute;left:50%;top:50%;width:calc(var(--ds,1.7) * 100%);height:calc(var(--ds,1.7) * 100%);max-width:none;transform:translate(-50%,-50%);pointer-events:none;z-index:1;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
@@ -2195,7 +2196,7 @@ const CHANGELOG = [
     ],
     fixed: [
       'Display names with dark colors are lightened so they stay readable on dark backgrounds, and names with bright colors are darkened on the light theme',
-      'Names over video nameplates in the user area and member list now show in white with a dark shadow, so they no longer hide in the nameplate background'
+      'Names over nameplates in the user area and member list now show in white with a dark shadow, and the Prism and Gummy effects use readable colors on the light theme'
     ]
   },
   {
