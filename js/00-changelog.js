@@ -9,6 +9,18 @@
    ========================================================================== */
 const CHANGELOG = [
   {
+    version: '2.7',
+    title: 'ChudCord Web 2.7 — Apple emoji and live Giphy GIFs',
+    added: [
+      'All emoji now use the Apple Color Emoji font from samuelngs/apple-emoji-ttf: picker, messages, reactions, profiles, status icons and plain text',
+      'The Apple emoji font is bundled in assets/fonts/apple-emoji and inside the single file, so it works offline without installing anything',
+      'GIF search and Trending return live Giphy GIFs with the Giphy key in js/config.js; an online server can keep the key in the GIPHY_KEY environment variable instead'
+    ],
+    changed: [
+      'GIF picker text and README now list Giphy as the live provider (the public Tenor API closed on June 30, 2026); an old TENOR_KEY still works as a fallback'
+    ]
+  },
+  {
     version: '2.6',
     title: 'ChudCord Web 2.6 — Server settings and Boosts',
     added: [

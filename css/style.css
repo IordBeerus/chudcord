@@ -3,6 +3,8 @@
    Not affiliated with Discord or the Rust Foundation. Nothing leaves this page.
    Theme colors are CSS variables set by applyTheme() in the script.
    ========================================================================== */
+/* Apple Color Emoji web font from samuelngs/apple-emoji-ttf. Bundled so it works offline; see assets/fonts/apple-emoji/. */
+@font-face{font-family:"Apple Color Emoji";src:url("../assets/fonts/apple-emoji/AppleColorEmoji.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 :root{
   --rail:#141526; --side:#1b1c31; --chat:#1f2037; --input:#282a44; --panel:#181930;
   --hover:rgba(120,125,190,.12); --active:rgba(120,125,190,.24); --msghover:rgba(0,0,0,.12);
@@ -11,8 +13,8 @@
   --link:#00a8fc; --spine:#4e5175; --code:#14152a; --scroll:#2c2e4d;
   --accent:#5865f2; --accent-rgb:88,101,242; --accent-text:#fff;
   --green:#23a55a; --yellow:#f0b232; --red:#f23f43; --blurple:#5865f2;
-  --font:"gg sans","Noto Sans","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
-  --mono:"gg mono",ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;
+  --font:"gg sans","Noto Sans","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+  --mono:"gg mono",ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",monospace;
   --fs:16px; --group-gap:17px; --ua-h:120px; --sat:1;
 }
 *,*::before,*::after{box-sizing:border-box}

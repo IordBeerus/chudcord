@@ -438,7 +438,7 @@ const HANDLERS = {
 };
 
 /* ---------------------------------------------------------------- HTTP */
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.md': 'text/markdown; charset=utf-8', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.json': 'application/json', '.md': 'text/markdown; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 const STATIC_DIRS = ['', 'css', 'js', 'assets'];
 const hits = new Map();
 function limited(ip, n = 20) {
@@ -720,9 +720,10 @@ async function api(req, res, url) {
 }
 function serveStatic(req, res, url) {
   let rel = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html';
-  const dir = path.dirname(rel) === '.' ? '' : path.dirname(rel);
+  const segs = rel.split('/');
+  const allowed = segs.length === 1 ? STATIC_DIRS.includes('') : STATIC_DIRS.includes(segs[0]);
   const ext = path.extname(rel).toLowerCase();
-  if (!STATIC_DIRS.includes(dir) || !MIME[ext] || rel.includes('..') || rel.startsWith('.')) { res.writeHead(404); return res.end('Not found'); }
+  if (!allowed || !MIME[ext] || rel.includes('..') || segs.some((x) => !x || x.startsWith('.'))) { res.writeHead(404); return res.end('Not found'); }
   const file = path.join(STATIC_ROOT, rel);
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }

@@ -88,6 +88,13 @@ Pick up to 8 badges in **Settings → Profiles**.
 
 Avatar decorations and nameplates in the Shop use assets from the two packs shared by the ChudCord author (Google Drive): 84 avatar decorations (WebP images) and 49 animated nameplates (WebM videos). They are stored as data URIs in `js/00-cosmetics.js`, so they work offline. The original CSS/emoji versions are still in the list.
 
+## Emoji font
+
+Emoji use the Apple Color Emoji font from [samuelngs/apple-emoji-ttf](https://github.com/samuelngs/apple-emoji-ttf). The page loads `assets/fonts/apple-emoji/AppleColorEmoji.woff2` through an `@font-face` rule named "Apple Color Emoji"; the single file embeds the same font as a data URI, so it works offline. It covers the emoji picker, messages, reactions, profiles, badges and plain text.
+
+- Built from the repo's `AppleColorEmoji.ttf` release asset (tag `v26.2.1`): each 160 px glyph bitmap is resized to a 96 px strike, saved as a 128-color PNG, packed into CBDT/CBLC tables with the upstream helpers and saved as WOFF2 (about 14 MB). Details and the upstream MIT licence text are in `assets/fonts/apple-emoji/`.
+- The upstream code is MIT. The Apple Color Emoji artwork belongs to Apple Inc. and is not covered by that licence. The upstream project says it is for educational purposes, so check the licensing rules for your use.
+
 ## Profile banners
 You can set a banner image for your profile in **Settings → Profiles → Banner Image → Upload Banner**. You can also keep a Banner Color; it sits behind the image and shows when no image is set or the image has transparent parts.
 
@@ -173,6 +180,7 @@ index.html                page markup; loads the stylesheet and scripts in order
 Single File ChudCord.html the whole app in one file
 css/style.css             all styles and theme variables
 assets/favicon.svg        tab icon
+assets/fonts/apple-emoji/ Apple Color Emoji web font (WOFF2), licence and source note
 js/config.js              the chat server address and optional GIF keys (see above)
 js/00-badges.js           first 57 badges from the JackMa Discord Badges collection (MIT, data URIs)
 js/00-badges-extra.js     113 more badges from the mezotv Discord Badges collection (MIT, data URIs)
