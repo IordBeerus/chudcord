@@ -410,6 +410,23 @@ $('bannerInput').addEventListener('change', (ev) => {
   if (!f) return;
   if (f.type === 'image/svg+xml' || (f.type && !f.type.startsWith('image/'))) { toast('Pick an image file (PNG, JPG, WebP, GIF, BMP or AVIF).', '⚠️'); return; }
   if (f.size > 20 * 1024 * 1024) { toast('That image is over 20 MB. Pick a smaller file.', '⚠️'); return; }
+  const isGif = f.type === 'image/gif' || /\.gif$/i.test(f.name || '');
+  if (isGif) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      let data = typeof reader.result === 'string' ? reader.result : '';
+      if (/^data:[^;,]*;base64,/.test(data)) data = 'data:image/gif;base64,' + data.slice(data.indexOf(',') + 1);
+      if (!/^data:image\/gif;base64,[A-Za-z0-9+/]+={0,2}$/.test(data)) { toast('Could not read that GIF.', '⚠️'); return; }
+      if (data.length > BANNER_GIF_MAX) { toast('That GIF is too big for a banner. Use one up to 1.5 MB.', '⚠️'); return; }
+      state.config.profile.bannerImg = data;
+      afterCfgChange('profile.bannerImg');
+      if (settingsEl) drawSettings();
+      toast('Banner updated. The GIF keeps its animation and is sized to fit the banner.', '🖼️');
+    };
+    reader.onerror = () => toast('Could not read that GIF.', '⚠️');
+    reader.readAsDataURL(f);
+    return;
+  }
   const img = new Image();
   const url = URL.createObjectURL(f);
   img.onload = () => {

@@ -23,7 +23,8 @@ const CHANGELOG = [
       'Display names with dark colors are lightened so they stay readable on dark backgrounds, and names with bright colors are darkened on the light theme',
       'Names over nameplates in the user area and member list now show in white with a dark shadow, and the Prism and Gummy effects use readable colors on the light theme',
       'My Account avatar decorations now use the same smaller fit size as the profile popout, so they no longer get cut off at the left edge',
-      'Avatar decorations on rail DM icons, voice channel rows, DM welcome avatars and member lists in pop-up dialogs now hug the avatar'
+      'Avatar decorations on rail DM icons, voice channel rows, DM welcome avatars and member lists in pop-up dialogs now hug the avatar',
+      'GIF banners keep their animation, are sized to fit the banner by the app, and work at any size up to 1.5 MB; still pictures still need to be at least 680 × 210'
     ]
   },
   {

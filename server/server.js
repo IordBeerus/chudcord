@@ -89,7 +89,10 @@ function cleanProfile(p, prev = {}) {
   for (const k of ['color', 'banner', 'nameC1', 'nameC2', 'themeP', 'themeS']) if (out[k] && !isColor(out[k])) delete out[k];
   if (typeof p.themeOn === 'boolean') out.themeOn = p.themeOn;
   if (typeof p.avatarImg === 'string') out.avatarImg = p.avatarImg.startsWith('data:image/') && p.avatarImg.length < 300000 ? p.avatarImg : '';
-  if (typeof p.bannerImg === 'string') out.bannerImg = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.bannerImg) && p.bannerImg.length < 300000 ? p.bannerImg : '';
+  if (typeof p.bannerImg === 'string') {
+    const lim = p.bannerImg.startsWith('data:image/gif;') ? 2000000 : 300000;
+    out.bannerImg = p.bannerImg.length <= lim && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.bannerImg) ? p.bannerImg : '';
+  }
   if (['online', 'idle', 'dnd', 'invisible'].includes(p.status)) out.status = p.status;
   if (!out.name) out.name = prev.name || 'Someone';
   return out;

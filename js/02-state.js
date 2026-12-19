@@ -11,7 +11,9 @@ const snowflake = () => String(BigInt(Date.now() - 1420070400000) * 4194304n + B
 const pad2 = (n) => String(n).padStart(2, '0');
 const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 const BANNER_IMG_MAX = 290000;
-const bannerImgOk = (v) => typeof v === 'string' && v.length <= BANNER_IMG_MAX && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(v);
+const BANNER_GIF_MAX = 2000000;
+const BANNER_DATA_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
+const bannerImgOk = (v) => typeof v === 'string' && v.length <= (v.startsWith('data:image/gif;') ? BANNER_GIF_MAX : BANNER_IMG_MAX) && BANNER_DATA_RE.test(v);
 const bannerStyleAttr = (color, img) => `--bn:${isHex(color) ? color : '#5865f2'}` + (bannerImgOk(img) ? `;--bni:url(${img})` : '');
 const hexRgb = (hex) => { const h = (isHex(hex) ? hex : '#5865f2').slice(1); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
 const initials = (name) => { const p = String(name || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p[1] ? p[1][0] : '')).toUpperCase(); };

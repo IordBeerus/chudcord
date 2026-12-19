@@ -2199,7 +2199,8 @@ const CHANGELOG = [
       'Display names with dark colors are lightened so they stay readable on dark backgrounds, and names with bright colors are darkened on the light theme',
       'Names over nameplates in the user area and member list now show in white with a dark shadow, and the Prism and Gummy effects use readable colors on the light theme',
       'My Account avatar decorations now use the same smaller fit size as the profile popout, so they no longer get cut off at the left edge',
-      'Avatar decorations on rail DM icons, voice channel rows, DM welcome avatars and member lists in pop-up dialogs now hug the avatar'
+      'Avatar decorations on rail DM icons, voice channel rows, DM welcome avatars and member lists in pop-up dialogs now hug the avatar',
+      'GIF banners keep their animation, are sized to fit the banner by the app, and work at any size up to 1.5 MB; still pictures still need to be at least 680 × 210'
     ]
   },
   {
@@ -2736,7 +2737,9 @@ const snowflake = () => String(BigInt(Date.now() - 1420070400000) * 4194304n + B
 const pad2 = (n) => String(n).padStart(2, '0');
 const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 const BANNER_IMG_MAX = 290000;
-const bannerImgOk = (v) => typeof v === 'string' && v.length <= BANNER_IMG_MAX && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(v);
+const BANNER_GIF_MAX = 2000000;
+const BANNER_DATA_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
+const bannerImgOk = (v) => typeof v === 'string' && v.length <= (v.startsWith('data:image/gif;') ? BANNER_GIF_MAX : BANNER_IMG_MAX) && BANNER_DATA_RE.test(v);
 const bannerStyleAttr = (color, img) => `--bn:${isHex(color) ? color : '#5865f2'}` + (bannerImgOk(img) ? `;--bni:url(${img})` : '');
 const hexRgb = (hex) => { const h = (isHex(hex) ? hex : '#5865f2').slice(1); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
 const initials = (name) => { const p = String(name || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p[1] ? p[1][0] : '')).toUpperCase(); };
@@ -6545,7 +6548,7 @@ function settingsBody(sec) {
       <div class="field"><label>Avatar</label><div class="btn-row" style="margin:0"><button class="btn sm" type="button" data-set-act="avatar">Change Avatar</button>${p.avatarImg ? '<button class="btn link sm" type="button" data-set-act="avatar-remove">Remove Avatar</button>' : ''}</div></div>
       <div class="field"><label>Avatar Color</label><div class="accent-row"><input type="color" data-cfg="profile.color" value="${esc(p.color)}" aria-label="Avatar color"></div></div>
       <div class="field"><label>Banner Color</label><div class="accent-row"><input type="color" data-cfg="profile.banner" value="${esc(p.banner)}" aria-label="Banner color"></div></div>
-      <div class="field"><label>Banner Image</label><div class="btn-row" style="margin:0"><button class="btn sm" type="button" data-set-act="banner">Upload Banner</button>${p.bannerImg ? '<button class="btn link sm" type="button" data-set-act="banner-remove">Remove Banner Image</button>' : ''}</div><small class="hint">PNG, JPG, WebP, GIF, BMP or AVIF up to 20 MB, at least 680 × 210. ChudCord keeps the middle, crops the rest, and resizes the image to 680 × 210 (shown at 340 × 105, so it stays sharp on high-density screens). Smaller images are refused, and GIF or animated WebP files use the first frame only.</small></div>
+      <div class="field"><label>Banner Image</label><div class="btn-row" style="margin:0"><button class="btn sm" type="button" data-set-act="banner">Upload Banner</button>${p.bannerImg ? '<button class="btn link sm" type="button" data-set-act="banner-remove">Remove Banner Image</button>' : ''}</div><small class="hint">PNG, JPG, WebP, BMP or AVIF up to 20 MB, at least 680 × 210: ChudCord keeps the middle, crops the rest, and resizes the picture to 680 × 210 so it stays sharp in the 340 × 105 banner. Smaller still pictures are refused. GIFs up to 1.5 MB keep their animation and are sized to fit the banner for you, even if they are smaller than 680 × 210. Animated WebP files use the first frame only.</small></div>
       <div class="field"><label>Profile Theme</label>${row('Use a two-colour profile theme', 'Like Nitro profile themes: your card is drawn in these colours.', tog('profile.themeOn', p.themeOn))}<div class="accent-row"${p.themeOn ? '' : ' hidden'}><label class="pt-pick"><input type="color" data-cfg="profile.themeP" value="${esc(p.themeP)}" aria-label="Primary profile colour"><small>Primary</small></label><label class="pt-pick"><input type="color" data-cfg="profile.themeS" value="${esc(p.themeS)}" aria-label="Accent profile colour"><small>Accent</small></label></div></div>
       <div class="field"><label for="pfTag">Server Tag</label><input class="input" id="pfTag" data-cfg="profile.clan" value="${esc(p.clan)}" maxlength="4" placeholder="RUST"></div>
       <div class="field"><label for="pfBio">About Me</label><textarea class="input" id="pfBio" data-cfg="profile.bio" maxlength="300" placeholder="You can use markdown and links if you'd like.">${esc(p.bio)}</textarea><small class="hint">You can use markdown and links if you'd like.</small></div>
@@ -10024,6 +10027,23 @@ $('bannerInput').addEventListener('change', (ev) => {
   if (!f) return;
   if (f.type === 'image/svg+xml' || (f.type && !f.type.startsWith('image/'))) { toast('Pick an image file (PNG, JPG, WebP, GIF, BMP or AVIF).', '⚠️'); return; }
   if (f.size > 20 * 1024 * 1024) { toast('That image is over 20 MB. Pick a smaller file.', '⚠️'); return; }
+  const isGif = f.type === 'image/gif' || /\.gif$/i.test(f.name || '');
+  if (isGif) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      let data = typeof reader.result === 'string' ? reader.result : '';
+      if (/^data:[^;,]*;base64,/.test(data)) data = 'data:image/gif;base64,' + data.slice(data.indexOf(',') + 1);
+      if (!/^data:image\/gif;base64,[A-Za-z0-9+/]+={0,2}$/.test(data)) { toast('Could not read that GIF.', '⚠️'); return; }
+      if (data.length > BANNER_GIF_MAX) { toast('That GIF is too big for a banner. Use one up to 1.5 MB.', '⚠️'); return; }
+      state.config.profile.bannerImg = data;
+      afterCfgChange('profile.bannerImg');
+      if (settingsEl) drawSettings();
+      toast('Banner updated. The GIF keeps its animation and is sized to fit the banner.', '🖼️');
+    };
+    reader.onerror = () => toast('Could not read that GIF.', '⚠️');
+    reader.readAsDataURL(f);
+    return;
+  }
   const img = new Image();
   const url = URL.createObjectURL(f);
   img.onload = () => {
