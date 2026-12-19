@@ -1121,11 +1121,11 @@ body.resizing{cursor:col-resize;user-select:none}
 
 /* ---------- Name styles ---------- */
 .ns{color:var(--n1)!important}
-.ns-f-serif{font-family:Georgia,"Times New Roman",serif;font-weight:700}
+.ns-f-serif{font-family:Georgia,"Times New Roman","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif;font-weight:700}
 .ns-f-mono{font-family:var(--mono);font-weight:700;letter-spacing:-.02em}
-.ns-f-hand{font-family:"Segoe Script","Bradley Hand","Comic Sans MS",cursive;font-weight:700}
-.ns-f-round{font-family:"Trebuchet MS",Verdana,sans-serif;font-weight:800}
-.ns-f-pixel{font-family:"Courier New",monospace;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.92em}
+.ns-f-hand{font-family:"Segoe Script","Bradley Hand","Comic Sans MS","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",cursive;font-weight:700}
+.ns-f-round{font-family:"Trebuchet MS",Verdana,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-weight:800}
+.ns-f-pixel{font-family:"Courier New","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",monospace;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.92em}
 .ns-x-gradient,.ns-x-prism,.ns-x-gummy{background:linear-gradient(90deg,var(--n1),var(--n2));-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent}
 .ns-x-prism{background:linear-gradient(90deg,#ff5f6d,#ffc371,#47e891,#3fa7ff,#b16cff,#ff5f6d);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;animation:prism 3s linear infinite}
 @keyframes prism{to{background-position:200% 0}}
@@ -1663,7 +1663,7 @@ body.resizing{cursor:col-resize;user-select:none}
 .ins-row b{color:var(--header)}
 .tp-card{display:flex;align-items:center;gap:12px;padding:14px;border-radius:10px;background:var(--hover);border:1px dashed var(--border);margin-bottom:10px}
 .tp-code{flex:1;min-width:0}
-.tp-code b{display:block;font-family:ui-monospace,Consolas,monospace;font-size:16px;color:var(--header);letter-spacing:.04em;overflow-wrap:anywhere}
+.tp-code b{display:block;font-family:ui-monospace,Consolas,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",monospace;font-size:16px;color:var(--header);letter-spacing:.04em;overflow-wrap:anywhere}
 .tp-code small{color:var(--muted);font-size:12px}
 .bs-modal-lvl{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:14px;color:var(--header);font-size:18px}
 .bs-modal-h{font-size:12px;font-weight:700;text-transform:uppercase;color:var(--header2);margin:16px 0 8px}

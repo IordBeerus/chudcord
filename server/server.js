@@ -719,7 +719,8 @@ async function api(req, res, url) {
   return sendJson(res, 404, { error: 'Not found' }, origin);
 }
 function serveStatic(req, res, url) {
-  let rel = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html';
+  let rel;
+  try { rel = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html'; } catch { res.writeHead(404); return res.end('Not found'); }
   const segs = rel.split('/');
   const allowed = segs.length === 1 ? STATIC_DIRS.includes('') : STATIC_DIRS.includes(segs[0]);
   const ext = path.extname(rel).toLowerCase();

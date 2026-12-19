@@ -1132,11 +1132,11 @@ body.resizing{cursor:col-resize;user-select:none}
 
 /* ---------- Name styles ---------- */
 .ns{color:var(--n1)!important}
-.ns-f-serif{font-family:Georgia,"Times New Roman",serif;font-weight:700}
+.ns-f-serif{font-family:Georgia,"Times New Roman","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif;font-weight:700}
 .ns-f-mono{font-family:var(--mono);font-weight:700;letter-spacing:-.02em}
-.ns-f-hand{font-family:"Segoe Script","Bradley Hand","Comic Sans MS",cursive;font-weight:700}
-.ns-f-round{font-family:"Trebuchet MS",Verdana,sans-serif;font-weight:800}
-.ns-f-pixel{font-family:"Courier New",monospace;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.92em}
+.ns-f-hand{font-family:"Segoe Script","Bradley Hand","Comic Sans MS","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",cursive;font-weight:700}
+.ns-f-round{font-family:"Trebuchet MS",Verdana,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-weight:800}
+.ns-f-pixel{font-family:"Courier New","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",monospace;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.92em}
 .ns-x-gradient,.ns-x-prism,.ns-x-gummy{background:linear-gradient(90deg,var(--n1),var(--n2));-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent}
 .ns-x-prism{background:linear-gradient(90deg,#ff5f6d,#ffc371,#47e891,#3fa7ff,#b16cff,#ff5f6d);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;animation:prism 3s linear infinite}
 @keyframes prism{to{background-position:200% 0}}
@@ -1674,7 +1674,7 @@ body.resizing{cursor:col-resize;user-select:none}
 .ins-row b{color:var(--header)}
 .tp-card{display:flex;align-items:center;gap:12px;padding:14px;border-radius:10px;background:var(--hover);border:1px dashed var(--border);margin-bottom:10px}
 .tp-code{flex:1;min-width:0}
-.tp-code b{display:block;font-family:ui-monospace,Consolas,monospace;font-size:16px;color:var(--header);letter-spacing:.04em;overflow-wrap:anywhere}
+.tp-code b{display:block;font-family:ui-monospace,Consolas,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",monospace;font-size:16px;color:var(--header);letter-spacing:.04em;overflow-wrap:anywhere}
 .tp-code small{color:var(--muted);font-size:12px}
 .bs-modal-lvl{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:14px;color:var(--header);font-size:18px}
 .bs-modal-h{font-size:12px;font-weight:700;text-transform:uppercase;color:var(--header2);margin:16px 0 8px}
@@ -2676,7 +2676,7 @@ const STICKERS = {
   lgtm: { name: 'LGTM', svg: '<svg viewBox="0 0 120 120"><g transform="rotate(-12 60 60)"><rect x="12" y="34" width="96" height="52" rx="10" fill="none" stroke="#23a55a" stroke-width="7"/><text x="60" y="73" font-family="Arial Black,Arial" font-weight="900" font-size="30" fill="#23a55a" text-anchor="middle">LGTM</text></g></svg>' },
   ship: { name: 'Ship It', svg: '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="#5865f2"/><path d="M60 22c14 10 20 26 18 44l-8 10H50l-8-10c-2-18 4-34 18-44Z" fill="#fff"/><circle cx="60" cy="50" r="7" fill="#5865f2"/><path d="M50 76l-6 16 10-6M70 76l6 16-10-6" fill="#f0b232"/><path d="M56 80h8l-4 16Z" fill="#f74c00"/><text x="60" y="112" font-family="Arial" font-weight="900" font-size="13" fill="#fff" text-anchor="middle">SHIP IT</text></svg>' },
   compiles: { name: 'It Compiles', svg: '<svg viewBox="0 0 120 120"><circle cx="60" cy="52" r="34" fill="#23a55a"/><path d="m44 52 11 11 22-24" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="94" width="100" height="22" rx="11" fill="#1e1f22"/><text x="60" y="110" font-family="Arial" font-weight="800" font-size="13" fill="#fff" text-anchor="middle">IT COMPILES!</text></svg>' },
-  heart: { name: 'Crab Love', svg: '<svg viewBox="0 0 120 120"><path d="M60 104C20 78 10 58 10 40a24 24 0 0 1 50-12 24 24 0 0 1 50 12c0 18-10 38-50 64Z" fill="#eb459e"/><text x="60" y="66" font-size="34" text-anchor="middle">🦀</text></svg>' },
+  heart: { name: 'Crab Love', svg: '<svg viewBox="0 0 120 120"><path d="M60 104C20 78 10 58 10 40a24 24 0 0 1 50-12 24 24 0 0 1 50 12c0 18-10 38-50 64Z" fill="#eb459e"/><text x="60" y="66" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif" font-size="34" text-anchor="middle">🦀</text></svg>' },
   coffee: { name: 'Cargo Build Coffee', svg: '<svg viewBox="0 0 120 120"><path d="M46 18c-6 8 6 10 0 18M62 14c-6 8 6 10 0 18M78 18c-6 8 6 10 0 18" stroke="#b5bac1" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M22 44h70l-8 56a8 8 0 0 1-8 7H38a8 8 0 0 1-8-7Z" fill="#f2f3f5"/><path d="M90 54h6a12 12 0 0 1 0 24h-9" stroke="#f2f3f5" stroke-width="7" fill="none"/><text x="57" y="82" font-family="Arial" font-weight="900" font-size="13" fill="#6b3f1f" text-anchor="middle">cargo</text></svg>' },
   unsafe: { name: 'Unsafe!', svg: '<svg viewBox="0 0 120 120"><path d="M60 10 112 102H8Z" fill="#f0b232" stroke="#1e1f22" stroke-width="6" stroke-linejoin="round"/><text x="60" y="88" font-family="Arial Black,Arial" font-weight="900" font-size="54" fill="#1e1f22" text-anchor="middle">!</text><rect x="16" y="104" width="88" height="14" rx="7" fill="#1e1f22"/><text x="60" y="115" font-family="Arial" font-weight="800" font-size="10" fill="#f0b232" text-anchor="middle">UNSAFE { }</text></svg>' },
   sleepy: { name: 'Compiling… zzz', svg: '<svg viewBox="0 0 120 120"><path d="M82 70A34 34 0 1 1 52 28a26 26 0 0 0 30 42Z" fill="#9b84ee"/><text x="82" y="40" font-family="Arial" font-weight="900" font-size="22" fill="#f2f3f5">z</text><text x="96" y="26" font-family="Arial" font-weight="900" font-size="16" fill="#f2f3f5">z</text><text x="106" y="14" font-family="Arial" font-weight="900" font-size="11" fill="#f2f3f5">z</text></svg>' }

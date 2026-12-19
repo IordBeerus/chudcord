@@ -13,6 +13,7 @@ It runs in two modes:
   This opens offline until you point it at a server. See "Connect the website to your server" below.
 - **On your computer:** run the server (next section) and open http://localhost:3000.
 - **Single file:** `Single File ChudCord.html` is the whole app in one file. Opened straight from your computer it runs offline.
+- **Rebuild the single file:** after editing `index.html`, `css/style.css` or `js/*.js`, run `npm run build:single`. `npm run check:single` reports if the single file is out of date.
 
 When a server is reachable, the app shows a sign-in screen with three options:
 
@@ -92,7 +93,7 @@ Avatar decorations and nameplates in the Shop use assets from the two packs shar
 
 Emoji use the Apple Color Emoji font from [samuelngs/apple-emoji-ttf](https://github.com/samuelngs/apple-emoji-ttf). The page loads `assets/fonts/apple-emoji/AppleColorEmoji.woff2` through an `@font-face` rule named "Apple Color Emoji"; the single file embeds the same font as a data URI, so it works offline. It covers the emoji picker, messages, reactions, profiles, badges and plain text.
 
-- Built from the repo's `AppleColorEmoji.ttf` release asset (tag `v26.2.1`): each 160 px glyph bitmap is resized to a 96 px strike, saved as a 128-color PNG, packed into CBDT/CBLC tables with the upstream helpers and saved as WOFF2 (about 14 MB). Details and the upstream MIT licence text are in `assets/fonts/apple-emoji/`.
+- Built from the repo's `AppleColorEmoji.ttf` release asset (tag `v26.2.1`): each 160 px glyph bitmap is scaled to a 112 px canvas for a 96 ppem strike, saved as a 128-color PNG, packed into CBDT/CBLC tables with the upstream helpers and saved as WOFF2 (about 14 MB). Details and the upstream MIT licence text are in `assets/fonts/apple-emoji/`.
 - The upstream code is MIT. The Apple Color Emoji artwork belongs to Apple Inc. and is not covered by that licence. The upstream project says it is for educational purposes, so check the licensing rules for your use.
 
 ## Profile banners
@@ -137,7 +138,7 @@ window.CHUDCORD = {
 };
 ```
 
-With browser keys the page calls `https://tenor.googleapis.com/v2/search` (or `featured`) when a Tenor key is set, then `https://api.giphy.com/v1/gifs/search` (or `trending`) directly. When you edit `js/config.js`, rebuild `Single File ChudCord.html` to include the new config. The key in `js/config.js` is visible to anyone who opens the page or the single file, so do not push a public copy with your key if you want to keep it private; use the server `GIPHY_KEY` for a hosted server. Without any working key the picker uses the offline GIF library and says so.
+With browser keys the page calls `https://tenor.googleapis.com/v2/search` (or `featured`) when a Tenor key is set, then `https://api.giphy.com/v1/gifs/search` (or `trending`) directly. When you edit `js/config.js`, rebuild `Single File ChudCord.html` to include the new config. The key in `js/config.js` is visible to anyone who opens the page, the single file or the public repo, so rotate it in Giphy and use the server `GIPHY_KEY` for a hosted server if you want to keep it private. Without any working key the picker uses the offline GIF library and says so.
 
 **Favorites:** every GIF result has a star button. Click it to save the GIF to Favorites; open **Favorites** at the top of the GIF tab and click a saved GIF to send it again (click the filled star to remove it). Favorites hold up to 100 GIFs and are saved in the browser with the rest of the local state, so they survive reloads. Live GIF favorites keep their Tenor/Giphy image links; if a link stops working, the browser shows the GIF name in place of the picture.
 
@@ -181,6 +182,7 @@ Single File ChudCord.html the whole app in one file
 css/style.css             all styles and theme variables
 assets/favicon.svg        tab icon
 assets/fonts/apple-emoji/ Apple Color Emoji web font (WOFF2), licence and source note
+tools/build-single.mjs     rebuilds the single file from index.html, CSS, JS and the font (npm run build:single)
 js/config.js              the chat server address and optional GIF keys (see above)
 js/00-badges.js           first 57 badges from the JackMa Discord Badges collection (MIT, data URIs)
 js/00-badges-extra.js     113 more badges from the mezotv Discord Badges collection (MIT, data URIs)
