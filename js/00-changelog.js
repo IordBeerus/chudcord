@@ -25,6 +25,7 @@ const CHANGELOG = [
       'Display names with dark colors are lightened so they stay readable on dark backgrounds, and names with bright colors are darkened on the light theme',
       'Names over nameplates in the user area and member list now show in white with a dark shadow, and the Prism and Gummy effects use readable colors on the light theme',
       'Image profile borders now wrap the whole profile popout: top and bottom ornaments sit outside the card edges, side pieces stretch to the card height and do not hang below the bottom ornament',
+      'Fixed odd image borders: restored the missing Meow Meow Cat (Gray) tail and Dimensional Divide top rocks, made Dragon frames wrap the bottom of the card instead of covering the banner, and put soft glow layers behind characters, branches and flowers in every border',
       'My Account avatar decorations now use the same smaller fit size as the profile popout, so they no longer get cut off at the left edge',
       'Avatar decorations on rail DM icons, voice channel rows, DM welcome avatars and member lists in pop-up dialogs now hug the avatar',
       'GIF banners keep their animation, are sized to fit the banner by the app, and work at any size up to 1.5 MB; still pictures still need to be at least 680 × 210'
