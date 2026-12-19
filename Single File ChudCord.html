@@ -1227,14 +1227,11 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 .frame-layer.inline{top:0;right:0;bottom:0;left:0;overflow:hidden;border-radius:inherit}
 .frame-layer.inline .frame-mid{top:0;bottom:0}
 .popout:has(> .profile.frame-art){padding:38px 26px 90px;background:transparent}
-.popout:has(> .profile.frame-art.fpb-100){padding-bottom:100px}
-.popout:has(> .profile.frame-art.fpb-110){padding-bottom:110px}
-.popout:has(> .profile.frame-art.fpb-120){padding-bottom:120px}
-.popout:has(> .profile.frame-art.fpb-130){padding-bottom:130px}
-.popout:has(> .profile.frame-art.fpb-140){padding-bottom:140px}
-.popout:has(> .profile.frame-art.fpb-150){padding-bottom:150px}
-.popout:has(> .profile.frame-art.fpb-160){padding-bottom:160px}
 .popout:has(> .profile.frame-art.fpb-170){padding-bottom:170px}
+.profile.frame-art{display:flex;flex-direction:column;max-height:calc(100vh - 54px - var(--fpb,90px));--fpb:90px}
+.profile.frame-art.fpb-170{--fpb:170px}
+.profile.frame-art>.pf-banner{flex:0 0 auto}
+.profile.frame-art>.pf-body{flex:1 1 auto;min-height:0;overflow-y:auto}
 .pfx-layer{position:absolute;inset:0;z-index:5;border-radius:inherit;overflow:hidden;pointer-events:none;opacity:.5}
 .pfx-video{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}
 .pfx-demo{position:relative;display:block;width:82px;height:132px;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 20%,#343747,#111318 78%);box-shadow:0 4px 14px rgba(0,0,0,.4)}
@@ -1407,6 +1404,7 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 /* ---------- Profile themes ---------- */
 .profile.themed{background:linear-gradient(var(--pt1),var(--pt2));padding:4px;--popout:var(--ptbg)}
 .profile.themed>*{position:relative}
+.profile.themed>.frame-layer,.profile.themed>.pfx-layer{position:absolute}
 .profile.themed .pf-banner{border-radius:4px 4px 0 0}
 .profile.themed .pf-body{background:var(--ptov);border-radius:0 0 4px 4px}
 .profile.themed.pt-dark{--header:#fff;--header2:#dbdee1;--text:#dbdee1;--muted:#b5bac1}
@@ -8281,31 +8279,6 @@ function profileEffectHtml(id) {
   if (!e || e === 'none' || !okKey(PROFILE_EFFECTS, e)) return '';
   const a = typeof PROFILE_EFFECT_ASSETS !== 'undefined' && PROFILE_EFFECT_ASSETS[e];
   return a ? `<div class="pfx-layer" aria-hidden="true"><video class="pfx-video" src="${esc(a.src)}"${a.poster ? ` poster="${esc(a.poster)}"` : ''} autoplay loop muted playsinline></video></div>` : '';
-}
-function cosmeticsSettingsHtml() {
-  const p = state.config.profile;
-  const tiles = (list, key, render) => `<div class="cos-grid">${list.map(([k, label, em]) => `<button type="button" class="cos-tile${p[key] === k ? ' on' : ''}" data-cos="${key}" data-val="${k}">${render(k, em)}<span>${esc(label)}</span></button>`).join('')}</div>`;
-  const decoTile = (k) => {
-    const base = `<span class="avatar" style="--s:48px;--av:${esc(p.color)}"><span class="face">${esc(initials(p.name))}</span>`;
-    if (k === 'none') return base + '</span>';
-    const a = DECO_ASSETS[k];
-    if (a) return base + `<img class="deco-img" style="--ds:${a.fit || 1.7}" src="${a.src}" alt="" draggable="false"></span>`;
-    const em = (DECORATIONS.find((x) => x[0] === k) || [])[2] || '';
-    return base + `<span class="deco deco-${k}">${em ? `<i class="emoji">${em}</i>` : ''}</span></span>`;
-  };
-  const npTile = (k) => {
-    const a = NAMEPLATE_ASSETS[k];
-    if (!a) return `<span class="np-demo np np-${k}">${esc(p.name)}</span>`;
-    return `<span class="np-demo np np-${k} np-anim"><video class="np-video" poster="${a.poster}" data-np="${k}" muted loop playsinline preload="none"></video><span>${esc(p.name)}</span></span>`;
-  };
-  return `<h3>Display Name Style</h3><p class="theme-row-h">Pick a font and an effect for your display name. It shows in chat, the member list and your profile.</p>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-      <div class="field"><label>Font</label><select class="input" data-cfg="profile.nameFont">${NAME_FONTS.map(([k, l]) => `<option value="${k}"${p.nameFont === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
-      <div class="field"><label>Effect</label><select class="input" data-cfg="profile.nameEffect">${NAME_EFFECTS.map(([k, l]) => `<option value="${k}"${p.nameEffect === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div></div>
-    <div class="field"><label>Colors</label><div class="accent-row"><input type="color" data-cfg="profile.nameC1" value="${esc(p.nameC1)}" aria-label="Primary name color"><input type="color" data-cfg="profile.nameC2" value="${esc(p.nameC2)}" aria-label="Secondary name color"><span class="hint">Effects like Gradient and Pop use both colors.</span></div></div>
-    <h3>Avatar Decoration</h3>${tiles(DECORATIONS, 'decoration', decoTile)}
-    <h3>Nameplate</h3>${tiles(NAMEPLATES, 'nameplate', npTile)}
-    <h3>Profile Frame</h3>${tiles(FRAMES, 'frame', (k) => `<span class="frame-demo frame frame-${k}"></span>`)}`;
 }
 
 /* ---------- Pinned channels and DMs ---------- */

@@ -1216,14 +1216,11 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 .frame-layer.inline{top:0;right:0;bottom:0;left:0;overflow:hidden;border-radius:inherit}
 .frame-layer.inline .frame-mid{top:0;bottom:0}
 .popout:has(> .profile.frame-art){padding:38px 26px 90px;background:transparent}
-.popout:has(> .profile.frame-art.fpb-100){padding-bottom:100px}
-.popout:has(> .profile.frame-art.fpb-110){padding-bottom:110px}
-.popout:has(> .profile.frame-art.fpb-120){padding-bottom:120px}
-.popout:has(> .profile.frame-art.fpb-130){padding-bottom:130px}
-.popout:has(> .profile.frame-art.fpb-140){padding-bottom:140px}
-.popout:has(> .profile.frame-art.fpb-150){padding-bottom:150px}
-.popout:has(> .profile.frame-art.fpb-160){padding-bottom:160px}
 .popout:has(> .profile.frame-art.fpb-170){padding-bottom:170px}
+.profile.frame-art{display:flex;flex-direction:column;max-height:calc(100vh - 54px - var(--fpb,90px));--fpb:90px}
+.profile.frame-art.fpb-170{--fpb:170px}
+.profile.frame-art>.pf-banner{flex:0 0 auto}
+.profile.frame-art>.pf-body{flex:1 1 auto;min-height:0;overflow-y:auto}
 .pfx-layer{position:absolute;inset:0;z-index:5;border-radius:inherit;overflow:hidden;pointer-events:none;opacity:.5}
 .pfx-video{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}
 .pfx-demo{position:relative;display:block;width:82px;height:132px;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 20%,#343747,#111318 78%);box-shadow:0 4px 14px rgba(0,0,0,.4)}
@@ -1396,6 +1393,7 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 /* ---------- Profile themes ---------- */
 .profile.themed{background:linear-gradient(var(--pt1),var(--pt2));padding:4px;--popout:var(--ptbg)}
 .profile.themed>*{position:relative}
+.profile.themed>.frame-layer,.profile.themed>.pfx-layer{position:absolute}
 .profile.themed .pf-banner{border-radius:4px 4px 0 0}
 .profile.themed .pf-body{background:var(--ptov);border-radius:0 0 4px 4px}
 .profile.themed.pt-dark{--header:#fff;--header2:#dbdee1;--text:#dbdee1;--muted:#b5bac1}

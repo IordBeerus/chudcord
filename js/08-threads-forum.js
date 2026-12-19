@@ -394,31 +394,6 @@ function profileEffectHtml(id) {
   const a = typeof PROFILE_EFFECT_ASSETS !== 'undefined' && PROFILE_EFFECT_ASSETS[e];
   return a ? `<div class="pfx-layer" aria-hidden="true"><video class="pfx-video" src="${esc(a.src)}"${a.poster ? ` poster="${esc(a.poster)}"` : ''} autoplay loop muted playsinline></video></div>` : '';
 }
-function cosmeticsSettingsHtml() {
-  const p = state.config.profile;
-  const tiles = (list, key, render) => `<div class="cos-grid">${list.map(([k, label, em]) => `<button type="button" class="cos-tile${p[key] === k ? ' on' : ''}" data-cos="${key}" data-val="${k}">${render(k, em)}<span>${esc(label)}</span></button>`).join('')}</div>`;
-  const decoTile = (k) => {
-    const base = `<span class="avatar" style="--s:48px;--av:${esc(p.color)}"><span class="face">${esc(initials(p.name))}</span>`;
-    if (k === 'none') return base + '</span>';
-    const a = DECO_ASSETS[k];
-    if (a) return base + `<img class="deco-img" style="--ds:${a.fit || 1.7}" src="${a.src}" alt="" draggable="false"></span>`;
-    const em = (DECORATIONS.find((x) => x[0] === k) || [])[2] || '';
-    return base + `<span class="deco deco-${k}">${em ? `<i class="emoji">${em}</i>` : ''}</span></span>`;
-  };
-  const npTile = (k) => {
-    const a = NAMEPLATE_ASSETS[k];
-    if (!a) return `<span class="np-demo np np-${k}">${esc(p.name)}</span>`;
-    return `<span class="np-demo np np-${k} np-anim"><video class="np-video" poster="${a.poster}" data-np="${k}" muted loop playsinline preload="none"></video><span>${esc(p.name)}</span></span>`;
-  };
-  return `<h3>Display Name Style</h3><p class="theme-row-h">Pick a font and an effect for your display name. It shows in chat, the member list and your profile.</p>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-      <div class="field"><label>Font</label><select class="input" data-cfg="profile.nameFont">${NAME_FONTS.map(([k, l]) => `<option value="${k}"${p.nameFont === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
-      <div class="field"><label>Effect</label><select class="input" data-cfg="profile.nameEffect">${NAME_EFFECTS.map(([k, l]) => `<option value="${k}"${p.nameEffect === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div></div>
-    <div class="field"><label>Colors</label><div class="accent-row"><input type="color" data-cfg="profile.nameC1" value="${esc(p.nameC1)}" aria-label="Primary name color"><input type="color" data-cfg="profile.nameC2" value="${esc(p.nameC2)}" aria-label="Secondary name color"><span class="hint">Effects like Gradient and Pop use both colors.</span></div></div>
-    <h3>Avatar Decoration</h3>${tiles(DECORATIONS, 'decoration', decoTile)}
-    <h3>Nameplate</h3>${tiles(NAMEPLATES, 'nameplate', npTile)}
-    <h3>Profile Frame</h3>${tiles(FRAMES, 'frame', (k) => `<span class="frame-demo frame frame-${k}"></span>`)}`;
-}
 
 /* ---------- Pinned channels and DMs ---------- */
 const isPinned = (id) => state.pinnedCh.includes(id);
