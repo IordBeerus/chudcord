@@ -1212,9 +1212,9 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 .frame-layer img{position:absolute;left:0;display:block;width:100%;height:auto;pointer-events:none}
 .frame-layer .frame-top{top:0}
 .frame-layer .frame-bottom{bottom:0}
-.frame-layer .frame-mid{top:38px;bottom:var(--fpb,90px);height:auto;object-fit:fill}
+.frame-layer .frame-mid{top:38px;height:calc(100% - 38px - var(--fpb,90px));object-fit:fill}
 .frame-layer.inline{top:0;right:0;bottom:0;left:0;overflow:hidden;border-radius:inherit}
-.frame-layer.inline .frame-mid{top:0;bottom:0}
+.frame-layer.inline .frame-mid{top:0;height:100%}
 .popout:has(> .profile.frame-art){padding:38px 26px 90px;background:transparent}
 .profile.frame-art{display:flex;flex-direction:column;max-height:calc(100vh - 54px - var(--fpb,90px));--fpb:90px}
 .profile.frame-art>.pf-banner{flex:0 0 auto}
@@ -1396,7 +1396,7 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
   .popout:has(> .profile.frame-art){padding:30px 10px 90px}
   .profile.frame-art{max-height:calc(100vh - 46px - var(--fpb,90px))}
   .frame-layer{top:-30px;right:-10px;left:-10px}
-  .frame-layer .frame-mid{top:30px}
+  .frame-layer .frame-mid{top:30px;height:calc(100% - 30px - var(--fpb,90px))}
 }
 @media (max-width:375px){
   .popout:has(> .profile.frame-art){padding-left:6px;padding-right:6px}
