@@ -124,7 +124,7 @@ function drawPicker(keepScroll) {
   if (!root || !pk) return;
   const scrollTop = keepScroll && $('pkScroll') ? $('pkScroll').scrollTop : 0;
   const t = pk.tab;
-  const gifPh = gifCfg('giphyKey') ? 'Search GIFs on Giphy or KLIPY' : gifCfg('klipyKey') ? 'Search KLIPY' : 'Search GIFs on Giphy';
+  const gifPh = gifCfg('klipyKey') ? 'Search KLIPY' : 'Search GIFs on Giphy';
   const ph = t === 'gif' ? gifPh : t === 'sticker' ? 'Find the perfect sticker' : 'Find the perfect emoji';
   root.innerHTML = `${pk.mode === 'composer' ? `<div class="pk-tabs" role="tablist">${[['gif', 'GIFs'], ['sticker', 'Stickers'], ['emoji', 'Emoji']].map(([k, l]) => `<button type="button" role="tab" class="${t === k ? 'on' : ''}" data-pk-tab="${k}" aria-selected="${t === k}">${l}</button>`).join('')}</div>` : ''}
     <div class="pk-head"><label class="pk-search">${I.search}<input id="pkSearch" placeholder="${ph}" value="${esc(pk.query)}" autocomplete="off" aria-label="${ph}"></label>

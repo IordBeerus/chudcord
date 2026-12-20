@@ -145,7 +145,6 @@ Live GIFs need an API key. There are two ways to give it:
 1. **Server keys (best).** Set `GIPHY_KEY` on the ChudCord server (an old `TENOR_KEY` is optional). The page asks `GET /api/gif?q=…` (or `?trending=1`) on its own server and the keys never reach the browser. The server tries Tenor first only when a Tenor key is set, then Giphy, and caches answers for 10 minutes. Klipy is not part of the server proxy because Klipy's API terms ask that requests come from the end-user browser; it uses `klipyKey` in `js/config.js` instead.
    - Tenor key: no longer offered (the Tenor API closed on June 30, 2026). An existing Tenor key still works as a fallback if Tenor keeps it active.
    - Giphy key: create an app at https://developers.giphy.com/dashboard/.
-   - Klipy key: create an app at https://partner.klipy.com/ and put the key in `klipyKey` in `js/config.js` (browser only).
 2. **Browser keys (for static hosting or the single file).** Edit `js/config.js`:
 
 ```js
@@ -157,7 +156,7 @@ window.CHUDCORD = {
 };
 ```
 
-With browser keys the page calls `https://tenor.googleapis.com/v2/search` (or `featured`) when a Tenor key is set, then `https://api.giphy.com/v1/gifs/search` (or `trending`) when a Giphy key is set, then `https://api.klipy.com/api/v1/{key}/gifs/search` (or `trending`) when a Klipy key is set, all directly from the page. When a Klipy key is set, the GIF search box says "Search GIFs on Giphy or KLIPY" (or "Search KLIPY" when there is no Giphy key), and the picker footer links to Giphy and Klipy. When you edit `js/config.js`, rebuild `Single File ChudCord.html` to include the new config. The keys in `js/config.js` are visible to anyone who opens the page, the single file or the public repo, so rotate them in Giphy or Klipy and use the server `GIPHY_KEY` for a hosted server if you want to keep it private. Without any working key the picker uses the offline GIF library and says so.
+With browser keys the page calls `https://tenor.googleapis.com/v2/search` (or `featured`) when a Tenor key is set, then `https://api.giphy.com/v1/gifs/search` (or `trending`) when a Giphy key is set, then `https://api.klipy.com/api/v1/{key}/gifs/search` (or `trending`) when a Klipy key is set, all directly from the page. Create a Klipy key at https://partner.klipy.com/ and put it in `klipyKey` in `js/config.js` (browser only). When a Klipy key is set, the GIF search box says "Search KLIPY" as Klipy asks, and the picker footer links to Giphy and Klipy. When you edit `js/config.js`, rebuild `Single File ChudCord.html` to include the new config. The keys in `js/config.js` are visible to anyone who opens the page, the single file or the public repo, so rotate them in Giphy or Klipy and use the server `GIPHY_KEY` for a hosted server if you want to keep it private. Without any working key the picker uses the offline GIF library and says so.
 
 **Favorites:** every GIF result has a star button. Click it to save the GIF to Favorites; open **Favorites** at the top of the GIF tab and click a saved GIF to send it again (click the filled star to remove it). Favorites hold up to 100 GIFs and are saved in the browser with the rest of the local state, so they survive reloads. Live GIF favorites keep their Tenor/Giphy/Klipy image links; if a link stops working, the browser shows the GIF name in place of the picture.
 
