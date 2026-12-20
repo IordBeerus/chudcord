@@ -2129,28 +2129,12 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 .stb-customize .st-bdg-row{display:flex;gap:2px}
 .stb-customize .badge-img{width:20px;height:20px}
 .st-bd-right{flex:1;min-width:0;overflow-y:auto;padding:25px 24px 20px;background:var(--rail);border-left:1px solid var(--border);display:flex;flex-direction:column;align-items:center;text-align:center}
-.stb-big{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;margin-bottom:8px}
-.stb-big .st-bdg{width:74px;height:74px;font-size:44px}
 .stb-cat-label{font-size:12px;font-weight:600;color:var(--muted)}
 .stb-name{font-size:20px;font-weight:800;color:var(--header);margin:2px 0 8px}
-.stb-status{font-size:12px;color:var(--header2);margin-bottom:12px}
-.stb-nitro-btn{min-width:120px;height:30px;margin-bottom:12px}
-.stb-progress{width:100%;padding:12px;border-radius:8px;background:var(--chat);border:1px solid var(--border);text-align:left;margin-bottom:12px}
 .stb-progress-top{display:flex;justify-content:space-between;font-size:12px;color:var(--header);margin-bottom:6px}
 .stb-progress-top span{color:var(--muted)}
 .stb-bar{height:6px;border-radius:3px;background:var(--active);overflow:hidden;margin-bottom:8px}
 .stb-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#3ba55d,#84cc16)}
-.stb-progress p{font-size:11px;color:var(--muted);line-height:1.4}
-.stb-tiers{width:100%;display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
-.stb-tier{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;background:var(--chat);border:1px solid var(--border);text-align:left}
-.stb-tier.on{border-color:var(--green)}
-.stb-tier-ic{width:28px;height:28px;border-radius:50%;background:var(--active);display:grid;place-items:center;font-size:14px;flex:0 0 auto}
-.stb-tier b{display:block;font-size:12px;color:var(--header)}
-.stb-tier small{display:block;font-size:11px;color:var(--muted)}
-.stb-tier>div{flex:1}
-.stb-tier-check{color:var(--green)}
-.stb-tier-check svg{width:16px;height:16px}
-.stb-learn{min-width:0;height:auto;font-size:12px;color:var(--header2);padding:0}
 .st-cb-order{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:8px;background:var(--active);font-size:13px;color:var(--header);margin-bottom:12px}
 .st-cb-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .st-cb-badge{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:10px;background:var(--active);border:2px solid transparent}
@@ -2599,7 +2583,7 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 .stb-cat-img{width:26px;height:17px;object-fit:contain;display:block}
 .stb-fam-grid{gap:8px}
 .stb-fam-tile{padding:6px;aspect-ratio:auto;height:62px}
-.stb-fam-tile img{width:100%;height:100%;max-width:82px;object-fit:contain;display:block;pointer-events:none}
+.stb-fam-tile img{width:100%;height:auto;max-width:82px;max-height:50px;object-fit:contain;display:block;pointer-events:none}
 .stb-fam-tile.stb-off{opacity:.55}
 .stb-fam-tile.on{opacity:1}
 .stb-fam-tile .stb-lock{right:4px;top:4px}
@@ -2648,6 +2632,7 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
   .stb-cat{width:30px;height:30px}
   .stb-fam-grid{gap:6px}
   .stb-fam-tile{height:52px;padding:4px}
+  .stb-fam-tile img{max-height:44px}
   .stb-fam-art{width:150px}
   .stb-fam-title{font-size:24px}
   .stb-fam-tier{padding:7px 8px;gap:7px}
@@ -2656,6 +2641,7 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 }
 @media (max-width:640px){
   .stb-fam-tile{height:50px}
+  .stb-fam-tile img{max-height:42px}
   .stb-fam-art{width:160px}
   .stb-fam-title{font-size:26px}
 }
@@ -2693,4 +2679,16 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 }
 @media (max-width:380px){
   .stb-fam-track-tier{flex-basis:50%;max-width:50%}
+}
+
+/* ===== Nitro full-size badge art (My Badges) ===== */
+.stb-fam-art.stb-nitro-art{flex:0 0 auto;width:auto;height:136px;max-width:100%;object-fit:contain}
+.stb-nitro-title{font-style:italic}
+.stb-nitro-cat{width:24px;height:24px}
+.stb-fam-track-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.stb-fam-track-top .stb-fam-track-desc{margin:0}
+.stb-nitro-get{flex:0 0 auto;min-width:0;height:36px;padding:0 16px;border-radius:8px;background:#fff;color:#111;font-weight:700;box-shadow:0 0 0 1px rgba(255,255,255,.35),0 0 16px 2px rgba(88,101,242,.6),0 0 24px 6px rgba(235,69,158,.32)}
+.stb-nitro-get:hover{filter:none;box-shadow:0 0 0 1px rgba(255,255,255,.5),0 0 20px 4px rgba(88,101,242,.75),0 0 30px 10px rgba(235,69,158,.42)}
+@media (max-width:760px){
+  .stb-fam-art.stb-nitro-art{height:110px}
 }
