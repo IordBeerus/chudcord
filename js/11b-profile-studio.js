@@ -232,6 +232,10 @@ function stVarietyTier(key, info) {
   const tiers = info.tiers.length ? info.tiers : [ST_VARIETY_EMPTY];
   return tiers.find((t) => t.key === key) || info.current || tiers[0];
 }
+function stVarietySmallIcon(t) {
+  const b = t && typeof BADGES !== 'undefined' ? BADGES['variety-' + t.key] : null;
+  return (b && b.src) || '';
+}
 function stVarietyDetailHtml(tier, info) {
   const unlocked = info.games >= tier.games;
   const p = stProf();
@@ -241,8 +245,12 @@ function stVarietyDetailHtml(tier, info) {
     : `<span>${esc(stVarietyReqText(tier))} required</span><span class="stb-dot">•</span><span>Locked</span>${pill ? `<span class="stb-dot">•</span>${pill}` : ''}`;
   const grid = info.tiers.map((b) => {
     const ok = info.games >= b.games;
-    return `<button type="button" class="stb-fam-track-tier${b.key === tier.key ? ' on' : ''}${ok ? '' : ' locked'}" data-stb-var="${esc(b.key)}" title="${esc(b.name)} — ${esc(stVarietyReqText(b))}">
-        <img src="${b.art}" alt="" draggable="false" loading="lazy"><b>${esc(b.name)}</b><small>${esc(stVarietyReqText(b))}</small>
+    const cur = b.key === tier.key;
+    const reqTxt = stVarietyReqText(b);
+    const ic = stVarietySmallIcon(b);
+    const req = `${ok ? '' : `<span class="stb-var-lk">${I.lock}</span>`}${esc(reqTxt)}`;
+    return `<button type="button" class="stb-fam-track-tier${cur ? ' on' : ''}${ok ? '' : ' locked'}" data-stb-var="${esc(b.key)}" title="${esc(b.name)} — ${esc(reqTxt)}" aria-label="${esc(b.name)} — ${esc(reqTxt)}, ${ok ? 'Unlocked' : 'Locked'}"${cur ? ' aria-current="true"' : ''}>
+        ${ic ? `<img src="${ic}" alt="" draggable="false" loading="lazy">` : ''}<b>${esc(b.name)}</b><small>${req}</small>
       </button>`;
   }).join('');
   const desc = (STUDIO_BADGE_DETAILS.find((b) => b.id === 'dabbler') || {}).desc || '';
@@ -251,7 +259,7 @@ function stVarietyDetailHtml(tier, info) {
       <p class="stb-fam-track-desc">${esc(desc)}</p>
       <div class="stb-fam-track-div"></div>
       <div class="stb-fam-track-h">${esc(ph)}</div>
-      <div class="stb-fam-track-grid">${grid}</div>
+      <div class="stb-fam-track-grid stb-var-grid">${grid}</div>
     </div>` : '';
   return `<img class="stb-fam-art" src="${tier.art}" alt="${esc(tier.name)} Game Variety badge" draggable="false">
       <div class="stb-cat-label">Game Variety</div>

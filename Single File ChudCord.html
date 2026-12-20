@@ -2683,19 +2683,33 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 .stb-fam-track-tier small{font-size:10px;color:var(--muted);white-space:nowrap}
 .stb-fam-track-tier.locked{opacity:.42;filter:saturate(.55)}
 .stb-fam-track-tier.locked.on{opacity:.85;filter:none}
-@media (max-width:380px){
-  .stb-fam-track-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
+/* Game Variety track: small 24x24 tier icons, lock marker on locked tiers, last row centered */
+.stb-var-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 0}
+.stb-var-grid .stb-fam-track-tier{flex:0 0 25%;max-width:25%;padding:8px 4px 7px;gap:3px}
+.stb-var-grid .stb-fam-track-tier img{width:30px;height:30px;max-width:none;margin-bottom:3px}
+.stb-var-grid .stb-fam-track-tier b{font-size:12px;font-weight:700}
+.stb-var-grid .stb-fam-track-tier small{display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:11px}
+.stb-var-grid .stb-fam-track-tier small svg{width:10px;height:10px;flex:0 0 auto}
+.stb-var-grid .stb-fam-track-tier.locked{opacity:1;filter:none}
+.stb-var-grid .stb-fam-track-tier.locked b{color:var(--muted)}
 @media (max-width:760px){
   .st-bd-right{padding:20px 8px 16px}
   .stb-fam-track-tier{padding:7px 2px 6px}
   .stb-fam-track-tier b{font-size:10px}
   .stb-fam-track-tier small{font-size:9.5px}
+  .stb-var-grid .stb-fam-track-tier{padding:7px 2px 6px}
+  .stb-var-grid .stb-fam-track-tier img{width:26px;height:26px}
+  .stb-var-grid .stb-fam-track-tier b{font-size:11px}
+  .stb-var-grid .stb-fam-track-tier small{font-size:10px}
 }
 @media (max-width:660px){
   .stb-fam-track-tier{padding:7px 1px 6px}
   .stb-fam-track-tier b{font-size:9.5px;letter-spacing:-.01em}
   .stb-fam-track-tier small{font-size:9px}
+}
+@media (max-width:380px){
+  .stb-fam-track-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stb-var-grid .stb-fam-track-tier{flex-basis:50%;max-width:50%}
 }
 
 </style>
@@ -4211,7 +4225,7 @@ const CHANGELOG = [
       'New Edit Profile studio: Main Profile rail, Basics (display name, username, pronouns, bio), Nameplate, Avatar & Decoration, Banner Color swatches, Profile Effect & Frame, Display Name Style, Theme & Banner, Server Tag and My Badges, with a live profile preview and Board / Activity / Wishlist widget panel',
       'Profile customization pickers from the recording: Change Avatar Decoration, Change Profile Frame, Change Profile Effect, Change Display Name Style (fonts, Solid/Gradient/Neon/Toon/Pop/Gummy/Prism effects, color swatches, Surprise Me) and Change Nameplate, each with live preview and Cancel / Apply',
       'Preview Nitro mode with Surprise Me, Display Name Style, Profile Theme, Profile Banner and Animated Avatar tiles plus a Get Nitro bar',
-      'My Badges browser with full-size Account Age badges (Seed to Primordial), Streaming badges (Newcomer to Phenomenon) and Game Variety badges (Sampler to Universalist) using real SVG art, with rarity labels, unlock info, tier cards, progress grids, plus category icons, badge details (DABBLER, NITRO STARTER) and Customize your badges',
+      'My Badges browser with full-size Account Age badges (Seed to Primordial), Streaming badges (Newcomer to Phenomenon) and Game Variety badges (Sampler to Universalist) using real SVG art, with rarity labels, unlock info, tier cards, progress grids (Game Variety uses the small controller icons, lock markers and a centered last row), plus category icons, badge details (DABBLER, NITRO STARTER) and Customize your badges',
       'Klipy GIF search added as a second live provider after Giphy: results, trending, categories, Favorites and chat messages work with Klipy, the picker shows "Fetched from Klipy" with a link to klipy.com, and the key is klipyKey in js/config.js (browser only, because Klipy asks for client-side requests)',
       'Profile widgets: Add Profile Widget (Interests and Game Stats), Games I Like, Games in Rotation, Want to Play, Game Stats, Favorite Game, Recent activity and a Wishlist tab with suggested items',
       'Full profile popout with Board / Activity / Wishlist tabs, mutual friends and mutual servers, plus a DM profile sidebar with Game Collection, Listening to Spotify, Wishlist and View Full Profile',
@@ -11977,6 +11991,10 @@ function stVarietyTier(key, info) {
   const tiers = info.tiers.length ? info.tiers : [ST_VARIETY_EMPTY];
   return tiers.find((t) => t.key === key) || info.current || tiers[0];
 }
+function stVarietySmallIcon(t) {
+  const b = t && typeof BADGES !== 'undefined' ? BADGES['variety-' + t.key] : null;
+  return (b && b.src) || '';
+}
 function stVarietyDetailHtml(tier, info) {
   const unlocked = info.games >= tier.games;
   const p = stProf();
@@ -11986,8 +12004,12 @@ function stVarietyDetailHtml(tier, info) {
     : `<span>${esc(stVarietyReqText(tier))} required</span><span class="stb-dot">•</span><span>Locked</span>${pill ? `<span class="stb-dot">•</span>${pill}` : ''}`;
   const grid = info.tiers.map((b) => {
     const ok = info.games >= b.games;
-    return `<button type="button" class="stb-fam-track-tier${b.key === tier.key ? ' on' : ''}${ok ? '' : ' locked'}" data-stb-var="${esc(b.key)}" title="${esc(b.name)} — ${esc(stVarietyReqText(b))}">
-        <img src="${b.art}" alt="" draggable="false" loading="lazy"><b>${esc(b.name)}</b><small>${esc(stVarietyReqText(b))}</small>
+    const cur = b.key === tier.key;
+    const reqTxt = stVarietyReqText(b);
+    const ic = stVarietySmallIcon(b);
+    const req = `${ok ? '' : `<span class="stb-var-lk">${I.lock}</span>`}${esc(reqTxt)}`;
+    return `<button type="button" class="stb-fam-track-tier${cur ? ' on' : ''}${ok ? '' : ' locked'}" data-stb-var="${esc(b.key)}" title="${esc(b.name)} — ${esc(reqTxt)}" aria-label="${esc(b.name)} — ${esc(reqTxt)}, ${ok ? 'Unlocked' : 'Locked'}"${cur ? ' aria-current="true"' : ''}>
+        ${ic ? `<img src="${ic}" alt="" draggable="false" loading="lazy">` : ''}<b>${esc(b.name)}</b><small>${req}</small>
       </button>`;
   }).join('');
   const desc = (STUDIO_BADGE_DETAILS.find((b) => b.id === 'dabbler') || {}).desc || '';
@@ -11996,7 +12018,7 @@ function stVarietyDetailHtml(tier, info) {
       <p class="stb-fam-track-desc">${esc(desc)}</p>
       <div class="stb-fam-track-div"></div>
       <div class="stb-fam-track-h">${esc(ph)}</div>
-      <div class="stb-fam-track-grid">${grid}</div>
+      <div class="stb-fam-track-grid stb-var-grid">${grid}</div>
     </div>` : '';
   return `<img class="stb-fam-art" src="${tier.art}" alt="${esc(tier.name)} Game Variety badge" draggable="false">
       <div class="stb-cat-label">Game Variety</div>
