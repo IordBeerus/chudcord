@@ -1,0 +1,61 @@
+# GitHub Pages deploy workflow.
+#
+# NOTE: this file lives in ops/ because the current personal access token
+# cannot create files under .github/workflows/ (missing "workflow" scope).
+# To activate Actions-based deploys after merging, move this file to
+# .github/workflows/deploy.yml and switch Settings -> Pages -> Source to
+# "GitHub Actions". Until then the site is served from the gh-pages branch
+# (updated by running ./scripts/build-dist.sh and pushing dist/ to gh-pages).
+#
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build WASM site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build wasm32 release
+        run: cargo build --release --target wasm32-unknown-unknown
+
+      - name: Install matching wasm-bindgen CLI
+        run: ./scripts/install-wasm-bindgen.sh
+
+      - name: Assemble dist
+        run: ./scripts/build-dist.sh
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

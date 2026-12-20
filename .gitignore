@@ -1,4 +1,7 @@
-node_modules/
-server/data/
-*.log
+# Build output
+/target
+/dist
+
+# Editor / OS noise
 .DS_Store
+*.swp
