@@ -2590,7 +2590,11 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
   .disc-grid,.quest-grid{grid-template-columns:1fr}
   .st-wish-grid{grid-template-columns:repeat(3,1fr)}
   .vs-gb-tiers{grid-template-columns:repeat(3,1fr)}
-  .st-bd-right{display:none}
+  .st-badges-modal{flex-direction:column;height:auto;max-height:calc(100vh - 24px);overflow-y:auto}
+  .st-bd-left{flex:0 0 auto;overflow:visible;padding:20px 16px 14px}
+  .st-bd-right{flex:0 0 auto;overflow:visible;border-left:0;border-top:1px solid var(--border);padding:20px 16px 18px}
+  .stb-customize{margin-top:4px}
+  .stb-x{right:12px;top:12px}
   .hub-view .shop-side{display:none}
 }
 
@@ -2598,7 +2602,6 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 .st-bdg-age{background:radial-gradient(circle at 50% 35%,rgba(88,101,242,.38),transparent 68%);overflow:hidden}
 .st-bdg-age img{width:100%;height:100%;object-fit:contain;display:block}
 .stb-cat-img{width:26px;height:17px;object-fit:contain;display:block}
-.stb-bd-right{width:100%}
 .stb-age-grid{gap:8px}
 .stb-age-tile{padding:6px;aspect-ratio:auto;height:62px}
 .stb-age-tile img{width:100%;height:100%;max-width:82px;object-fit:contain;display:block;pointer-events:none}
@@ -2637,8 +2640,20 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
   .stb-cats{flex-wrap:wrap}
   .stb-age-tiers{grid-template-columns:1fr}
 }
-@media (max-width:640px){
-  .stb-age-tiers{grid-template-columns:1fr}
+@media (max-width:760px){
+  .st-bd-left{flex-basis:290px;padding:20px 18px 16px}
+  .st-bd-right{padding:20px 14px 16px}
+  .stb-cat{width:30px;height:30px}
+  .stb-age-grid{gap:6px}
+  .stb-age-tile{height:52px;padding:4px}
   .stb-age-art{width:150px}
+  .stb-age-title{font-size:24px}
+  .stb-age-tier{padding:7px 8px;gap:7px}
+  .stb-age-tier img{width:42px;height:28px}
+  .stb-age-meta{font-size:12px;gap:5px}
+}
+@media (max-width:640px){
+  .stb-age-tile{height:50px}
+  .stb-age-art{width:160px}
   .stb-age-title{font-size:26px}
 }

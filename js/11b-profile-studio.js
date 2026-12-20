@@ -31,8 +31,7 @@ const STUDIO_WIDGETS = [
 ];
 const STUDIO_WIDGET_MAP = Object.fromEntries(STUDIO_WIDGETS.map((w) => [w.id, w]));
 const STUDIO_BADGE_DETAILS = [
-  { id: 'dedicated', icon: '🌱', cat: 'Account Age', name: 'STROMATOLITE', status: '9 more months', desc: 'Keep an active Discord account to level up this badge. Time will do the rest.', progress: 0.25,
-    tiers: [['Seed', '1 year'], ['Sprout', '2 years'], ['Bud', '3 years'], ['Sapling', '4 years'], ['Blossom', '5 years'], ['Redwood', '6 years'], ['Sequoia', '7 years'], ['Bristlecone', '8 years'], ['Stromatolite', '9 years'], ['Primordial', '10+ years']] },
+  { id: 'dedicated', icon: '🌱', cat: 'Account Age', name: 'STROMATOLITE', status: '9 more months', desc: 'Keep an active Discord account to level up this badge. Time will do the rest.' },
   { id: 'dabbler', icon: '🎮', cat: 'Game Variety', name: 'DABBLER', status: '2 more games', desc: 'Play more detectable PC games with Discord open to level up this badge.', progress: 0.6,
     tiers: [['Sampler', '2 games'], ['Dabbler', '5 games'], ['Enthusiast', '10 games'], ['Ranger', '15 games'], ['Explorer', '20 games'], ['Adventurer', '30 games'], ['Voyager', '40 games'], ['Maverick', '60 games']] },
   { id: 'streaming', icon: '📺', cat: 'Streaming', name: 'STREAMING', status: 'Stream for 1 hour', desc: 'Stream to other users for 1 hour to unlock this badge.', progress: 0,
@@ -133,6 +132,11 @@ function stAgeMonthsText(m) {
   return out.join(', ') || '0 months';
 }
 function stAgeYearsText(years) { return years >= 10 ? '10+ years' : `${years} year${years === 1 ? '' : 's'}`; }
+function stSinceText() {
+  const s = (typeof getUser === 'function' && getUser('you').since) || '2017-09-22';
+  const d = new Date(s + 'T12:00:00');
+  return isNaN(d.getTime()) ? 'Sep 22, 2017' : d.toLocaleDateString(typeof loc === 'function' ? loc() : undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
 function stAgeInfo() {
   const since = (typeof getUser === 'function' && getUser('you').since) || '2017-09-22';
   const tiers = stAgeTiers();
@@ -319,7 +323,7 @@ function stCenterHtml() {
           <div class="pf-sub"><span>${esc(p.username)}</span>${p.pronouns ? `<span class="dot"></span><span>${esc(p.pronouns)}</span>` : ''}${p.clan ? `<span class="tag clan">🦀 ${esc(p.clan)}</span>` : ''}<span class="pf-badges">${badges}</span></div>
           <div class="st-actions"><button class="btn st-msg-btn" type="button" data-st="demo-action" data-msg="That is how friends see your profile.">Message</button><button class="st-round" type="button" data-st="demo-action" data-msg="Friend request sent (demo)." aria-label="Add Friend" data-tip="Add Friend">${I.invite}</button><button class="st-round" type="button" data-st="demo-action" data-msg="Calling is not part of this demo." aria-label="Start Voice Call" data-tip="Start Voice Call">${I.phone}</button><button class="st-round" type="button" data-st="demo-action" data-msg="More profile actions." aria-label="More" data-tip="More">${I.more}</button></div>
           ${p.bio ? `<div class="pf-sec"><div class="pf-bio md">${md(p.bio)}</div></div>` : ''}
-          <div class="pf-sec"><h4>Member Since</h4><div class="pf-bio st-since"><span class="st-dc">${LOGO_MINI()}</span><span>Sep 22, 2017</span></div></div>
+          <div class="pf-sec"><h4>Member Since</h4><div class="pf-bio st-since"><span class="st-dc">${LOGO_MINI()}</span><span>${esc(stSinceText())}</span></div></div>
           <div class="pf-sec"><h4>Roles</h4><div class="pf-roles"><button class="role-add" type="button" data-st="demo-action" data-msg="Roles are managed in Server Settings." aria-label="Add Role">${I.plus}</button><span class="st-muted">Add Role</span></div></div>
           <div class="pf-sec"><h4>Connections</h4>${conns}<button class="st-add-link" type="button" data-st="add-connection">${I.plus} Add Connection</button></div>
           <div class="pf-sec"><h4>Note <small>Only visible to you</small></h4><textarea class="pf-note" rows="1" data-st-input="note" placeholder="Click to add a note" maxlength="256">${esc(stData().note)}</textarea></div>
@@ -753,7 +757,7 @@ function stBadgesHtml() {
   }).join('');
   const placeholders = ['🎖️', '🏆', '💜', '🌍', '🔥', '⭐'].map((e) => `<button type="button" class="stb-tile stb-off" data-stb="${sel.id}" title="More badges coming soon"><span class="st-bdg">${e}</span><span class="stb-lock">${I.lock}</span></button>`).join('');
   const otherGrid = STUDIO_BADGE_DETAILS.slice(1).map((b) => `<button type="button" class="stb-tile${b.id === sel.id ? ' on' : ''}" data-stb="${b.id}" title="${esc(b.name)}">${stBadgeHtml(b.id)}${unlocked.includes(b.id) ? '' : `<span class="stb-lock">${I.lock}</span>`}</button>`).join('') + placeholders;
-  const otherDetail = `<div class="stb-big" style="background:radial-gradient(circle at 50% 35%,rgba(88,101,242,.35),transparent 65%)">${stBadgeHtml(sel.id)}</div>
+  const otherDetail = isAge ? '' : `<div class="stb-big" style="background:radial-gradient(circle at 50% 35%,rgba(88,101,242,.35),transparent 65%)">${stBadgeHtml(sel.id)}</div>
       <div class="stb-cat-label">${esc(sel.cat)}</div>
       <h3 class="stb-name">${esc(sel.name)}</h3>
       ${sel.id === 'nitro' ? '<button class="btn stb-nitro-btn" type="button" data-stb-nitro>Get Nitro</button>' : `<div class="stb-status">${esc(sel.status)}</div>`}
