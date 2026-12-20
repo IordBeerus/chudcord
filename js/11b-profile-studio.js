@@ -184,6 +184,10 @@ function stStreamTier(key, info) {
   const tiers = info.tiers.length ? info.tiers : [ST_STREAM_EMPTY];
   return tiers.find((t) => t.key === key) || info.current || tiers[0];
 }
+function stSmallIcon(cat, key) {
+  const b = typeof BADGES !== 'undefined' ? BADGES[cat + '-' + key] : null;
+  return (b && b.src) || '';
+}
 function stStreamDetailHtml(tier, info) {
   const unlocked = info.hours >= tier.hours;
   const p = stProf();
@@ -193,8 +197,12 @@ function stStreamDetailHtml(tier, info) {
     : `<span>${esc(stStreamReqText(tier))} required</span><span class="stb-dot">•</span><span>Locked</span>${pill ? `<span class="stb-dot">•</span>${pill}` : ''}`;
   const grid = info.tiers.map((b) => {
     const ok = info.hours >= b.hours;
-    return `<button type="button" class="stb-fam-track-tier${b.key === tier.key ? ' on' : ''}${ok ? '' : ' locked'}" data-stb-stream="${esc(b.key)}" title="${esc(b.name)} — ${esc(stStreamReqText(b))}">
-        <img src="${b.art}" alt="" draggable="false" loading="lazy"><b>${esc(b.name)}</b><small>${esc(stStreamReqText(b))}</small>
+    const cur = b.key === tier.key;
+    const reqTxt = stStreamReqText(b);
+    const ic = stSmallIcon('stream', b.key);
+    const req = `${ok ? '' : `<span class="stb-sm-lk">${I.lock}</span>`}${esc(reqTxt)}`;
+    return `<button type="button" class="stb-fam-track-tier${cur ? ' on' : ''}${ok ? '' : ' locked'}" data-stb-stream="${esc(b.key)}" title="${esc(b.name)} — ${esc(reqTxt)}" aria-label="${esc(b.name)} — ${esc(reqTxt)}, ${ok ? 'Unlocked' : 'Locked'}"${cur ? ' aria-current="true"' : ''}>
+        ${ic ? `<img src="${ic}" alt="" draggable="false" loading="lazy">` : ''}<b>${esc(b.name)}</b><small>${req}</small>
       </button>`;
   }).join('');
   const desc = (STUDIO_BADGE_DETAILS.find((b) => b.id === 'streaming') || {}).desc || '';
@@ -232,10 +240,6 @@ function stVarietyTier(key, info) {
   const tiers = info.tiers.length ? info.tiers : [ST_VARIETY_EMPTY];
   return tiers.find((t) => t.key === key) || info.current || tiers[0];
 }
-function stVarietySmallIcon(t) {
-  const b = t && typeof BADGES !== 'undefined' ? BADGES['variety-' + t.key] : null;
-  return (b && b.src) || '';
-}
 function stVarietyDetailHtml(tier, info) {
   const unlocked = info.games >= tier.games;
   const p = stProf();
@@ -247,8 +251,8 @@ function stVarietyDetailHtml(tier, info) {
     const ok = info.games >= b.games;
     const cur = b.key === tier.key;
     const reqTxt = stVarietyReqText(b);
-    const ic = stVarietySmallIcon(b);
-    const req = `${ok ? '' : `<span class="stb-var-lk">${I.lock}</span>`}${esc(reqTxt)}`;
+    const ic = stSmallIcon('variety', b.key);
+    const req = `${ok ? '' : `<span class="stb-sm-lk">${I.lock}</span>`}${esc(reqTxt)}`;
     return `<button type="button" class="stb-fam-track-tier${cur ? ' on' : ''}${ok ? '' : ' locked'}" data-stb-var="${esc(b.key)}" title="${esc(b.name)} — ${esc(reqTxt)}" aria-label="${esc(b.name)} — ${esc(reqTxt)}, ${ok ? 'Unlocked' : 'Locked'}"${cur ? ' aria-current="true"' : ''}>
         ${ic ? `<img src="${ic}" alt="" draggable="false" loading="lazy">` : ''}<b>${esc(b.name)}</b><small>${req}</small>
       </button>`;
@@ -259,7 +263,7 @@ function stVarietyDetailHtml(tier, info) {
       <p class="stb-fam-track-desc">${esc(desc)}</p>
       <div class="stb-fam-track-div"></div>
       <div class="stb-fam-track-h">${esc(ph)}</div>
-      <div class="stb-fam-track-grid stb-var-grid">${grid}</div>
+      <div class="stb-fam-track-grid">${grid}</div>
     </div>` : '';
   return `<img class="stb-fam-art" src="${tier.art}" alt="${esc(tier.name)} Game Variety badge" draggable="false">
       <div class="stb-cat-label">Game Variety</div>
@@ -840,8 +844,10 @@ function stAgeDetailHtml(tier, info) {
   const pill = stRarityPill(tier.rarity);
   const cards = info.tiers.map((b) => {
     const ok = info.months >= b.years * 12;
-    return `<button type="button" class="stb-fam-tier${b.key === tier.key ? ' on' : ''}${ok ? '' : ' locked'}" data-stb-age="${esc(b.key)}" title="${esc(b.name)} — ${esc(stAgeYearsText(b.years))}">
-        <img src="${b.art}" alt="" draggable="false" loading="lazy">
+    const cur = b.key === tier.key;
+    const ic = stSmallIcon('age', b.key);
+    return `<button type="button" class="stb-fam-tier${cur ? ' on' : ''}${ok ? '' : ' locked'}" data-stb-age="${esc(b.key)}" title="${esc(b.name)} — ${esc(stAgeYearsText(b.years))}"${cur ? ' aria-current="true"' : ''}>
+        ${ic ? `<img src="${ic}" alt="" draggable="false" loading="lazy">` : ''}
         <span class="stb-fam-tinfo"><b>${esc(b.name.toUpperCase())}</b><small>${esc(stAgeYearsText(b.years))} · ${ok ? 'Unlocked ' + esc(stAgeDateText(info.since, b.years)) : 'Locked'}</small></span>
         ${ok ? `<span class="stb-fam-ok">${I.check}</span>` : `<span class="stb-fam-lk">${I.lock}</span>`}
       </button>`;
