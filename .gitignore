@@ -1,0 +1,7 @@
+# Build output
+/target
+/dist
+
+# Editor / OS noise
+.DS_Store
+*.swp
