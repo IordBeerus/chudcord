@@ -1,0 +1,50 @@
+[package]
+name = "chudcord"
+version = "0.1.0"
+edition = "2021"
+description = "A Discord client rebuilt in Rust and compiled to WebAssembly"
+license = "MIT"
+repository = "https://github.com/IordBeerus/chudcord"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+console_error_panic_hook = "0.1"
+js-sys = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde-wasm-bindgen = "0.6"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+
+[dependencies.web-sys]
+version = "0.3"
+features = [
+    "CloseEvent",
+    "console",
+    "Document",
+    "DomTokenList",
+    "Element",
+    "Event",
+    "EventTarget",
+    "Headers",
+    "HtmlButtonElement",
+    "HtmlElement",
+    "HtmlImageElement",
+    "HtmlInputElement",
+    "Location",
+    "MessageEvent",
+    "Node",
+    "Request",
+    "RequestInit",
+    "Response",
+    "Storage",
+    "Text",
+    "WebSocket",
+    "Window",
+]
+
+[profile.release]
+opt-level = "s"
+lto = true
