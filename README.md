@@ -86,6 +86,8 @@ The second collection adds Gifting, Account Age, Streaming, Game Time and Game V
 
 Pick up to 8 badges in **Settings → Profiles**.
 
+The **My Badges** modal in the Edit Profile studio shows all 10 Account Age tiers with their full-size 156×100 SVG art: Seed (1 year), Sprout (2), Bud (3), Sapling (4), Blossom (5), Redwood (6), Sequoia (7), Bristlecone (8), Stromatolite (9) and Primordial (10+ years). The art is embedded as data URIs in `js/00c-account-age-badges.js`. Each tier shows its unlock date, tenure, rarity pill (Common shows no pill; Redwood and Sequoia are Rare, Bristlecone and Stromatolite are Epic, Primordial is Mythic) and clickable tier cards.
+
 Avatar decorations, nameplates, profile borders and profile effects in the Shop use assets from the packs shared by the ChudCord author (Google Drive) and a curated selection from extra collectible packs: 735 avatar decorations (WebP images), 342 nameplates (WebM videos with alpha plus 3 static images), 70 profile frame choices (None, 5 CSS designs and 64 image borders) and 24 animated profile effects (WebM with alpha). The extra packs include standalone collectible folders plus multi-item bundle folders; each bundle folder contributes one distinct item. Each image profile border is split into top, bottom and optional side pieces, so the top and bottom ornaments wrap around the profile card and can extend outside its edges like Discord. They are stored as data URIs in `js/00-cosmetics.js` and `js/00b-cosmetics-library.js`, so they work offline. The original CSS/emoji versions are still in the list.
 
 ## Emoji font
@@ -120,7 +122,7 @@ Server Settings (server dropdown → Server Settings) has the grouped sidebar fr
 The **Edit Profile** button (own profile card, user menu, or Settings → Profiles) opens a 3-column studio:
 - **Left rail**: Main Profile, Display Name & Bio (fold out to edit), Nameplate, Avatar & Decoration, Banner Color, Profile Effect & Frame, Nitro preview box (Preview Nitro), Display Name Style and Theme & Banner.
 - **Center**: live profile preview with Message, Add Friend, Call and More buttons, Member Since, Roles, Connections, Note, and an optional Nitro skin.
-- **Right**: Board, Activity and Wishlist tabs. Widgets include Favorite Game, Games I Like, Games in Rotation, Want to Play and Game Stats, plus Suggested for you, Wishlist suggestions, the Add Profile Widget modal, and the My Badges and Customize Your Badges modals.
+- **Right**: Board, Activity and Wishlist tabs. Widgets include Favorite Game, Games I Like, Games in Rotation, Want to Play and Game Stats, plus Suggested for you, Wishlist suggestions, the Add Profile Widget modal, and the My Badges and Customize Your Badges modals. My Badges opens on Account Age and shows the full-size badge art, tier name, tenure, unlock date, rarity pill, all-ten-tier cards and progress toward the next tier.
 
 The Change Avatar Decoration, Change Profile Frame, Change Profile Effect, Change Display Name Style and Change Nameplate pickers have a live preview and Apply and Cancel buttons. Cancel puts the profile back as it was. Preview Nitro adds Surprise Me and a Nitro look. Studio widgets, owned picker items, badges and wishlist are saved in `chudcord-profile-studio-v1`.
 
@@ -201,6 +203,7 @@ js/00-badges.js           first 57 badges from the JackMa Discord Badges collect
 js/00-badges-extra.js     113 more badges from the mezotv Discord Badges collection (MIT, data URIs)
 js/00-cosmetics.js        avatar decoration images and animated nameplates (data URIs)
 js/00b-cosmetics-library.js  extra avatar decorations, nameplates, profile borders and profile effects (data URIs)
+js/00c-account-age-badges.js  full-size Account Age badge art, 10 tiers from Seed to Primordial (SVG data URIs)
 js/00-changelog.js        What's New changelog (versions, Added/Changed/Removed/Fixed lists)
 js/01-data.js             icons, themes and gradients, plugins, emoji, defaults
 js/02-state.js            helpers, saved state and migrations, lookups, markdown

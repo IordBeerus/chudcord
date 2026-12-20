@@ -319,7 +319,7 @@ function getUser(id) {
       id: 'you', name: p.name, username: p.username, pronouns: p.pronouns, avatar: '', avatarImg: p.avatarImg, color: p.color, roles: state.roleEdits.you || [],
       status: p.status, device: 'desktop', clan: p.clan ? { tag: p.clan.slice(0, 4).toUpperCase(), icon: '🦀' } : null,
       activity: p.customText || p.customEmoji ? { type: 'custom', emoji: p.customEmoji, text: p.customText } : null,
-      banner: p.banner, bannerImg: p.bannerImg, bio: p.bio, badges: Array.isArray(p.badges) ? p.badges : [], isYou: true, since: '2024-06-01'
+      banner: p.banner, bannerImg: p.bannerImg, bio: p.bio, badges: Array.isArray(p.badges) ? p.badges : [], isYou: true, since: '2017-09-22'
     };
   }
   const u = USERS[id];
