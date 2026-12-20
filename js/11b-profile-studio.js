@@ -33,13 +33,14 @@ const STUDIO_WIDGET_MAP = Object.fromEntries(STUDIO_WIDGETS.map((w) => [w.id, w]
 const STUDIO_BADGE_DETAILS = [
   { id: 'dedicated', icon: '🌱', cat: 'Account Age', name: 'STROMATOLITE', status: '9 more months', desc: 'Keep an active Discord account to level up this badge. Time will do the rest.' },
   { id: 'dabbler', icon: '🎮', cat: 'Game Variety', name: 'DABBLER', status: '2 more games', desc: 'Play more detectable PC games with Discord open to level up this badge.', progress: 0.6,
-    tiers: [['Sampler', '2 games'], ['Dabbler', '5 games'], ['Enthusiast', '10 games'], ['Ranger', '15 games'], ['Explorer', '20 games'], ['Adventurer', '30 games'], ['Voyager', '40 games'], ['Maverick', '60 games']] },
+    tiers: [['Sampler', '2 games'], ['Dabbler', '5 games'], ['Enthusiast', '10 games'], ['Ranger', '15 games'], ['Explorer', '20 games'], ['Adventurer', '30 games'], ['Voyager', '40 games'], ['Maverick', '60 games'], ['Polymath', '80 games'], ['Universalist', '100+ games']] },
   { id: 'streaming', icon: '📺', cat: 'Streaming', name: 'STREAMING', desc: 'Stream to other users for 1 hour to unlock this badge.' },
   { id: 'nitro', icon: '💎', cat: 'Nitro', name: 'NITRO STARTER', status: 'Subscribe to Nitro', desc: 'Subscribe to Nitro to unlock this badge.', progress: 0,
     tiers: [['Starter', '1 month'], ['Bronze', '3 months'], ['Silver', '6 months'], ['Gold', '1 year'], ['Platinum', '2 years'], ['Emerald', '3 years'], ['Ruby', '5 years'], ['Opal', '7 years']] }
 ];
 const STUDIO_BADGE_CATS = ['Account Age', 'Game Variety', 'Nitro', 'Streaming', 'Legacy', 'Server Booster', 'Quests', 'Collectibles', 'Events'];
 const ST_STREAM_DEFAULT_HOURS = 217;
+const ST_VARIETY_DEFAULT_GAMES = 8;
 const STUDIO_COLORS = ['#3b82f6', '#23a55a', '#f0b232', '#eb459e', '#ed4245', '#8b5cf6', '#f0743e', '#17a2b8', '#a3e635', '#6b7280'];
 const STUDIO_NAME_COLORS = ['#ffffff', '#3ba55d', '#3b82f6', '#8b5cf6', '#eb459e', '#ed4245', '#f0b232', '#f0743e'];
 const STUDIO_WISHLIST_SUGGEST = [
@@ -54,6 +55,7 @@ let stPicker = null;
 let stBadgeSel = 'dedicated';
 let stAgeSel = null;
 let stStreamSel = null;
+let stVarSel = null;
 
 function studioData() {
   let s = {};
@@ -78,7 +80,8 @@ function studioData() {
       { service: 'Steam', handle: 'pix', meta: 'Member since Jan 4, 2018' }
     ],
     giftingSent: Number.isFinite(s.giftingSent) ? s.giftingSent : 0,
-    streamingHours: Number.isFinite(s.streamingHours) && s.streamingHours >= 0 ? s.streamingHours : ST_STREAM_DEFAULT_HOURS
+    streamingHours: Number.isFinite(s.streamingHours) && s.streamingHours >= 0 ? s.streamingHours : ST_STREAM_DEFAULT_HOURS,
+    gamesPlayed: Number.isFinite(s.gamesPlayed) && s.gamesPlayed >= 0 ? Math.floor(s.gamesPlayed) : ST_VARIETY_DEFAULT_GAMES
   };
   return d;
 }
@@ -191,20 +194,68 @@ function stStreamDetailHtml(tier, info) {
     : `<span>${esc(stStreamReqText(tier))} required</span><span class="stb-dot">•</span><span>Locked</span>${pill ? `<span class="stb-dot">•</span>${pill}` : ''}`;
   const grid = info.tiers.map((b) => {
     const ok = info.hours >= b.hours;
-    return `<button type="button" class="stb-stream-tier${b.key === tier.key ? ' on' : ''}${ok ? '' : ' locked'}" data-stb-stream="${esc(b.key)}" title="${esc(b.name)} — ${esc(stStreamReqText(b))}">
+    return `<button type="button" class="stb-fam-track-tier${b.key === tier.key ? ' on' : ''}${ok ? '' : ' locked'}" data-stb-stream="${esc(b.key)}" title="${esc(b.name)} — ${esc(stStreamReqText(b))}">
         <img src="${b.art}" alt="" draggable="false" loading="lazy"><b>${esc(b.name)}</b><small>${esc(stStreamReqText(b))}</small>
       </button>`;
   }).join('');
   const desc = (STUDIO_BADGE_DETAILS.find((b) => b.id === 'streaming') || {}).desc || '';
   const ph = /^you$/i.test(p.name || '') ? 'Your Progress' : `${p.name}'s Progress`;
-  const prog = info.tiers.length ? `<div class="stb-stream-progress">
-      <p class="stb-stream-desc">${esc(desc)}</p>
-      <div class="stb-stream-div"></div>
-      <div class="stb-stream-ph">${esc(ph)}</div>
-      <div class="stb-stream-grid">${grid}</div>
+  const prog = info.tiers.length ? `<div class="stb-fam-track">
+      <p class="stb-fam-track-desc">${esc(desc)}</p>
+      <div class="stb-fam-track-div"></div>
+      <div class="stb-fam-track-h">${esc(ph)}</div>
+      <div class="stb-fam-track-grid">${grid}</div>
     </div>` : '';
   return `<img class="stb-fam-art" src="${tier.art}" alt="${esc(tier.name)} Streaming badge" draggable="false">
       <div class="stb-cat-label">Streaming</div>
+      <h3 class="stb-name stb-fam-title">${esc(tier.name.toUpperCase())}</h3>
+      <div class="stb-fam-meta">${meta}</div>
+      ${prog}`;
+}
+
+/* ---------- Game Variety full-art badges (Sampler to Universalist) ---------- */
+const ST_VARIETY_EMPTY = { key: 'sampler', name: 'Sampler', games: 2, rarity: 'Common', art: '' };
+function stVarietyTiers() { return typeof GAME_VARIETY_TIERS !== 'undefined' && Array.isArray(GAME_VARIETY_TIERS) ? GAME_VARIETY_TIERS : []; }
+function stVarietyReqText(t) {
+  if (!t) return '';
+  return t.games >= 100 ? '100+ games' : `${Number(t.games).toLocaleString('en-US')} game${t.games === 1 ? '' : 's'}`;
+}
+function stVarietySummary(games) { return `${Number(games).toLocaleString('en-US')} game${games === 1 ? '' : 's'} played`; }
+function stVarietyInfo() {
+  const raw = Number((typeof stData === 'function' && stData().gamesPlayed));
+  const games = Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 0;
+  const tiers = stVarietyTiers();
+  let idx = -1;
+  tiers.forEach((t, i) => { if (games >= t.games) idx = i; });
+  return { games, tiers, idx, current: idx >= 0 ? tiers[idx] : null };
+}
+function stVarietyTier(key, info) {
+  const tiers = info.tiers.length ? info.tiers : [ST_VARIETY_EMPTY];
+  return tiers.find((t) => t.key === key) || info.current || tiers[0];
+}
+function stVarietyDetailHtml(tier, info) {
+  const unlocked = info.games >= tier.games;
+  const p = stProf();
+  const pill = stRarityPill(tier.rarity);
+  const meta = unlocked
+    ? `<span>${esc(stVarietySummary(info.games))}</span><span class="stb-dot">•</span><span>Unlocked</span>${pill ? `<span class="stb-dot">•</span>${pill}` : ''}`
+    : `<span>${esc(stVarietyReqText(tier))} required</span><span class="stb-dot">•</span><span>Locked</span>${pill ? `<span class="stb-dot">•</span>${pill}` : ''}`;
+  const grid = info.tiers.map((b) => {
+    const ok = info.games >= b.games;
+    return `<button type="button" class="stb-fam-track-tier${b.key === tier.key ? ' on' : ''}${ok ? '' : ' locked'}" data-stb-var="${esc(b.key)}" title="${esc(b.name)} — ${esc(stVarietyReqText(b))}">
+        <img src="${b.art}" alt="" draggable="false" loading="lazy"><b>${esc(b.name)}</b><small>${esc(stVarietyReqText(b))}</small>
+      </button>`;
+  }).join('');
+  const desc = (STUDIO_BADGE_DETAILS.find((b) => b.id === 'dabbler') || {}).desc || '';
+  const ph = /^you$/i.test(p.name || '') ? 'Your Progress' : `${p.name}'s Progress`;
+  const prog = info.tiers.length ? `<div class="stb-fam-track">
+      <p class="stb-fam-track-desc">${esc(desc)}</p>
+      <div class="stb-fam-track-div"></div>
+      <div class="stb-fam-track-h">${esc(ph)}</div>
+      <div class="stb-fam-track-grid">${grid}</div>
+    </div>` : '';
+  return `<img class="stb-fam-art" src="${tier.art}" alt="${esc(tier.name)} Game Variety badge" draggable="false">
+      <div class="stb-cat-label">Game Variety</div>
       <h3 class="stb-name stb-fam-title">${esc(tier.name.toUpperCase())}</h3>
       <div class="stb-fam-meta">${meta}</div>
       ${prog}`;
@@ -755,6 +806,7 @@ function openBadgesModal(sel = 'dedicated') {
   stBadgeSel = sel;
   stAgeSel = null;
   stStreamSel = null;
+  stVarSel = null;
   const layer = openModal({ raw: true, body: `<div class="st-modal st-badges-modal" role="dialog" aria-modal="true" aria-label="Your Badges">${stBadgesHtml()}</div>`, onClose() { profileStudioRefresh(); } });
   layer.classList.add('st-modal-layer');
   layer.addEventListener('click', (ev) => {
@@ -764,8 +816,10 @@ function openBadgesModal(sel = 'dedicated') {
     if (a) { stBadgeSel = 'dedicated'; stAgeSel = a.dataset.stbAge; stBadgesRender(layer, `[data-stb-age="${a.dataset.stbAge}"]`); return; }
     const s = ev.target.closest('[data-stb-stream]');
     if (s) { stBadgeSel = 'streaming'; stStreamSel = s.dataset.stbStream; stBadgesRender(layer, `[data-stb-stream="${s.dataset.stbStream}"]`); return; }
+    const v = ev.target.closest('[data-stb-var]');
+    if (v) { stBadgeSel = 'dabbler'; stVarSel = v.dataset.stbVar; stBadgesRender(layer, `[data-stb-var="${v.dataset.stbVar}"]`); return; }
     const b = ev.target.closest('[data-stb]');
-    if (b) { stBadgeSel = b.dataset.stb; if (stBadgeSel === 'dedicated') stAgeSel = null; if (stBadgeSel === 'streaming') stStreamSel = null; stBadgesRender(layer, '.stb-cat.on'); return; }
+    if (b) { stBadgeSel = b.dataset.stb; if (stBadgeSel === 'dedicated') stAgeSel = null; if (stBadgeSel === 'streaming') stStreamSel = null; if (stBadgeSel === 'dabbler') stVarSel = null; stBadgesRender(layer, '.stb-cat.on'); return; }
     if (ev.target.closest('[data-stb-custom]')) { openCustomizeBadgesModal(layer); return; }
     if (ev.target.closest('[data-stb-nitro]')) { closeModal(layer); closeProfileStudio(); if (typeof openHub === 'function') openHub('nitro'); return; }
   });
@@ -808,16 +862,21 @@ function stBadgesHtml() {
   const unlocked = (p.badges || []).slice(0, 8);
   const info = stAgeInfo();
   const sInfo = stStreamInfo();
+  const vInfo = stVarietyInfo();
   const isAge = sel.id === 'dedicated';
   const isStream = sel.id === 'streaming';
-  const isArt = isAge || isStream;
+  const isVariety = sel.id === 'dabbler';
+  const isArt = isAge || isStream || isVariety;
   const ageTier = isAge ? stAgeTier(stAgeSel, info) : null;
   const streamTier = isStream ? stStreamTier(stStreamSel, sInfo) : null;
+  const varietyTier = isVariety ? stVarietyTier(stVarSel, vInfo) : null;
   const ageKey = ageTier ? ageTier.key : '';
   const streamKey = streamTier ? streamTier.key : '';
+  const varietyKey = varietyTier ? varietyTier.key : '';
   const curThumb = info.current || info.tiers[0] || ST_AGE_EMPTY;
   const curStreamThumb = sInfo.current || sInfo.tiers[0] || ST_STREAM_EMPTY;
-  const catIcon = (c, i) => c === 'Account Age' ? `<img class="stb-cat-img" src="${curThumb.art}" alt="" draggable="false">` : c === 'Streaming' ? `<img class="stb-cat-img" src="${curStreamThumb.art}" alt="" draggable="false">` : (STUDIO_BADGE_DETAILS.find((b) => b.cat === c) || STUDIO_BADGE_DETAILS[i % 4]).icon;
+  const curVarThumb = vInfo.current || vInfo.tiers[0] || ST_VARIETY_EMPTY;
+  const catIcon = (c, i) => c === 'Account Age' ? `<img class="stb-cat-img" src="${curThumb.art}" alt="" draggable="false">` : c === 'Streaming' ? `<img class="stb-cat-img" src="${curStreamThumb.art}" alt="" draggable="false">` : c === 'Game Variety' ? `<img class="stb-cat-img" src="${curVarThumb.art}" alt="" draggable="false">` : (STUDIO_BADGE_DETAILS.find((b) => b.cat === c) || STUDIO_BADGE_DETAILS[i % 4]).icon;
   const ageGrid = info.tiers.map((b) => {
     const ok = info.months >= b.years * 12;
     return `<button type="button" class="stb-tile stb-fam-tile${b.key === ageKey ? ' on' : ''}${ok ? '' : ' stb-off'}" data-stb-age="${esc(b.key)}" title="${esc(b.name)} — ${esc(stAgeYearsText(b.years))}"><img src="${b.art}" alt="${esc(b.name)}" draggable="false" loading="lazy">${ok ? '' : `<span class="stb-lock">${I.lock}</span>`}</button>`;
@@ -825,6 +884,10 @@ function stBadgesHtml() {
   const streamGrid = sInfo.tiers.map((b) => {
     const ok = sInfo.hours >= b.hours;
     return `<button type="button" class="stb-tile stb-fam-tile${b.key === streamKey ? ' on' : ''}${ok ? '' : ' stb-off'}" data-stb-stream="${esc(b.key)}" title="${esc(b.name)} — ${esc(stStreamReqText(b))}"><img src="${b.art}" alt="${esc(b.name)}" draggable="false" loading="lazy">${ok ? '' : `<span class="stb-lock">${I.lock}</span>`}</button>`;
+  }).join('');
+  const varietyGrid = vInfo.tiers.map((b) => {
+    const ok = vInfo.games >= b.games;
+    return `<button type="button" class="stb-tile stb-fam-tile${b.key === varietyKey ? ' on' : ''}${ok ? '' : ' stb-off'}" data-stb-var="${esc(b.key)}" title="${esc(b.name)} — ${esc(stVarietyReqText(b))}"><img src="${b.art}" alt="${esc(b.name)}" draggable="false" loading="lazy">${ok ? '' : `<span class="stb-lock">${I.lock}</span>`}</button>`;
   }).join('');
   const placeholders = ['🎖️', '🏆', '💜', '🌍', '🔥', '⭐'].map((e) => `<button type="button" class="stb-tile stb-off" data-stb="${sel.id}" title="More badges coming soon"><span class="st-bdg">${e}</span><span class="stb-lock">${I.lock}</span></button>`).join('');
   const otherGrid = STUDIO_BADGE_DETAILS.slice(1).map((b) => `<button type="button" class="stb-tile${b.id === sel.id ? ' on' : ''}" data-stb="${b.id}" title="${esc(b.name)}">${stBadgeHtml(b.id)}${unlocked.includes(b.id) ? '' : `<span class="stb-lock">${I.lock}</span>`}</button>`).join('') + placeholders;
@@ -839,12 +902,12 @@ function stBadgesHtml() {
       <button class="stb-x ico-btn" type="button" data-close aria-label="Close">${I.x}</button>
       <h2>Your badges</h2><p class="stb-sub">Browse your badges and discover new ones you can unlock.</p>
       <div class="stb-cats">${STUDIO_BADGE_CATS.map((c, i) => `<button type="button" class="stb-cat${sel.cat === c ? ' on' : ''}" data-stb="${(STUDIO_BADGE_DETAILS.find((b) => b.cat === c) || sel).id}" aria-label="${esc(c)}" title="${esc(c)}">${catIcon(c, i)}</button>`).join('')}</div>
-      <div class="stb-sec-h">${isAge ? 'Account Age Badges' : isStream ? 'Streaming Badges' : 'Available to unlock'}</div>
-      <div class="stb-grid${isArt ? ' stb-fam-grid' : ''}">${isAge ? ageGrid : isStream ? streamGrid : otherGrid}</div>
+      <div class="stb-sec-h">${isAge ? 'Account Age Badges' : isStream ? 'Streaming Badges' : isVariety ? 'Game Variety Badges' : 'Available to unlock'}</div>
+      <div class="stb-grid${isArt ? ' stb-fam-grid' : ''}">${isAge ? ageGrid : isStream ? streamGrid : isVariety ? varietyGrid : otherGrid}</div>
       <div class="stb-available-row"><span class="stb-more">${I.chevRight}</span><span>Available to unlock</span></div>
       <button class="stb-customize" type="button" data-stb-custom><span class="stb-bdg-row">${(p.badges || []).slice(0, 3).map((id) => badgeHtml(id)).join('')}</span><span>Customize Your Badges</span><span class="grow"></span><small>${esc(p.name)}</small></button>
     </div>
-    <div class="st-bd-right">${isAge && ageTier ? stAgeDetailHtml(ageTier, info) : isStream && streamTier ? stStreamDetailHtml(streamTier, sInfo) : otherDetail}</div>`;
+    <div class="st-bd-right">${isAge && ageTier ? stAgeDetailHtml(ageTier, info) : isStream && streamTier ? stStreamDetailHtml(streamTier, sInfo) : isVariety && varietyTier ? stVarietyDetailHtml(varietyTier, vInfo) : otherDetail}</div>`;
 }
 
 function openCustomizeBadgesModal(parentLayer) {
