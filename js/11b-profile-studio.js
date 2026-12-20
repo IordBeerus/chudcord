@@ -316,7 +316,7 @@ function stNitroDetailHtml(tier, info) {
     const ok = info.active && info.months >= b.months;
     const cur = b.key === tier.key;
     const reqTxt = stNitroReqText(b);
-    const ic = b.key === 'starter' && b.art ? b.art : stSmallIcon('nitro', b.key);
+    const ic = stSmallIcon('nitro', b.key);
     const nameReq = `${esc(b.name)}${reqTxt ? ' — ' + esc(reqTxt) : ''}`;
     const req = `${ok ? '' : `<span class="stb-sm-lk">${I.lock}</span>`}${esc(reqTxt)}`;
     return `<button type="button" class="stb-fam-track-tier${cur ? ' on' : ''}${ok ? '' : ' locked'}" data-stb-nitro-tier="${esc(b.key)}" title="${nameReq}" aria-label="${nameReq}, ${ok ? 'Unlocked' : 'Locked'}"${cur ? ' aria-current="true"' : ''}>
