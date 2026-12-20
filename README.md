@@ -80,8 +80,7 @@ These are not shared yet: threads, forum posts, scheduled events, Stage and voic
 ## Badges
 Profile badges use icons from two open-source MIT collections. They are stored as data URIs, so they work offline.
 
-- [Discord Badges Collection](https://github.com/Fmasterpro27/Discord-badges) by JackMa (MIT License, text in `assets/badges/LICENSE`): 57 badges in `js/00-badges.js`.
-- [Discord Badges](https://github.com/mezotv/discord-badges) by Dominik K. (MIT License, text in `assets/badges/LICENSE-mezotv.txt`): 113 badges in `js/00-badges-extra.js`.
+
 
 The second collection adds Gifting, Account Age, Streaming, Game Time and Game Variety tiers, Nitro Basic and the old Nitro badge designs, the Hall of Fame bots, limited event badges (Snowsgiving gold HypeSquad Balance, King of the Hat), extra Discord flags (old Bot and Verified Bot tags, dark AI tag), the Internal Employee server badge and 41 server tag icons.
 
@@ -91,7 +90,7 @@ Avatar decorations, nameplates, profile borders and profile effects in the Shop 
 
 ## Emoji font
 
-Emoji use the Apple Color Emoji font from [samuelngs/apple-emoji-ttf](https://github.com/samuelngs/apple-emoji-ttf). The page loads `assets/fonts/apple-emoji/AppleColorEmoji.woff2` through an `@font-face` rule named "Apple Color Emoji"; the single file embeds the same font as a data URI, so it works offline. It covers the emoji picker, messages, reactions, profiles, badges and plain text.
+Emoji use the Apple Color Emoji font
 
 - Built from the repo's `AppleColorEmoji.ttf` release asset (tag `v26.2.1`): each 160 px glyph bitmap is scaled to a 112 px canvas for a 96 ppem strike, saved as a 128-color PNG, packed into CBDT/CBLC tables with the upstream helpers and saved as WOFF2 (about 14 MB). Details and the upstream MIT licence text are in `assets/fonts/apple-emoji/`.
 - The upstream code is MIT. The Apple Color Emoji artwork belongs to Apple Inc. and is not covered by that licence. The upstream project says it is for educational purposes, so check the licensing rules for your use.
