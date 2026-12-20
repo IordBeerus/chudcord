@@ -171,8 +171,7 @@ function openHub(page = 'nitro', sub) {
   if (shopEl) closeShop();
   if (stEl) closeProfileStudio();
   hubUI.page = page;
-  if (page === 'discover' && sub === 'apps') hubUI.discoverTab = 'apps';
-  if (page === 'discover' && sub === 'servers') hubUI.discoverTab = 'servers';
+  if (page === 'discover') hubUI.discoverTab = sub === 'apps' ? 'apps' : 'servers';
   if (!hubEl) {
     hubEl = document.createElement('div');
     hubEl.className = 'shop-view hub-view';
@@ -338,7 +337,7 @@ function openGiftNitroModal() {
     foot: `<button class="btn link" type="button" data-close>Cancel</button><button class="btn" type="button" id="giftSend">Send Gift</button>`,
     onMount(l) {
       l.addEventListener('click', (ev) => { const o = ev.target.closest('[data-gift-months]'); if (o) { months = o.dataset.giftMonths; l.querySelectorAll('.gift-opt').forEach((x) => x.classList.toggle('on', x === o)); } });
-      l.querySelector('#giftSend').addEventListener('click', () => { stData().giftingSent = (stData().giftingSent || 0) + 1; stSave(); closeModal(l); toast('Nitro gift preview sent! (Demo only — no payment was made.)', '🎁'); });
+      l.querySelector('#giftSend').addEventListener('click', () => { stData().giftingSent = (stData().giftingSent || 0) + 1; stSave(); closeModal(l); if (typeof settingsEl !== 'undefined' && settingsEl) drawSettings(); toast('Nitro gift preview sent! (Demo only — no payment was made.)', '🎁'); });
     }
   });
   layer.classList.add('st-modal-layer');
@@ -366,10 +365,19 @@ function hubQuestsHtml() {
       <div class="quest-head"><h2 class="quest-h">Available Quests</h2><span class="grow"></span>
         <label class="quest-sort">Sort by <select id="questSort" aria-label="Sort quests"><option value="suggested"${hubUI.questSort === 'suggested' ? ' selected' : ''}>Suggested</option><option value="ending"${hubUI.questSort === 'ending' ? ' selected' : ''}>Ending Soon</option><option value="reward"${hubUI.questSort === 'reward' ? ' selected' : ''}>Biggest Reward</option></select></label>
         <button class="quest-filter" type="button" data-hub-act="help">Filters ${I.menu}</button></div>
-      <div class="quest-grid">${HUB_QUESTS.map((q) => hubQuestCard(q, false)).join('')}</div>
+      <div class="quest-grid">${sortedQuests().map((q) => hubQuestCard(q, false)).join('')}</div>
       <p class="hub-fineprint">Quests are a fan-made preview. Accepting one only marks it as accepted in this browser.</p>
       ${hubOrbsDrawerHtml()}
     </div>`;
+}
+function sortedQuests() {
+  const list = HUB_QUESTS.slice();
+  if (hubUI.questSort === 'reward') list.sort((a, b) => b.orbs - a.orbs);
+  else if (hubUI.questSort === 'ending') {
+    const day = (q) => { const p = String(q.ends || '').split('/').map(Number); return (p[0] || 0) * 31 + (p[1] || 0); };
+    list.sort((a, b) => day(a) - day(b));
+  }
+  return list;
 }
 function hubQuestCard(q, claimedView) {
   const qs = questState();

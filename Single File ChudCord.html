@@ -1910,6 +1910,8 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 .st-profile .pf-av .avatar{--s:76px}
 .st-profile .pf-body{padding-top:48px}
 .st-profile .pf-bubble{left:106px;top:88px}
+.st-profile .pf-name .np-demo{min-height:34px;height:auto;width:100%;padding:5px 10px;font-size:20px;line-height:1.3;white-space:normal}
+.st-mini-wrap .pf-name .np-demo{min-height:30px;height:auto;width:100%;padding:4px 8px;font-size:17px;line-height:1.25;white-space:normal}
 .st-actions{display:flex;align-items:center;gap:6px;margin-top:12px}
 .st-msg-btn{flex:1;height:34px;min-width:0;font-size:14px;border-radius:8px}
 .st-round{width:34px;height:34px;border-radius:50%;background:var(--active);color:var(--header2);display:grid;place-items:center;flex:0 0 auto}
@@ -11637,6 +11639,10 @@ function studioData() {
       { service: 'Twitch', handle: 'ikutsik134', meta: '' },
       { service: 'X', handle: 'PeterGriffin', meta: 'Member since Oct 22, 2026' }
     ],
+    extraConns: Array.isArray(s.extraConns) ? s.extraConns : [
+      { service: 'Spotify', handle: 'pix', meta: 'Member since May 20, 2026' },
+      { service: 'Steam', handle: 'pix', meta: 'Member since Jan 4, 2018' }
+    ],
     giftingSent: Number.isFinite(s.giftingSent) ? s.giftingSent : 0
   };
   return d;
@@ -11709,9 +11715,10 @@ function openProfileStudio() {
   document.getElementById('layers').appendChild(stEl);
   renderStudio();
   stEl.addEventListener('mousedown', (ev) => { if (ev.target === stEl) stEl.dataset.down = '1'; else delete stEl.dataset.down; });
-  stEl.addEventListener('click', onStudioClick);
-  stEl.addEventListener('input', onStudioInput);
-  stEl.addEventListener('change', onStudioInput);
+      stEl.addEventListener('click', onStudioClick);
+    stEl.addEventListener('input', onStudioInput);
+    stEl.addEventListener('change', onStudioInput);
+    stEl.addEventListener('toggle', (ev) => { const d = ev.target; if (d && d.classList && d.classList.contains('st-basics')) stUI.basicsOpen = d.open; }, true);
   if (!window.__stKeyBound) {
     window.__stKeyBound = true;
     document.addEventListener('keydown', (ev) => {
@@ -11822,11 +11829,14 @@ function stCenterHtml() {
     ? `<div class="pf-bubble">${u.activity.emoji ? `<span class="emoji">${esc(u.activity.emoji)}</span>` : ''}<span>${esc(u.activity.text || '')}</span></div>` : '';
   const badges = (p.badges || []).slice(0, 4).map((b) => badgeHtml(b)).join('');
   const conns = stData().connections.map((c) => `<div class="st-conn"><span class="st-conn-ic">${c.service === 'Twitch' ? '🎮' : c.service === 'X' ? '𝕏' : '🔗'}</span><div><b>${esc(c.handle)}</b>${c.meta ? `<small>${esc(c.meta)}</small>` : ''}</div></div>`).join('');
+  const nameHtml = p.nameplate && p.nameplate !== 'none'
+    ? `<span class="np-demo ${nm.cls}">${nm.video}<span class="${ns.cls}" style="${ns.style}">${esc(p.name)}</span></span>`
+    : `<span class="${ns.cls}" style="${ns.style}">${esc(p.name)}</span>`;
   return `<div class="st-card-wrap">
       <div class="profile st-profile ${frameCls('you')}${pt.cls}${stUI.previewNitro ? ' st-nitro-skin' : ''}" style="${fa ? `--fpb:${fpb}px;` : ''}${stUI.previewNitro ? '' : pt.style}">
         <div class="pf-banner" style="${esc(bannerStyleAttr(p.banner, p.bannerImg))}"><div class="pf-av">${avatarHtml('you', 80)}</div>${bubble}</div>
         <div class="pf-body">
-          <div class="pf-name"><span class="${ns.cls}" style="${ns.style}">${esc(p.name)}</span></div>
+          <div class="pf-name">${nameHtml}</div>
           <div class="pf-sub"><span>${esc(p.username)}</span>${p.pronouns ? `<span class="dot"></span><span>${esc(p.pronouns)}</span>` : ''}${p.clan ? `<span class="tag clan">🦀 ${esc(p.clan)}</span>` : ''}<span class="pf-badges">${badges}</span></div>
           <div class="st-actions"><button class="btn st-msg-btn" type="button" data-st="demo-action" data-msg="That is how friends see your profile.">Message</button><button class="st-round" type="button" data-st="demo-action" data-msg="Friend request sent (demo)." aria-label="Add Friend" data-tip="Add Friend">${I.invite}</button><button class="st-round" type="button" data-st="demo-action" data-msg="Calling is not part of this demo." aria-label="Start Voice Call" data-tip="Start Voice Call">${I.phone}</button><button class="st-round" type="button" data-st="demo-action" data-msg="More profile actions." aria-label="More" data-tip="More">${I.more}</button></div>
           ${p.bio ? `<div class="pf-sec"><div class="pf-bio md">${md(p.bio)}</div></div>` : ''}
@@ -11948,6 +11958,17 @@ function onStudioClick(ev) {
     case 'add-wish': { const d = stData(); const n = act.dataset.name; if (!d.wishlist.includes(n)) d.wishlist.push(n); d.wishlistSuggested = d.wishlistSuggested.filter((x) => x !== n); stSave(); profileStudioRefresh(); break; }
   }
 }
+function stSurprisePicker(kind) {
+  const pool = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const p = {};
+  if (kind === 'deco') { const a = DECORATIONS.filter((x) => x[0] !== 'none').slice(0, 40); p.decoration = pool(a)[0]; }
+  else if (kind === 'frame') { const a = FRAMES.filter((x) => x[0] !== 'none').slice(0, 24); if (a.length) p.frame = pool(a)[0]; }
+  else if (kind === 'effect') { const a = PROFILE_EFFECTS.filter((x) => x[0] !== 'none').slice(0, 16); p.profileEffect = pool(a)[0]; }
+  else if (kind === 'nameplate') { const a = NAMEPLATES.filter((x) => x[0] !== 'none'); if (a.length) p.nameplate = pool(a)[0]; }
+  else if (kind === 'name') { p.nameFont = pool(NAME_FONTS.slice(1))[0]; p.nameEffect = pool(NAME_EFFECTS.slice(1))[0]; p.nameC1 = pool(STUDIO_NAME_COLORS); p.nameC2 = pool(STUDIO_COLORS); }
+  applyProfilePatch(p);
+  toast('Surprise! A new look was picked for you.', '🎲');
+}
 function stSurprise() {
   const pool = (arr, n) => arr[Math.floor(Math.random() * Math.min(arr.length, n))];
   const decoPool = DECORATIONS.filter((x) => x[0] !== 'none').slice(0, 40);
@@ -12005,7 +12026,7 @@ function openStudioPicker(kind) {
     if (ev.target === layer && layer._down) { ev.stopPropagation(); closeModal(layer); return; }
     if (ev.target.closest('[data-stp="cancel"]')) { closeModal(layer); return; }
     if (ev.target.closest('[data-stp="apply"]')) { const pk = stPicker; if (pk && pk.kind === 'name') { save(); } if (pk) pk.commit(); return; }
-    if (ev.target.closest('[data-stp="surprise"]')) { stSurprise(); stPicker && stPicker.redraw(); return; }
+    if (ev.target.closest('[data-stp="surprise"]')) { stSurprisePicker(kind); stPicker && stPicker.redraw(); return; }
     if (ev.target.closest('[data-stp="light"]')) { stUI.lightPreview = !stUI.lightPreview; stPicker && stPicker.redraw(); return; }
     if (ev.target.closest('[data-stp="shop"]')) { const tab = kind === 'frame' ? 'frame' : kind === 'effect' ? 'pfx' : kind === 'deco' ? 'deco' : 'font'; closeModal(layer); committed = true; closeProfileStudio(); openShop(); shopUI.tab = 'browse'; shopUI.types = new Set([kind === 'nameplate' ? 'nameplates' : tab === 'pfx' ? 'profilefx' : tab === 'deco' ? 'decorations' : tab === 'frame' ? 'frames' : 'effects']); shopUI.q = ''; renderShop(true); return; }
     const pick = ev.target.closest('[data-stp-pick]');
@@ -12017,6 +12038,7 @@ function openStudioPicker(kind) {
   });
 }
 function stPickChoice(kind, key, el) {
+  if (el && el.classList && el.classList.contains('locked')) toast('Unlocked! Everything is free in this demo.', '✨');
   const p = stProf();
   if (kind === 'deco') { stOwn('deco', key); applyProfilePatch({ decoration: key }); }
   else if (kind === 'frame') { stOwn('frame', key); applyProfilePatch({ frame: key }); }
@@ -12046,6 +12068,7 @@ function stPickerShell(kind, title, leftHtml, extraFoot = '') {
 }
 function stMiniPreviewHtml() {
   const p = stProf();
+  const nm = nameplateInfo('you');
   const ns = nameStyleAttrs('you');
   const fa = typeof FRAME_ASSETS !== 'undefined' && FRAME_ASSETS[p.frame];
   const fpb = fa ? (fa.pb || 90) : 0;
@@ -12055,7 +12078,7 @@ function stMiniPreviewHtml() {
       <div class="profile st-profile ${frameCls('you')}${pt.cls}" style="${fa ? `--fpb:${fpb}px;` : ''}${pt.style}">
         <div class="pf-banner" style="${esc(bannerStyleAttr(p.banner, p.bannerImg))}"><div class="pf-av">${avatarHtml('you', 64)}</div></div>
         <div class="pf-body">
-          <div class="pf-name"><span class="${ns.cls}" style="${ns.style}">${esc(p.name)}</span></div>
+          <div class="pf-name">${p.nameplate && p.nameplate !== 'none' ? `<span class="np-demo ${nm.cls}">${nm.video}<span class="${ns.cls}" style="${ns.style}">${esc(p.name)}</span></span>` : `<span class="${ns.cls}" style="${ns.style}">${esc(p.name)}</span>`}</div>
           <div class="pf-sub"><span>${esc(p.username)}</span>${p.pronouns ? `<span class="dot"></span><span>${esc(p.pronouns)}</span>` : ''}<span class="pf-badges">${(p.badges || []).slice(0, 3).map((b) => badgeHtml(b)).join('')}</span></div>
           <div class="pf-sec"><div class="pf-bio">@${esc(p.username)} 👍</div></div>
           <button class="btn st-example-btn" type="button">Example Button</button>
@@ -12464,8 +12487,7 @@ function openHub(page = 'nitro', sub) {
   if (shopEl) closeShop();
   if (stEl) closeProfileStudio();
   hubUI.page = page;
-  if (page === 'discover' && sub === 'apps') hubUI.discoverTab = 'apps';
-  if (page === 'discover' && sub === 'servers') hubUI.discoverTab = 'servers';
+  if (page === 'discover') hubUI.discoverTab = sub === 'apps' ? 'apps' : 'servers';
   if (!hubEl) {
     hubEl = document.createElement('div');
     hubEl.className = 'shop-view hub-view';
@@ -12631,7 +12653,7 @@ function openGiftNitroModal() {
     foot: `<button class="btn link" type="button" data-close>Cancel</button><button class="btn" type="button" id="giftSend">Send Gift</button>`,
     onMount(l) {
       l.addEventListener('click', (ev) => { const o = ev.target.closest('[data-gift-months]'); if (o) { months = o.dataset.giftMonths; l.querySelectorAll('.gift-opt').forEach((x) => x.classList.toggle('on', x === o)); } });
-      l.querySelector('#giftSend').addEventListener('click', () => { stData().giftingSent = (stData().giftingSent || 0) + 1; stSave(); closeModal(l); toast('Nitro gift preview sent! (Demo only — no payment was made.)', '🎁'); });
+      l.querySelector('#giftSend').addEventListener('click', () => { stData().giftingSent = (stData().giftingSent || 0) + 1; stSave(); closeModal(l); if (typeof settingsEl !== 'undefined' && settingsEl) drawSettings(); toast('Nitro gift preview sent! (Demo only — no payment was made.)', '🎁'); });
     }
   });
   layer.classList.add('st-modal-layer');
@@ -12659,10 +12681,19 @@ function hubQuestsHtml() {
       <div class="quest-head"><h2 class="quest-h">Available Quests</h2><span class="grow"></span>
         <label class="quest-sort">Sort by <select id="questSort" aria-label="Sort quests"><option value="suggested"${hubUI.questSort === 'suggested' ? ' selected' : ''}>Suggested</option><option value="ending"${hubUI.questSort === 'ending' ? ' selected' : ''}>Ending Soon</option><option value="reward"${hubUI.questSort === 'reward' ? ' selected' : ''}>Biggest Reward</option></select></label>
         <button class="quest-filter" type="button" data-hub-act="help">Filters ${I.menu}</button></div>
-      <div class="quest-grid">${HUB_QUESTS.map((q) => hubQuestCard(q, false)).join('')}</div>
+      <div class="quest-grid">${sortedQuests().map((q) => hubQuestCard(q, false)).join('')}</div>
       <p class="hub-fineprint">Quests are a fan-made preview. Accepting one only marks it as accepted in this browser.</p>
       ${hubOrbsDrawerHtml()}
     </div>`;
+}
+function sortedQuests() {
+  const list = HUB_QUESTS.slice();
+  if (hubUI.questSort === 'reward') list.sort((a, b) => b.orbs - a.orbs);
+  else if (hubUI.questSort === 'ending') {
+    const day = (q) => { const p = String(q.ends || '').split('/').map(Number); return (p[0] || 0) * 31 + (p[1] || 0); };
+    list.sort((a, b) => day(a) - day(b));
+  }
+  return list;
 }
 function hubQuestCard(q, claimedView) {
   const qs = questState();
@@ -13076,7 +13107,7 @@ function videoSettingsBody(sec) {
   }
   if (sec === 'connected' || sec === 'connected-connections') {
     const conns = d.connections;
-    const extra = [{ service: 'Spotify', handle: 'pix', meta: 'Member since May 20, 2026' }, { service: 'Steam', handle: 'pix', meta: 'Member since Jan 4, 2018' }];
+    const extra = Array.isArray(d.extraConns) ? d.extraConns : [];
     return `<h2>Connected Apps</h2><p class="hint" style="margin-bottom:12px">Connect your accounts to show them on your profile and sign in faster.</p>
       ${conns.concat(extra).map((c, i) => `<div class="vs-conn-card"><div class="vs-conn-head"><span class="vs-conn-ic">${c.service === 'Twitch' ? '🎮' : c.service === 'X' ? '𝕏' : c.service === 'Spotify' ? '🎵' : c.service === 'Steam' ? '🕹️' : '🔗'}</span><div><b>${esc(c.handle)}</b><small>${esc(c.service)}</small></div><span class="grow"></span><button class="ico-btn" type="button" data-set-act="remove-connection" data-conn="${i}" aria-label="Remove connection">${I.x}</button></div>
         <div class="vs-conn-meta"><span>${esc(c.meta || 'Connected')}</span><button class="btn grey sm" type="button" data-set-act="demo">Refresh</button></div>
@@ -13094,20 +13125,20 @@ function videoSettingsBody(sec) {
     const rows = ['2026-12-account-popout-cleanup', '2026-12-account-popout-hide-badges-menu-item', '2026-12-amp-up-your-profile-negative-test', '2026-12-beer-claw', '2026-12-call-live-reporting-v1', '2026-12-clear-fetching-offer-cache', '2026-12-community-account-link-onboarding', '2026-12-contextual-mention-badge-colors', '2026-12-custom-typing-indicator-desktop', '2026-12-dcf-skip-rearbitration-on-unchanged-pool-removal'];
     return `<h2>Experiments</h2>
       <div class="vs-warn"><h3>Hold on!!</h3><p>Experiments are unreleased Discord features. They might not work, or even break your client or get your account disabled.</p><p>Only use experiments if you know what you're doing. ChudCord does not enable any experiments from this page; the list is shown for reference only.</p><b>You cannot use server-side features like checking the "Send to Client" box.</b></div>
-      <div class="vs-inst-id"><span>Installation ID: 1562614935098359848</span><a class="vs-link">Copy</a></div>
+      <div class="vs-inst-id"><span>Installation ID: 1562614935098359848</span><a class="vs-link" data-set-act="copy" data-copy="1562614935098359848">Copy</a></div>
       <label class="set-search vs-app-search">${I.search}<input placeholder="Search experiments" aria-label="Search experiments" id="vsExpSearch"></label>
       <div class="vs-exp-list">${rows.map((r) => `<div class="vs-exp-row"><div><b>${esc(r)}</b><small>${esc(r)}</small></div><span>User</span></div>`).join('')}</div>`;
   }
   if (sec === 'builds') {
     return `<h2>Build Overrides</h2><p class="hint" style="margin-bottom:14px">These are advanced settings that let you override the build that is loaded for your client.</p>
       <h3 class="vs-h2">Current Build</h3>
-      <div class="vs-build-card"><span class="vs-build-ic">🖥️</span><div><b>Discord</b><small>stable 694462 (b49602c) • 1.0.9272 x64 (100892)</small></div><button class="btn grey sm" type="button" data-set-act="demo">Copy</button></div>
+      <div class="vs-build-card"><span class="vs-build-ic">🖥️</span><div><b>Discord</b><small>stable 694462 (b49602c) • 1.0.9272 x64 (100892)</small></div><button class="btn grey sm" type="button" data-set-act="copy" data-copy="stable 694462 (b49602c) • 1.0.9272 x64 (100892)">Copy</button></div>
       <h3 class="vs-h2">Manual Override</h3>
       <div class="field"><label for="vsBuildSel">Select a build</label><select class="input" id="vsBuildSel"><option>Choose a build…</option><option>Stable (default)</option><option>PTB</option><option>Canary</option></select></div>
       ${vsetRow('Enabled', 'Use the selected build instead of the stable build when you restart.', vsetTog('build-manual', false))}
       <h3 class="vs-h2">Recent Builds</h3><p class="hint">You have no recent builds overrides in this demo.</p>
       <h3 class="vs-h2">Share an Override</h3><p class="hint">Share this link with others to let them use your build override.</p>
-      <div class="vs-copy-row"><input class="input" readonly value="https://chudcord.example/override/stable" aria-label="Override link"><button class="btn grey sm" type="button" data-set-act="demo">Copy</button></div>`;
+      <div class="vs-copy-row"><input class="input" readonly value="https://chudcord.example/override/stable" aria-label="Override link"><button class="btn grey sm" type="button" data-set-act="copy" data-copy="https://chudcord.example/override/stable">Copy</button></div>`;
   }
   if (sec === 'devopts') {
     return `<h2>Developer Options</h2>${vsetRow('Developer Mode', 'Adds "Copy ID" options to menus.', vsetTog('dev-mode', !!(state.config.advanced && state.config.advanced.devMode)))}
@@ -13138,7 +13169,13 @@ function videoSettingsAction(act, el) {
     case 'send-gift': openGiftNitroModal(); return true;
     case 'add-game': return true;
     case 'toggle-game': { const g = el.dataset.game; if (d.games.includes(g)) d.games = d.games.filter((x) => x !== g); else d.games.push(g); stSave(); if (settingsEl) drawSettings(); return true; }
-    case 'remove-connection': { d.connections.splice(Number(el.dataset.conn), 1); stSave(); if (settingsEl) drawSettings(); return true; }
+    case 'remove-connection': {
+      const i = Number(el.dataset.conn);
+      if (i < d.connections.length) d.connections.splice(i, 1);
+      else if (Array.isArray(d.extraConns)) d.extraConns.splice(i - d.connections.length, 1);
+      stSave(); if (settingsEl) drawSettings(); return true;
+    }
+    case 'copy': { const v = el.dataset.copy || ''; if (typeof copyText === 'function') copyText(v, 'Copied!'); return true; }
     case 'vtog': {
       const k = el.dataset.key;
       d.prefs = d.prefs || {};
@@ -13154,6 +13191,17 @@ function videoSettingsAction(act, el) {
   }
 }
 /* App launcher / gift helpers also wired from Settings pages */
+document.addEventListener('input', (ev) => {
+  const t = ev.target;
+  if (t && t.id === 'vsAuthSearch') {
+    const q = String(t.value || '').trim().toLowerCase();
+    document.querySelectorAll('.vs-auth-app').forEach((el) => { el.hidden = !!q && !el.textContent.toLowerCase().includes(q); });
+  }
+  if (t && t.id === 'vsExpSearch') {
+    const q = String(t.value || '').trim().toLowerCase();
+    document.querySelectorAll('.vs-exp-row').forEach((el) => { el.hidden = !!q && !el.textContent.toLowerCase().includes(q); });
+  }
+});
 document.addEventListener('click', (ev) => {
   const addGame = ev.target.closest && ev.target.closest('[data-set-act="add-game"]');
   if (addGame) {

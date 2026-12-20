@@ -72,6 +72,10 @@ function studioData() {
       { service: 'Twitch', handle: 'ikutsik134', meta: '' },
       { service: 'X', handle: 'PeterGriffin', meta: 'Member since Oct 22, 2026' }
     ],
+    extraConns: Array.isArray(s.extraConns) ? s.extraConns : [
+      { service: 'Spotify', handle: 'pix', meta: 'Member since May 20, 2026' },
+      { service: 'Steam', handle: 'pix', meta: 'Member since Jan 4, 2018' }
+    ],
     giftingSent: Number.isFinite(s.giftingSent) ? s.giftingSent : 0
   };
   return d;
@@ -144,9 +148,10 @@ function openProfileStudio() {
   document.getElementById('layers').appendChild(stEl);
   renderStudio();
   stEl.addEventListener('mousedown', (ev) => { if (ev.target === stEl) stEl.dataset.down = '1'; else delete stEl.dataset.down; });
-  stEl.addEventListener('click', onStudioClick);
-  stEl.addEventListener('input', onStudioInput);
-  stEl.addEventListener('change', onStudioInput);
+      stEl.addEventListener('click', onStudioClick);
+    stEl.addEventListener('input', onStudioInput);
+    stEl.addEventListener('change', onStudioInput);
+    stEl.addEventListener('toggle', (ev) => { const d = ev.target; if (d && d.classList && d.classList.contains('st-basics')) stUI.basicsOpen = d.open; }, true);
   if (!window.__stKeyBound) {
     window.__stKeyBound = true;
     document.addEventListener('keydown', (ev) => {
@@ -257,11 +262,14 @@ function stCenterHtml() {
     ? `<div class="pf-bubble">${u.activity.emoji ? `<span class="emoji">${esc(u.activity.emoji)}</span>` : ''}<span>${esc(u.activity.text || '')}</span></div>` : '';
   const badges = (p.badges || []).slice(0, 4).map((b) => badgeHtml(b)).join('');
   const conns = stData().connections.map((c) => `<div class="st-conn"><span class="st-conn-ic">${c.service === 'Twitch' ? '🎮' : c.service === 'X' ? '𝕏' : '🔗'}</span><div><b>${esc(c.handle)}</b>${c.meta ? `<small>${esc(c.meta)}</small>` : ''}</div></div>`).join('');
+  const nameHtml = p.nameplate && p.nameplate !== 'none'
+    ? `<span class="np-demo ${nm.cls}">${nm.video}<span class="${ns.cls}" style="${ns.style}">${esc(p.name)}</span></span>`
+    : `<span class="${ns.cls}" style="${ns.style}">${esc(p.name)}</span>`;
   return `<div class="st-card-wrap">
       <div class="profile st-profile ${frameCls('you')}${pt.cls}${stUI.previewNitro ? ' st-nitro-skin' : ''}" style="${fa ? `--fpb:${fpb}px;` : ''}${stUI.previewNitro ? '' : pt.style}">
         <div class="pf-banner" style="${esc(bannerStyleAttr(p.banner, p.bannerImg))}"><div class="pf-av">${avatarHtml('you', 80)}</div>${bubble}</div>
         <div class="pf-body">
-          <div class="pf-name"><span class="${ns.cls}" style="${ns.style}">${esc(p.name)}</span></div>
+          <div class="pf-name">${nameHtml}</div>
           <div class="pf-sub"><span>${esc(p.username)}</span>${p.pronouns ? `<span class="dot"></span><span>${esc(p.pronouns)}</span>` : ''}${p.clan ? `<span class="tag clan">🦀 ${esc(p.clan)}</span>` : ''}<span class="pf-badges">${badges}</span></div>
           <div class="st-actions"><button class="btn st-msg-btn" type="button" data-st="demo-action" data-msg="That is how friends see your profile.">Message</button><button class="st-round" type="button" data-st="demo-action" data-msg="Friend request sent (demo)." aria-label="Add Friend" data-tip="Add Friend">${I.invite}</button><button class="st-round" type="button" data-st="demo-action" data-msg="Calling is not part of this demo." aria-label="Start Voice Call" data-tip="Start Voice Call">${I.phone}</button><button class="st-round" type="button" data-st="demo-action" data-msg="More profile actions." aria-label="More" data-tip="More">${I.more}</button></div>
           ${p.bio ? `<div class="pf-sec"><div class="pf-bio md">${md(p.bio)}</div></div>` : ''}
@@ -383,6 +391,17 @@ function onStudioClick(ev) {
     case 'add-wish': { const d = stData(); const n = act.dataset.name; if (!d.wishlist.includes(n)) d.wishlist.push(n); d.wishlistSuggested = d.wishlistSuggested.filter((x) => x !== n); stSave(); profileStudioRefresh(); break; }
   }
 }
+function stSurprisePicker(kind) {
+  const pool = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const p = {};
+  if (kind === 'deco') { const a = DECORATIONS.filter((x) => x[0] !== 'none').slice(0, 40); p.decoration = pool(a)[0]; }
+  else if (kind === 'frame') { const a = FRAMES.filter((x) => x[0] !== 'none').slice(0, 24); if (a.length) p.frame = pool(a)[0]; }
+  else if (kind === 'effect') { const a = PROFILE_EFFECTS.filter((x) => x[0] !== 'none').slice(0, 16); p.profileEffect = pool(a)[0]; }
+  else if (kind === 'nameplate') { const a = NAMEPLATES.filter((x) => x[0] !== 'none'); if (a.length) p.nameplate = pool(a)[0]; }
+  else if (kind === 'name') { p.nameFont = pool(NAME_FONTS.slice(1))[0]; p.nameEffect = pool(NAME_EFFECTS.slice(1))[0]; p.nameC1 = pool(STUDIO_NAME_COLORS); p.nameC2 = pool(STUDIO_COLORS); }
+  applyProfilePatch(p);
+  toast('Surprise! A new look was picked for you.', '🎲');
+}
 function stSurprise() {
   const pool = (arr, n) => arr[Math.floor(Math.random() * Math.min(arr.length, n))];
   const decoPool = DECORATIONS.filter((x) => x[0] !== 'none').slice(0, 40);
@@ -440,7 +459,7 @@ function openStudioPicker(kind) {
     if (ev.target === layer && layer._down) { ev.stopPropagation(); closeModal(layer); return; }
     if (ev.target.closest('[data-stp="cancel"]')) { closeModal(layer); return; }
     if (ev.target.closest('[data-stp="apply"]')) { const pk = stPicker; if (pk && pk.kind === 'name') { save(); } if (pk) pk.commit(); return; }
-    if (ev.target.closest('[data-stp="surprise"]')) { stSurprise(); stPicker && stPicker.redraw(); return; }
+    if (ev.target.closest('[data-stp="surprise"]')) { stSurprisePicker(kind); stPicker && stPicker.redraw(); return; }
     if (ev.target.closest('[data-stp="light"]')) { stUI.lightPreview = !stUI.lightPreview; stPicker && stPicker.redraw(); return; }
     if (ev.target.closest('[data-stp="shop"]')) { const tab = kind === 'frame' ? 'frame' : kind === 'effect' ? 'pfx' : kind === 'deco' ? 'deco' : 'font'; closeModal(layer); committed = true; closeProfileStudio(); openShop(); shopUI.tab = 'browse'; shopUI.types = new Set([kind === 'nameplate' ? 'nameplates' : tab === 'pfx' ? 'profilefx' : tab === 'deco' ? 'decorations' : tab === 'frame' ? 'frames' : 'effects']); shopUI.q = ''; renderShop(true); return; }
     const pick = ev.target.closest('[data-stp-pick]');
@@ -452,6 +471,7 @@ function openStudioPicker(kind) {
   });
 }
 function stPickChoice(kind, key, el) {
+  if (el && el.classList && el.classList.contains('locked')) toast('Unlocked! Everything is free in this demo.', '✨');
   const p = stProf();
   if (kind === 'deco') { stOwn('deco', key); applyProfilePatch({ decoration: key }); }
   else if (kind === 'frame') { stOwn('frame', key); applyProfilePatch({ frame: key }); }
@@ -481,6 +501,7 @@ function stPickerShell(kind, title, leftHtml, extraFoot = '') {
 }
 function stMiniPreviewHtml() {
   const p = stProf();
+  const nm = nameplateInfo('you');
   const ns = nameStyleAttrs('you');
   const fa = typeof FRAME_ASSETS !== 'undefined' && FRAME_ASSETS[p.frame];
   const fpb = fa ? (fa.pb || 90) : 0;
@@ -490,7 +511,7 @@ function stMiniPreviewHtml() {
       <div class="profile st-profile ${frameCls('you')}${pt.cls}" style="${fa ? `--fpb:${fpb}px;` : ''}${pt.style}">
         <div class="pf-banner" style="${esc(bannerStyleAttr(p.banner, p.bannerImg))}"><div class="pf-av">${avatarHtml('you', 64)}</div></div>
         <div class="pf-body">
-          <div class="pf-name"><span class="${ns.cls}" style="${ns.style}">${esc(p.name)}</span></div>
+          <div class="pf-name">${p.nameplate && p.nameplate !== 'none' ? `<span class="np-demo ${nm.cls}">${nm.video}<span class="${ns.cls}" style="${ns.style}">${esc(p.name)}</span></span>` : `<span class="${ns.cls}" style="${ns.style}">${esc(p.name)}</span>`}</div>
           <div class="pf-sub"><span>${esc(p.username)}</span>${p.pronouns ? `<span class="dot"></span><span>${esc(p.pronouns)}</span>` : ''}<span class="pf-badges">${(p.badges || []).slice(0, 3).map((b) => badgeHtml(b)).join('')}</span></div>
           <div class="pf-sec"><div class="pf-bio">@${esc(p.username)} 👍</div></div>
           <button class="btn st-example-btn" type="button">Example Button</button>

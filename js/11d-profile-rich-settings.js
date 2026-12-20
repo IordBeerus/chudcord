@@ -240,7 +240,7 @@ function videoSettingsBody(sec) {
   }
   if (sec === 'connected' || sec === 'connected-connections') {
     const conns = d.connections;
-    const extra = [{ service: 'Spotify', handle: 'pix', meta: 'Member since May 20, 2026' }, { service: 'Steam', handle: 'pix', meta: 'Member since Jan 4, 2018' }];
+    const extra = Array.isArray(d.extraConns) ? d.extraConns : [];
     return `<h2>Connected Apps</h2><p class="hint" style="margin-bottom:12px">Connect your accounts to show them on your profile and sign in faster.</p>
       ${conns.concat(extra).map((c, i) => `<div class="vs-conn-card"><div class="vs-conn-head"><span class="vs-conn-ic">${c.service === 'Twitch' ? '🎮' : c.service === 'X' ? '𝕏' : c.service === 'Spotify' ? '🎵' : c.service === 'Steam' ? '🕹️' : '🔗'}</span><div><b>${esc(c.handle)}</b><small>${esc(c.service)}</small></div><span class="grow"></span><button class="ico-btn" type="button" data-set-act="remove-connection" data-conn="${i}" aria-label="Remove connection">${I.x}</button></div>
         <div class="vs-conn-meta"><span>${esc(c.meta || 'Connected')}</span><button class="btn grey sm" type="button" data-set-act="demo">Refresh</button></div>
@@ -258,20 +258,20 @@ function videoSettingsBody(sec) {
     const rows = ['2026-12-account-popout-cleanup', '2026-12-account-popout-hide-badges-menu-item', '2026-12-amp-up-your-profile-negative-test', '2026-12-beer-claw', '2026-12-call-live-reporting-v1', '2026-12-clear-fetching-offer-cache', '2026-12-community-account-link-onboarding', '2026-12-contextual-mention-badge-colors', '2026-12-custom-typing-indicator-desktop', '2026-12-dcf-skip-rearbitration-on-unchanged-pool-removal'];
     return `<h2>Experiments</h2>
       <div class="vs-warn"><h3>Hold on!!</h3><p>Experiments are unreleased Discord features. They might not work, or even break your client or get your account disabled.</p><p>Only use experiments if you know what you're doing. ChudCord does not enable any experiments from this page; the list is shown for reference only.</p><b>You cannot use server-side features like checking the "Send to Client" box.</b></div>
-      <div class="vs-inst-id"><span>Installation ID: 1562614935098359848</span><a class="vs-link">Copy</a></div>
+      <div class="vs-inst-id"><span>Installation ID: 1562614935098359848</span><a class="vs-link" data-set-act="copy" data-copy="1562614935098359848">Copy</a></div>
       <label class="set-search vs-app-search">${I.search}<input placeholder="Search experiments" aria-label="Search experiments" id="vsExpSearch"></label>
       <div class="vs-exp-list">${rows.map((r) => `<div class="vs-exp-row"><div><b>${esc(r)}</b><small>${esc(r)}</small></div><span>User</span></div>`).join('')}</div>`;
   }
   if (sec === 'builds') {
     return `<h2>Build Overrides</h2><p class="hint" style="margin-bottom:14px">These are advanced settings that let you override the build that is loaded for your client.</p>
       <h3 class="vs-h2">Current Build</h3>
-      <div class="vs-build-card"><span class="vs-build-ic">🖥️</span><div><b>Discord</b><small>stable 694462 (b49602c) • 1.0.9272 x64 (100892)</small></div><button class="btn grey sm" type="button" data-set-act="demo">Copy</button></div>
+      <div class="vs-build-card"><span class="vs-build-ic">🖥️</span><div><b>Discord</b><small>stable 694462 (b49602c) • 1.0.9272 x64 (100892)</small></div><button class="btn grey sm" type="button" data-set-act="copy" data-copy="stable 694462 (b49602c) • 1.0.9272 x64 (100892)">Copy</button></div>
       <h3 class="vs-h2">Manual Override</h3>
       <div class="field"><label for="vsBuildSel">Select a build</label><select class="input" id="vsBuildSel"><option>Choose a build…</option><option>Stable (default)</option><option>PTB</option><option>Canary</option></select></div>
       ${vsetRow('Enabled', 'Use the selected build instead of the stable build when you restart.', vsetTog('build-manual', false))}
       <h3 class="vs-h2">Recent Builds</h3><p class="hint">You have no recent builds overrides in this demo.</p>
       <h3 class="vs-h2">Share an Override</h3><p class="hint">Share this link with others to let them use your build override.</p>
-      <div class="vs-copy-row"><input class="input" readonly value="https://chudcord.example/override/stable" aria-label="Override link"><button class="btn grey sm" type="button" data-set-act="demo">Copy</button></div>`;
+      <div class="vs-copy-row"><input class="input" readonly value="https://chudcord.example/override/stable" aria-label="Override link"><button class="btn grey sm" type="button" data-set-act="copy" data-copy="https://chudcord.example/override/stable">Copy</button></div>`;
   }
   if (sec === 'devopts') {
     return `<h2>Developer Options</h2>${vsetRow('Developer Mode', 'Adds "Copy ID" options to menus.', vsetTog('dev-mode', !!(state.config.advanced && state.config.advanced.devMode)))}
@@ -302,7 +302,13 @@ function videoSettingsAction(act, el) {
     case 'send-gift': openGiftNitroModal(); return true;
     case 'add-game': return true;
     case 'toggle-game': { const g = el.dataset.game; if (d.games.includes(g)) d.games = d.games.filter((x) => x !== g); else d.games.push(g); stSave(); if (settingsEl) drawSettings(); return true; }
-    case 'remove-connection': { d.connections.splice(Number(el.dataset.conn), 1); stSave(); if (settingsEl) drawSettings(); return true; }
+    case 'remove-connection': {
+      const i = Number(el.dataset.conn);
+      if (i < d.connections.length) d.connections.splice(i, 1);
+      else if (Array.isArray(d.extraConns)) d.extraConns.splice(i - d.connections.length, 1);
+      stSave(); if (settingsEl) drawSettings(); return true;
+    }
+    case 'copy': { const v = el.dataset.copy || ''; if (typeof copyText === 'function') copyText(v, 'Copied!'); return true; }
     case 'vtog': {
       const k = el.dataset.key;
       d.prefs = d.prefs || {};
@@ -318,6 +324,17 @@ function videoSettingsAction(act, el) {
   }
 }
 /* App launcher / gift helpers also wired from Settings pages */
+document.addEventListener('input', (ev) => {
+  const t = ev.target;
+  if (t && t.id === 'vsAuthSearch') {
+    const q = String(t.value || '').trim().toLowerCase();
+    document.querySelectorAll('.vs-auth-app').forEach((el) => { el.hidden = !!q && !el.textContent.toLowerCase().includes(q); });
+  }
+  if (t && t.id === 'vsExpSearch') {
+    const q = String(t.value || '').trim().toLowerCase();
+    document.querySelectorAll('.vs-exp-row').forEach((el) => { el.hidden = !!q && !el.textContent.toLowerCase().includes(q); });
+  }
+});
 document.addEventListener('click', (ev) => {
   const addGame = ev.target.closest && ev.target.closest('[data-set-act="add-game"]');
   if (addGame) {

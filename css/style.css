@@ -1899,6 +1899,8 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
 .st-profile .pf-av .avatar{--s:76px}
 .st-profile .pf-body{padding-top:48px}
 .st-profile .pf-bubble{left:106px;top:88px}
+.st-profile .pf-name .np-demo{min-height:34px;height:auto;width:100%;padding:5px 10px;font-size:20px;line-height:1.3;white-space:normal}
+.st-mini-wrap .pf-name .np-demo{min-height:30px;height:auto;width:100%;padding:4px 8px;font-size:17px;line-height:1.25;white-space:normal}
 .st-actions{display:flex;align-items:center;gap:6px;margin-top:12px}
 .st-msg-btn{flex:1;height:34px;min-width:0;font-size:14px;border-radius:8px}
 .st-round{width:34px;height:34px;border-radius:50%;background:var(--active);color:var(--header2);display:grid;place-items:center;flex:0 0 auto}
