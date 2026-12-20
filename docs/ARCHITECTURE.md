@@ -100,10 +100,13 @@ error instead of retrying forever.
   version-drift failure mode.
 - `scripts/build-dist.sh` - copies the static shell and runs
   `wasm-bindgen --target web` to produce `dist/` (plus `.nojekyll`).
-- `.github/workflows/ci.yml` - fmt + clippy (`-D warnings`) + release build
-  on PRs and `main`.
-- `.github/workflows/deploy.yml` - builds and publishes `dist/` to GitHub
-  Pages (Actions source) on `main` pushes or manual dispatch.
+- `ops/ci.yml` - fmt + clippy (`-D warnings`) + release build. Ships under
+  `ops/` (see the note in the file) because publishing requires a token
+  with the `workflow` scope to create `.github/workflows/*`; move it there
+  to activate.
+- `ops/deploy.yml` - the Actions-based Pages pipeline, same story.
+- Pages today: the `dist/` output is published to the `gh-pages` branch
+  (branch-based Pages deployment).
 
 ## Concurrency model
 

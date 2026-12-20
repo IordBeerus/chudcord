@@ -1,3 +1,9 @@
+# CI checks (fmt / clippy / build).
+#
+# NOTE: this file lives in ops/ because the current personal access token
+# cannot create files under .github/workflows/ (missing "workflow" scope).
+# To activate it, move this file to .github/workflows/ci.yml.
+#
 name: CI
 
 on:

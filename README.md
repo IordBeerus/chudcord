@@ -27,13 +27,28 @@ Not affiliated with Discord. Speaks Discord's public REST and gateway APIs.
 
 ## Run it on GitHub Pages
 
-The repository ships a deploy workflow (`.github/workflows/deploy.yml`) that
-builds the wasm binary in CI and publishes the static site. After the branch
-is merged:
+The site is served from the `gh-pages` branch (classic branch-based Pages
+deployment). To rebuild and republish after changes:
 
-1. Settings -> Pages -> Source: **GitHub Actions** (the PR enables this).
-2. Push to `main` (or run the *Deploy to GitHub Pages* workflow manually).
-3. Open `https://<user>.github.io/chudcord/` and paste a token.
+```bash
+cargo build --release --target wasm32-unknown-unknown
+./scripts/install-wasm-bindgen.sh
+./scripts/build-dist.sh
+git add dist && git commit -m "rebuild"   # on the gh-pages worktree
+git push origin gh-pages
+```
+
+### Optional: Actions-based deploys
+
+Ready-made workflows ship in [`ops/`](ops/) because the access token used
+to publish this repository cannot create files under
+`.github/workflows/` (missing `workflow` scope). To switch to automated
+deploys:
+
+1. Move `ops/ci.yml` and `ops/deploy.yml` to `.github/workflows/`.
+2. Settings -> Pages -> Source: **GitHub Actions**.
+3. Push to `main` - the workflow builds the wasm binary in CI and
+   publishes the site.
 
 The client talks to Discord directly from the browser - `discord.com/api`
 sends permissive CORS headers for REST and the gateway is plain WebSocket.

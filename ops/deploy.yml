@@ -1,3 +1,12 @@
+# GitHub Pages deploy workflow.
+#
+# NOTE: this file lives in ops/ because the current personal access token
+# cannot create files under .github/workflows/ (missing "workflow" scope).
+# To activate Actions-based deploys after merging, move this file to
+# .github/workflows/deploy.yml and switch Settings -> Pages -> Source to
+# "GitHub Actions". Until then the site is served from the gh-pages branch
+# (updated by running ./scripts/build-dist.sh and pushing dist/ to gh-pages).
+#
 name: Deploy to GitHub Pages
 
 on:
