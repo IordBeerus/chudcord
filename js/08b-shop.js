@@ -143,9 +143,10 @@ function shopFeaturedHtml() {
     </section>
     <h3 class="shop-sec-h">Featured</h3>
     <div class="shop-cards">${picks.map(shopCardHtml).join('')}</div>
-    <div class="shop-promos">
-      <div class="shop-promo p1"><h3>Cozy Corner</h3><p>Soft colours, warm lights and friendly faces for a calm profile.</p><button class="shop-cta" type="button" data-shop-tab="browse" data-shop-theme-set="cozy">Take me there</button></div>
-      <div class="shop-promo p2"><h3>Crab Rave Collection</h3><p>The Crab Rave Bundle: a crab decoration, nameplate and profile frame in one click.</p><button class="shop-cta" type="button" data-shop-tab="browse" data-shop-q="crab">Take me there</button></div>
+    <div class="shop-promos shop-promos-3">
+      <div class="shop-promo p1"><h3>Zenless Zone Zero</h3><p>New Eridu style: limited decorations, nameplates and frames from the collab.</p><button class="shop-cta" type="button" data-shop-tab="browse" data-shop-theme-set="anime">Shop the collab</button></div>
+      <div class="shop-promo p2"><h3>Hello Kitty and Friends</h3><p>Sweet bows, soft pink effects and cozy frames for your profile.</p><button class="shop-cta" type="button" data-shop-tab="browse" data-shop-q="sakura">Take me there</button></div>
+      <div class="shop-promo p3"><h3>Avengers: Doomsday</h3><p>Heroic frames and effects inspired by the movie. Free in this demo.</p><button class="shop-cta" type="button" data-shop-tab="browse" data-shop-theme-set="movies">Shop now</button></div>
     </div>`;
 }
 
@@ -190,7 +191,18 @@ function shopBrowseHtml() {
 }
 
 function shopOrbsHtml() {
-  return `<div class="shop-note"><h2>${SHOP_ORB} Orbs</h2><p>You have <b>${SHOP_ORBS.toLocaleString('en-US')}</b> Orbs in this demo. On Discord, Orbs are the Shop currency. In ChudCord everything is free: nothing costs Orbs or money, and no payment is ever asked for.</p></div>
+  const catalog = shopCatalog();
+  const ids = ['frame:pf_sakura_spring', 'deco:img_cat_ears', 'np:n_2035', 'pfx:pfe_aurora_dreams', 'deco:img_angel', 'frame:neon', 'np:vid_aurora', 'deco:img_ramen_bowl', 'frame:vines', 'deco:img_aurora', 'np:vid_cosmic_guardian', 'deco:img_wizard_hat_purple'];
+  const prices = [120, 200, 350, 500, 250, 400, 450, 300, 600, 550, 700, 800];
+  let picks = ids.map((id, i) => ({ it: catalog.find((x) => x.id === id), price: prices[i % prices.length] })).filter((x) => x.it);
+  if (shopUI.orbShuffle) picks = picks.slice().reverse();
+  return `<section class="orbs-landing">
+      <div class="ol-copy"><span class="ol-kicker">ORBS</span><h2>Introducing Discord Orbs</h2><p class="ol-sub">Reward Your Play</p><p>Earn through Quests. Spend in the Shop. Orbs are the Shop currency on Discord — in ChudCord everything stays free.</p><button class="btn orbs-quest-btn" type="button" data-shop-orbs-quests>Go to Quest Home ${I.chevRight}</button></div>
+      <div class="ol-art"><span class="ol-orb o1">${SHOP_ORB}</span><span class="ol-orb o2">${SHOP_ORB}</span><span class="ol-orb o3">${SHOP_ORB}</span></div>
+    </section>
+    <div class="shop-bar"><h3 class="shop-sec-h" style="margin:0">Orbs-Worthy Popular Picks</h3><span class="grow"></span><span class="shop-count">Sort by Popular</span><button class="btn grey sm" type="button" data-shop-orbs-shuffle>${shopUI.orbShuffle ? 'Shuffle back' : 'Shuffle'}</button></div>
+    <div class="shop-cards orbs-picks">${picks.map(({ it, price }) => `<button type="button" class="shop-card${it.equipped() ? ' equipped' : ''}" data-shop-item="${esc(it.id)}" title="Equip ${esc(it.name)} (free in this demo)"><span class="sc-art sc-${it.type}">${shopItemArt(it)}${it.equipped() ? '<span class="sc-eq">Equipped</span>' : ''}<span class="orbs-excl">ORBS EXCLUSIVE</span></span><span class="sc-info"><span class="sc-name">${esc(it.name)}</span><span class="sc-price orbs-price">${SHOP_ORB}${price} Orbs <small>Free in demo</small></span></span></button>`).join('')}</div>
+    <div class="shop-orbs-note"><div><b>Orbs balance: ${SHOP_ORBS.toLocaleString('en-US')}</b><small>Everything in the Shop is free in this demo. Nothing costs Orbs or money.</small></div><button class="btn grey sm" type="button" data-shop-orbs-quests>Earn Orbs in Quests</button></div>
     <h3 class="shop-sec-h">Orb Packs (demo only)</h3>
     <div class="shop-cards">${SHOP_PACKS.map(([name, n, em]) => `<button type="button" class="shop-card" data-shop-pack="${esc(name)}" title="Demo only"><span class="sc-art sc-pack"><span class="sc-emoji">${em}</span></span><span class="sc-info"><span class="sc-name">${esc(name)}</span><span class="sc-price">${SHOP_ORB}${n} Orbs · Demo only</span></span></button>`).join('')}</div>`;
 }
@@ -231,7 +243,7 @@ function shopViewHtml() {
       <div class="shop-main">
         <header class="shop-tabs">
           <button class="shop-home" type="button" data-shop-side="friends" aria-label="Home" data-tip="Home">${SHOP_HOME_IC}</button>
-          ${tabBtn('featured', 'Featured', false)}${tabBtn('browse', 'Browse', true)}${tabBtn('orbs', 'Orbs Shop', false)}${tabBtn('games', 'Game Shops', true)}
+          ${tabBtn('featured', 'Featured', false)}<span class="shop-tab-wrap">${tabBtn('browse', 'Browse', false)}<button class="shop-tab-caret" type="button" data-shop-browse-menu aria-label="Browse categories" data-tip="Browse categories">${I.chevDown}</button></span>${tabBtn('orbs', 'Orbs Shop', false)}${tabBtn('games', 'Game Shops', true)}
           <span class="grow"></span>
           <label class="shop-search">${I.search}<input id="shopSearch" type="text" placeholder="Search the Shop" value="${esc(shopUI.q)}" aria-label="Search the Shop" spellcheck="false" autocomplete="off"></label>
           <button class="shop-heart" type="button" data-shop-act="wishlist" aria-label="Wishlist" data-tip="Wishlist">${SHOP_HEART}</button>
@@ -286,6 +298,13 @@ function closeShop() {
 }
 function onShopClick(ev) {
   const t = ev.target;
+  if (t.closest('[data-shop-orbs-quests]')) { closeShop(); if (typeof openHub === 'function') openHub('quests'); return; }
+  if (t.closest('[data-shop-orbs-shuffle]')) { shopUI.orbShuffle = !shopUI.orbShuffle; renderShop(); return; }
+  if (t.closest('[data-shop-browse-menu]')) {
+    const opts = [['decorations', 'Avatar Decorations'], ['nameplates', 'Nameplates'], ['profilefx', 'Profile Effects'], ['effects', 'Name Styles'], ['frames', 'Profile Frames'], ['bundles', 'Bundles'], ['collabs', 'Collabs'], ['all', 'Shop All']];
+    openMenu(opts.map(([k, l]) => ({ label: l, act: () => { shopUI.tab = 'browse'; shopUI.q = ''; shopUI.colors = new Set(); shopUI.themes = k === 'collabs' ? new Set(['movies']) : new Set(); shopUI.types = k === 'all' || k === 'collabs' ? new Set() : new Set([k]); shopUI.hideFilters = false; renderShop(true); } })), t.closest('[data-shop-browse-menu]'), 'bottom-start');
+    return;
+  }
   const act = t.closest('[data-shop-act]');
   if (act) {
     const a = act.dataset.shopAct;
@@ -300,9 +319,9 @@ function onShopClick(ev) {
     const k = side.dataset.shopSide;
     if (k === 'friends') { closeShop(); go({ kind: 'home' }); }
     else if (k === 'requests') toast('Message requests are empty. Nobody new has messaged you.', '📨');
-    else if (k === 'nitro') toast('Nitro Home is not part of this demo.', '🚀');
+    else if (k === 'nitro') { closeShop(); if (typeof openHub === 'function') openHub('nitro'); }
     else if (k === 'shop') { shopUI.tab = 'featured'; shopUI.q = ''; renderShop(true); }
-    else if (k === 'quests') toast('Quests are not part of this demo.', '⭐');
+    else if (k === 'quests') { closeShop(); if (typeof openHub === 'function') openHub('quests'); }
     return;
   }
   const tab = t.closest('[data-shop-tab]');

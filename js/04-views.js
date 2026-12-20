@@ -79,7 +79,7 @@ function renderSidePanel() {
   if (ui.search.open) { host.innerHTML = resultsHtml(); return; }
   if (!info && ui.membersOpen && currentServer() && state.route.kind === 'server') { host.innerHTML = membersHtml(currentServer()); return; }
   if (!ui.membersOpen || !info) { host.innerHTML = ''; return; }
-  if (info.ch.type === 'dm') host.innerHTML = `<aside class="members" style="padding:0;width:340px;flex-basis:340px;background:var(--popout)">${profileCard(info.ch.userId, { panel: true })}</aside>`;
+  if (info.ch.type === 'dm') host.innerHTML = `<aside class="members dm-prof-panel">${profileCard(info.ch.userId, { panel: true })}${typeof dmProfileExtrasHtml === 'function' ? dmProfileExtrasHtml(info.ch.userId) : ''}</aside>`;
   else if (info.server) host.innerHTML = membersHtml(info.server);
   else host.innerHTML = '';
   document.body.classList.toggle('members-drawer', document.body.classList.contains('members-drawer') && innerWidth <= 1240);

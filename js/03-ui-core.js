@@ -437,7 +437,9 @@ function renderSidebar() {
       <div class="side-scroll">
         <button class="side-row${!r.dm ? ' active' : ''}" type="button" data-act="friends">${I.friends}<span style="flex:1">Friends</span>${pendingIn ? `<span class="badge">${pendingIn}</span>` : ''}</button>
         <button class="side-row" type="button" data-act="toast" data-msg="Message requests are empty. Nobody new has messaged you." data-icon="📨">${I.mail}<span>Message Requests</span></button>
+        <button class="side-row" type="button" data-act="nitro">${I.rocket}<span style="flex:1">Nitro</span><span class="hub-new">NEW</span></button>
         <button class="side-row" type="button" data-act="shop">${I.gift}<span style="flex:1">Shop</span></button>
+        <button class="side-row" type="button" data-act="quests">${I.star}<span style="flex:1">Quests</span><span class="hub-new">NEW</span></button>
         <div class="dm-head"><span>Direct Messages</span><button class="ico-btn" type="button" data-act="new-dm" data-tip="Create DM" aria-label="Create DM">${I.plus}</button></div>
         ${state.dms.slice().sort((a, b) => (isPinned('dm:' + b) ? 1 : 0) - (isPinned('dm:' + a) ? 1 : 0)).map((id) => {
           const u = getUser(id), un = unreadOf('dm:' + id);

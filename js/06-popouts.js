@@ -18,14 +18,14 @@ function profileCard(id, o = {}) {
   const since = u.since ? new Date(u.since + 'T12:00:00').toLocaleDateString(loc(), { month: 'short', day: 'numeric', year: 'numeric' }) : '';
   const isFriend = state.friends.includes(id);
   const topBtns = isYou
-    ? `<button type="button" data-act="settings" data-sec="profiles" data-tip="Edit Profile" aria-label="Edit Profile">${I.edit}</button>`
+    ? `<button type="button" data-act="edit-profile" data-tip="Edit Profile" aria-label="Edit Profile">${I.edit}</button>`
     : `${!u.bot && !isFriend ? `<button type="button" data-act="add-friend-direct" data-uid="${esc(id)}" data-tip="Add Friend" aria-label="Add Friend">${I.invite}</button>` : ''}<button type="button" data-act="user-menu" data-uid="${esc(id)}" data-tip="More" aria-label="More">${I.more}</button>`;
   const ns = nameStyleAttrs(id);
   const pt = profileThemeAttrs(id);
   const pfFrame = profOf(id) && profOf(id).frame;
   const fa = pfFrame && typeof FRAME_ASSETS !== 'undefined' && FRAME_ASSETS[pfFrame];
   const fpb = fa ? (fa.pb || 90) : 0;
-  return `<div class="profile${frameCls(id)}${pt.cls}" role="dialog" aria-label="${esc(u.name)} profile" style="${fa ? `--fpb:${fpb}px;` : ''}${pt.style}${o.panel ? 'width:100%;border:0;border-radius:0;box-shadow:none;max-height:none;height:100%' : ''}">
+  return `<div class="profile${frameCls(id)}${pt.cls}" role="dialog" aria-label="${esc(u.name)} profile" style="${fa ? `--fpb:${fpb}px;` : ''}${pt.style}${o.panel ? 'width:100%;border:0;border-radius:0;box-shadow:none;max-height:none' : ''}">
     <div class="pf-banner" style="${esc(bannerStyleAttr(u.banner || u.color, u.bannerImg))}"><div class="pf-tbtns">${topBtns}</div>
       <div class="pf-av">${avatarHtml(id, 80, { ring: 'var(--popout)' })}</div>${bubble}</div>
     <div class="pf-body">
@@ -40,7 +40,7 @@ function profileCard(id, o = {}) {
       ${s && s.members.includes(id) ? `<div class="pf-roles">${roles}<button class="role-add" type="button" data-act="role-add" data-uid="${esc(id)}" data-tip="Add Role" aria-label="Add Role">${I.plus}</button></div>` : ''}
       ${!isYou ? `<div class="pf-sec"><h4>Note</h4><textarea class="pf-note" rows="1" data-note="${esc(id)}" placeholder="Click to add a note" maxlength="256">${esc(state.notes[id] || '')}</textarea></div>` : ''}
       ${isYou && !o.panel ? `<div class="pf-menu">
-          <button class="mi" type="button" data-act="settings" data-sec="profiles">${I.edit}<span class="mi-l">Edit Profile</span></button>
+          <button class="mi" type="button" data-act="edit-profile">${I.edit}<span class="mi-l">Edit Profile</span></button>
           <div class="m-sep"></div>
           <button class="mi" type="button" data-act="status-menu">${statusIcon(u.status)}<span class="mi-l">${esc(statusLabel(u.status))}</span><span class="mi-r">${I.chevRight}</span></button>
           <button class="mi" type="button" data-act="custom-status">${I.smile}<span class="mi-l">${u.activity ? 'Edit Custom Status' : 'Set Custom Status'}</span></button>
@@ -54,6 +54,7 @@ function profileCard(id, o = {}) {
 function userSnowflake(id) { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return String(1000000000000000000n + BigInt(h) * 9973n); }
 function openProfile(id, anchor, placement) {
   if (popoutIs('profile:' + id)) { closePopouts(); return; }
+  if (typeof openRichProfile === 'function' && id !== 'you' && state.route.kind === 'home' && state.route.dm === id) { openRichProfile(id, anchor, placement); return; }
   const pl = placement || (anchor && anchor.getBoundingClientRect && anchor.getBoundingClientRect().left > innerWidth * 0.6 ? 'left' : 'right');
   openPopout(profileCard(id), anchor, pl, { key: 'profile:' + id, onMount: bindProfile });
 }
@@ -459,7 +460,7 @@ function userMenu(id, at, placement = 'point') {
     if (!u.bot) items.push(isFriend ? { label: 'Remove Friend', danger: true, act: () => removeFriend(id) } : { label: 'Add Friend', act: () => addFriendDirect(id) });
     items.push({ label: blocked ? 'Unblock' : 'Block', danger: !blocked, act: () => toggleBlock(id) });
   } else {
-    items.push({ label: 'Edit Server Profile', icon: I.edit, act: () => openSettings('profiles') });
+    items.push({ label: 'Edit Server Profile', icon: I.edit, act: () => openProfileStudio() });
   }
   if (s && s.members.includes(id)) {
     items.push({ sep: true });
@@ -506,7 +507,7 @@ function serverDropdown(anchor) {
     { label: 'Notification Settings', icon: I.bell, act: () => toast('Notification settings for servers are demo-only. Right-click a channel to mute it.', '🔔') },
     { label: 'Privacy Settings', icon: I.shield, act: () => toast('Privacy settings are demo-only.', '🛡️') },
     { sep: true },
-    { label: 'Edit Per-server Profile', icon: I.edit, act: () => openSettings('profiles') },
+    { label: 'Edit Per-server Profile', icon: I.edit, act: () => openProfileStudio() },
     { label: 'Hide Muted Channels', check: !!state.hideMuted, act: () => { state.hideMuted = !state.hideMuted; save(); renderSidebar(); } },
     { sep: true },
     { label: 'Leave Server', icon: I.logout, danger: true, act: () => leaveServer(s.id) }

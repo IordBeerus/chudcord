@@ -30,7 +30,11 @@ const ACTIONS = {
     f.open = !f.open; save(); renderRail();
   },
   'add-server'() { createServerModal(); },
-  discover() { toast('Server discovery needs the internet. This demo is fully offline.', '🧭'); },
+  discover() { if (typeof openHub === 'function') openHub('discover'); },
+  'edit-profile'() { if (settingsEl) closeSettings(); if (shopEl) closeShop(); if (typeof closeHub === 'function') closeHub(); openProfileStudio(); },
+  nitro() { openHub('nitro'); },
+  quests() { openHub('quests'); },
+  'rich-profile'(el, ev) { if (ev) ev.stopPropagation(); openRichProfile(el.dataset.uid, el); },
   'read-all'() {
     const had = Object.keys(state.unread).length;
     state.unread = {}; ui.newBar = {}; ui.newDivider = {};
@@ -196,8 +200,8 @@ const ACTIONS = {
     ], el, 'top-start');
   },
   'toggle-silent'(el) { ui.silent = !ui.silent; el.classList.toggle('on', ui.silent); el.setAttribute('aria-pressed', String(ui.silent)); el.dataset.tip = ui.silent ? 'Silent messages: ON' : 'Silent messages: OFF'; hideTip(); toast(ui.silent ? 'Silent mode on. Your messages will not notify anyone.' : 'Silent mode off.', ui.silent ? '🌙' : '🔔'); },
-  gift() { toast('Gifts are not part of this demo, and nothing here costs money.', '🎁'); },
-  apps() { insertComposer('/'); updateAc(); },
+  gift() { openGiftNitroModal(); },
+  apps(el) { if (typeof openAppLauncher === 'function') openAppLauncher(el); else { insertComposer('/'); updateAc(); } },
   picker(el) { openPicker($('emojiBtn') || el, { tab: el.dataset.tab, mode: 'composer', placement: 'top-end' }); },
   'up-spoiler'(el) { const u = ui.uploads.find((x) => x.id === el.dataset.upid); if (u) u.spoiler = !u.spoiler; renderComposerTop(); },
   'up-remove'(el) { ui.uploads = ui.uploads.filter((x) => x.id !== el.dataset.upid); renderComposerTop(); },
@@ -318,6 +322,7 @@ document.addEventListener('keydown', (ev) => {
     if (modals.length) { closeTopModal(); ev.preventDefault(); return; }
     if (vmRec) { cancelVoiceMessage(); ev.preventDefault(); return; }
     if (shopEl) { closeShop(); ev.preventDefault(); return; }
+    if (typeof hubEl !== 'undefined' && hubEl) { closeHub(); ev.preventDefault(); return; }
     if (typeof bsEl !== 'undefined' && bsEl) { closeServerBoosts(); ev.preventDefault(); return; }
     if (ssEl) { closeServerSettings(); ev.preventDefault(); return; }
     if (settingsEl) { closeSettings(); ev.preventDefault(); return; }
@@ -354,6 +359,7 @@ $('avatarInput').addEventListener('change', (ev) => {
     URL.revokeObjectURL(url);
     afterCfgChange('profile.avatarImg');
     if (settingsEl) drawSettings();
+    if (typeof profileStudioRefresh === 'function') profileStudioRefresh();
     toast('Avatar updated.', '🖼️');
   };
   img.onerror = () => toast('Could not read that image.', '⚠️');
@@ -408,6 +414,7 @@ function applyBannerImage(data, message) {
   state.config.profile.bannerImg = data;
   afterCfgChange('profile.bannerImg');
   if (settingsEl) drawSettings();
+  if (typeof profileStudioRefresh === 'function') profileStudioRefresh();
   toast(message, '🖼️');
 }
 $('bannerInput').addEventListener('change', (ev) => {
@@ -528,7 +535,7 @@ setInterval(() => {
   applyTheme();
   renderAll();
   setTimeout(() => { checkReminders(); checkEvents(); }, 1500);
-  if (newsIsNew()) setTimeout(() => { if (!settingsEl && !modals.length && !shopEl) openSettings('whatsnew'); }, 500);
+  if (newsIsNew()) setTimeout(() => { if (!settingsEl && !modals.length && !shopEl && !(typeof hubEl !== 'undefined' && hubEl) && !(typeof stEl !== 'undefined' && stEl)) openSettings('whatsnew'); }, 500);
   document.documentElement.style.setProperty('--ua-h', $('userArea').offsetHeight + 'px');
   window.RustCordWeb = { getState: () => clone(state), setTheme, openSettings, quickSwitcher, reset: resetDemo };
 })();

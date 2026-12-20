@@ -117,8 +117,22 @@ Server Settings (server dropdown → Server Settings) has the grouped sidebar fr
 - **Invites** shows the server invite link and a demo custom link at Level 3. **Onboarding**, **Server Insights**, **Server Web Page** and **Server Template** live under Community; the Onboarding row shows ON or OFF in the sidebar.
 - New server fields (boosts, banner, traits, games, tag, tagIcon, emoji, stickers, sounds, apps, safety, access, onboarding, webPage, template, createdAt) are saved with the server and cleaned by `cleanStructure` / `serverView` in online mode. Access and Server Safety switches are saved as settings only.
 
+## Edit Profile studio, Nitro, Quests and Discover
+The **Edit Profile** button (own profile card, user menu, or Settings → Profiles) opens a 3-column studio:
+- **Left rail**: Main Profile, Display Name & Bio (fold out to edit), Nameplate, Avatar & Decoration, Banner Color, Profile Effect & Frame, Nitro preview box (Preview Nitro), Display Name Style and Theme & Banner.
+- **Center**: live profile preview with Message, Add Friend, Call and More buttons, Member Since, Roles, Connections, Note, and an optional Nitro skin.
+- **Right**: Board, Activity and Wishlist tabs. Widgets include Favorite Game, Games I Like, Games in Rotation, Want to Play and Game Stats, plus Suggested for you, Wishlist suggestions, the Add Profile Widget modal, and the My Badges and Customize Your Badges modals.
+
+The Change Avatar Decoration, Change Profile Frame, Change Profile Effect, Change Display Name Style and Change Nameplate pickers have a live preview and Apply and Cancel buttons. Cancel puts the profile back as it was. Preview Nitro adds Surprise Me and a Nitro look. Studio widgets, owned picker items, badges and wishlist are saved in `chudcord-profile-studio-v1`.
+
+The Direct Messages sidebar has **Nitro** and **Quests** rows marked NEW. **Nitro** has Home, What's New, Best of Nitro, Plans and Compare tabs, a monthly or yearly billing switch and Gift Nitro. **Quests** has All Quests and Claimed Quests tabs, Accept Quest and Play buttons, and the Orbs balance drawer; accepted quests are saved in `chudcord-quests-v1`. **Discover** (compass button in the server rail) has Servers and Apps tabs with category chips, search, sample server cards with Join buttons, and the App Directory (Featured, Games, Entertainment, Moderation and Tools, Social, Utilities). The composer app button opens the App Launcher with Recents, Promoted and Puzzle Games.
+
+In a Direct Message, the profile side panel shows Game Collection, Listening to Spotify, Wishlist and View Full Profile below the card. View Full Profile opens a wide profile with Board, Activity and Wishlist tabs, mutual friends and mutual servers.
+
+New User Settings pages: Account (Account Info, Password & Security, Account Status, Age Group, Family Center), Notifications (Overview, Sounds, Badges, Email, Advanced), Server Boost, Subscriptions, Gift Inventory, Billing, Nitro, Registered Games, Activity Privacy, Game Overlay, Connected Apps (Connections, Authorized Apps), Experiments, Build Overrides and Developer Options.
+
 ## Shop
-The Shop is its own screen, not part of User Settings. Open it with the **Shop** row in the Direct Messages sidebar. It has four tabs: **Featured**, **Browse** (search, sort and filters for item type, colour and theme), **Orbs Shop** and **Game Shops**. The Browse tab lists every avatar decoration, nameplate, profile effect, name style (Name Styles), profile frame and bundle. Click an item to equip it; profile frames and profile effects draw over your profile card. Everything is free in this demo.
+The Shop is its own screen, not part of User Settings. Open it with the **Shop** row in the Direct Messages sidebar. It has four tabs: **Featured** (with three collab promos), **Browse** (search, sort and filters for item type, colour and theme; the caret next to Browse opens a jump menu for Avatar Decorations, Nameplates, Profile Effects, Name Styles, Profile Frames, Bundles, Collabs and Shop All), **Orbs Shop** and **Game Shops**. The Orbs Shop shows the Introducing Discord Orbs banner, Orbs-exclusive picks with Orb prices and demo Orb packs. The Browse tab lists every avatar decoration, nameplate, profile effect, name style (Name Styles), profile frame and bundle. Click an item to equip it; profile frames and profile effects draw over your profile card. Everything is free in this demo.
 
 ## GIFs
 The GIF tab of the composer picker (the GIF button next to the emoji button) searches live GIFs. **Giphy** is the live provider. Google shut down the public Tenor API on June 30, 2026 (new keys stopped on January 13, 2026), so Tenor is only kept as an optional fallback for an old key. Order: **Tenor first** (if an old Tenor key is set), **Giphy next**, the built-in offline GIF library when neither answers. This copy has a Giphy key in `js/config.js`, so live GIF search works in `index.html` and in `Single File ChudCord.html`. For an online server, set `GIPHY_KEY` in the server environment so the key stays off the browser. The picker shows where the results came from: "Fetched from Tenor" or "Fetched from Giphy" with a note when Giphy had to step in. The Tenor and Giphy links open [tenor.com](https://tenor.com/) and [giphy.com](https://giphy.com/).
@@ -204,6 +218,9 @@ js/09-events-stage.js     Scheduled Events, Stage channels, reminders, Server Gu
 js/10-server-settings.js  Server Settings shell, nav, roles, moderation, audit, voice messages, profile themes
 js/10b-boosts.js          Server Boosts page and the newer Server Settings sections (profile, tag, expression, people, apps, community)
 js/11-online.js           online mode: sign-in, live sync with the server, invites, friends, typing
+js/11b-profile-studio.js  Edit Profile studio, live preview, pickers, badges and profile widgets
+js/11c-hubs.js            Nitro, Quests, Discover servers, App Directory and the composer App Launcher
+js/11d-profile-rich-settings.js  full profile popout, DM profile extras and extra User Settings pages
 js/12-main.js             click and keyboard handling, timers, start-up
 server/server.js          the chat server: HTTP API, WebSocket relay, storage
 server/package.json       server dependencies (ws), for running from server/

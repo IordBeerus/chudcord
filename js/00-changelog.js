@@ -9,6 +9,32 @@
    ========================================================================== */
 const CHANGELOG = [
   {
+    version: '2.8',
+    title: 'ChudCord Web 2.8 — Edit Profile studio, Nitro, Quests and Discover',
+    added: [
+      'New Edit Profile studio: Main Profile rail, Basics (display name, username, pronouns, bio), Nameplate, Avatar & Decoration, Banner Color swatches, Profile Effect & Frame, Display Name Style, Theme & Banner, Server Tag and My Badges, with a live profile preview and Board / Activity / Wishlist widget panel',
+      'Profile customization pickers from the recording: Change Avatar Decoration, Change Profile Frame, Change Profile Effect, Change Display Name Style (fonts, Solid/Gradient/Neon/Toon/Pop/Gummy/Prism effects, color swatches, Surprise Me) and Change Nameplate, each with live preview and Cancel / Apply',
+      'Preview Nitro mode with Surprise Me, Display Name Style, Profile Theme, Profile Banner and Animated Avatar tiles plus a Get Nitro bar',
+      'My Badges browser with category icons, badge details (STRATOMOLITE, DABBLER, STREAMING, NITRO STARTER), progress, tiers and Customize your badges',
+      'Profile widgets: Add Profile Widget (Interests and Game Stats), Games I Like, Games in Rotation, Want to Play, Game Stats, Favorite Game, Recent activity and a Wishlist tab with suggested items',
+      'Full profile popout with Board / Activity / Wishlist tabs, mutual friends and mutual servers, plus a DM profile sidebar with Game Collection, Listening to Spotify, Wishlist and View Full Profile',
+      'Nitro Home screen with Home / What\'s New / Best of Nitro / Plans / Compare tabs, monthly/yearly plans, compare table and the Gift Nitro flow',
+      'Quests screen with All Quests / Claimed Quests tabs, quest cards, Accept Quest, empty state and the Orbs balance drawer',
+      'Discover screen with Servers and Apps tabs: Gaming, Music, Entertainment, Science & Tech, Education and Student Hubs categories with joinable server cards, plus the App Directory with app categories',
+      'Composer App Launcher popover with Search Apps & Commands, Recents, Promoted and Puzzle Games, and the Discover More Apps link',
+      'New User Settings pages from the recording: Account Info / Password & Security / Account Status (age group confirm) / Family Center, Notifications Overview / Sounds / Badges / Email / Advanced, Server Boost, Subscriptions, Gift Inventory, Billing, Nitro, Registered Games, Activity Privacy, Game Overlay, Connected Apps / Authorized Apps, Experiments, Build Overrides, Developer Options, System and Messaging Permissions',
+      'Sidebar now lists Nitro and Quests with NEW tags; Shop sidebar opens Nitro Home and Quests; Shop Browse has a category menu and the Orbs Shop shows the Orbs landing hero, Orbs-exclusive picks and orb packs'
+    ],
+    changed: [
+      'Edit Profile buttons open the new studio instead of the old Profiles settings page; the classic Profiles page stays available in User Settings',
+      'Composer gift button opens the Gift Nitro dialog and the Apps button opens the App Launcher instead of typing a slash'
+    ],
+    fixed: [
+      'Profile theme, banner image and cosmetics update live in the studio preview after uploads and picker changes',
+      'Avatar, banner and profile background rules keep image borders wrapped correctly inside the studio preview, picker previews and the full profile popout'
+    ]
+  },
+  {
     version: '2.7',
     title: 'ChudCord Web 2.7 — Apple emoji and live Giphy GIFs',
     added: [

@@ -375,8 +375,11 @@ function quickSwitcher() {
    ========================================================================== */
 let settingsEl = null, settingsSec = 'account', micStream = null, micRaf = 0;
 const SET_SECTIONS = [
-  ['User Settings'], ['account', 'My Account'], ['profiles', 'Profiles'], ['privacy', 'Content & Social'],
-  ['App Settings'], ['appearance', 'Appearance'], ['accessibility', 'Accessibility'], ['voice', 'Voice & Video'], ['chat', 'Chat'], ['notifications', 'Notifications'], ['keybinds', 'Keybinds'], ['language', 'Language & Time'], ['advanced', 'Advanced'],
+  ['User Settings'], ['account', 'Account'], ['profiles', 'Profiles'], ['privacy', 'Data & Privacy'], ['messaging', 'Messaging Permissions'], ['notifications', 'Notifications'],
+  ['App Settings'], ['appearance', 'Appearance'], ['accessibility', 'Accessibility'], ['voice', 'Voice & Video'], ['system', 'System'], ['chat', 'Chat'], ['keybinds', 'Keybinds'], ['language', 'Language & Time'], ['advanced', 'Advanced'],
+  ['Billing'], ['nitro', 'Nitro'], ['serverboost', 'Server Boost'], ['subscriptions', 'Subscriptions'], ['gifts', 'Gift Inventory'], ['billing', 'Billing'],
+  ['Games & Apps'], ['registered', 'Registered Games'], ['activity', 'Activity Privacy'], ['overlay', 'Game Overlay'], ['connected', 'Connected Apps'],
+  ['Staff Only'], ['experiments', 'Experiments'], ['builds', 'Build Overrides'], ['devopts', 'Developer Options'],
   ['Rencord'], ['online', 'Online'], ['plugins', 'Plugins'], ['quickcss', 'Themes & QuickCSS'], ['backup', 'Backup & Config'],
 ];
 function openSettings(sec) {
@@ -407,7 +410,8 @@ const row = (title, sub, ctrl) => `<div class="set-row"><div class="sr-t"><b>${t
 function drawSettings() {
   if (!settingsEl) return;
   const q = (settingsEl.querySelector('#setSearch')?.value || '').toLowerCase();
-  const nav = SET_SECTIONS.map((s) => s.length === 1 ? `<div class="set-h">${esc(s[0])}</div>` : (!q || s[1].toLowerCase().includes(q)) ? `<button class="set-item${settingsSec === s[0] ? ' on' : ''}" type="button" data-sec="${s[0]}">${esc(s[1])}</button>` : '').join('');
+  const secOn = (k) => settingsSec === k || (k === 'account' && String(settingsSec).startsWith('account')) || (k === 'notifications' && String(settingsSec).startsWith('notifications')) || (k === 'connected' && String(settingsSec).startsWith('connected'));
+  const nav = SET_SECTIONS.map((s) => { if (s.length === 1) return `<div class="set-h">${esc(s[0])}</div>`; if (q && !s[1].toLowerCase().includes(q)) return ''; const on = secOn(s[0]); return `<button class="set-item${on ? ' on' : ''}" type="button" data-sec="${s[0]}">${esc(s[1])}</button>` + (on && typeof videoSettingsSubnav === 'function' ? videoSettingsSubnav(s[0]) : ''); }).join('');
   const scrollTop = settingsEl.querySelector('.set-main')?.scrollTop || 0;
   settingsEl.innerHTML = `<div class="set-side"><nav class="set-nav"><label class="set-search"><input id="setSearch" placeholder="Search" value="${esc(q)}" aria-label="Search settings">${I.search}</label>${nav}
       <div class="set-sep"></div><button class="set-item${settingsSec === 'whatsnew' ? ' on' : ''}" type="button" data-sec="whatsnew">What's New${newsIsNew() && settingsSec !== 'whatsnew' ? '<span class="news-dot">NEW</span>' : ''}</button><div class="set-sep"></div>
@@ -421,6 +425,7 @@ function drawSettings() {
   if (settingsSec === 'whatsnew' && newsIsNew()) { markNewsSeen(); renderUserArea(); }
 }
 function settingsBody(sec) {
+  if (typeof videoSettingsBody === 'function') { const extra = videoSettingsBody(sec); if (extra != null) return extra; }
   const c = state.config, p = c.profile, a = c.appearance, ch = c.chat, n = c.notif, P = c.plugins;
   switch (sec) {
     case 'account': return `<h2>My Account</h2>
@@ -600,6 +605,7 @@ async function onSettingsClick(ev) {
   const actBtn = t.closest('[data-set-act]');
   if (!actBtn) return;
   const act = actBtn.dataset.setAct;
+  if (typeof videoSettingsAction === 'function' && videoSettingsAction(act, actBtn)) return;
   switch (act) {
     case 'close': closeSettings(); break;
     case 'open-shop': closeSettings(); openShop(); break;
