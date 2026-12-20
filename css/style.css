@@ -2657,3 +2657,21 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
   .stb-age-art{width:160px}
   .stb-age-title{font-size:26px}
 }
+
+/* ===== Streaming full-size badge art (My Badges) ===== */
+.stb-stream-progress{width:100%;padding:16px 14px 12px;border-radius:14px;background:var(--chat);border:1px solid var(--border);text-align:left;margin-top:2px}
+.stb-stream-desc{font-size:14px;font-weight:600;line-height:1.4;color:var(--header);margin:0 0 12px}
+.stb-stream-div{height:1px;background:var(--border);margin:0 0 14px}
+.stb-stream-ph{font-size:15px;font-weight:700;color:var(--header);margin-bottom:12px}
+.stb-stream-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 4px}
+.stb-stream-tier{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 7px;border-radius:10px;border:1px solid transparent;color:var(--header);min-width:0;transition:border-color .12s,background .12s}
+.stb-stream-tier:hover{background:var(--active)}
+.stb-stream-tier.on{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.stb-stream-tier img{width:100%;max-width:62px;height:40px;object-fit:contain;display:block;margin-bottom:2px;pointer-events:none}
+.stb-stream-tier b{max-width:100%;font-size:11px;font-weight:700;color:var(--header);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stb-stream-tier small{font-size:10px;color:var(--muted);white-space:nowrap}
+.stb-stream-tier.locked{opacity:.42;filter:saturate(.55)}
+.stb-stream-tier.locked.on{opacity:.85;filter:none}
+@media (max-width:380px){
+  .stb-stream-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
