@@ -241,3 +241,20 @@ render.yaml               Render deploy settings
 ```
 
 The scripts are plain classic scripts that share one scope, so they must load in this order. `12-main.js` starts the app and must stay last. The app itself needs no build step.
+
+## WebAssembly port (`wasm/`)
+
+`wasm/` is a second, independent client: Discord recompiled. The whole client
+core — API models, the REST layer, the gateway protocol state machine and the
+event store — is written in Rust, compiled to WebAssembly and rendered in the
+browser by a web-sys shell. It does not wrap the JS app in an iframe and it
+loads no remote app shell: the committed artifacts in `wasm/web/` run from any
+static file server.
+
+- `wasm/crates/chudcord-core/` — platform-agnostic core (models, REST, gateway, store)
+- `wasm/crates/chudcord-wasm/` — browser shell (fetch/WS bridges, gateway I/O, DOM renderer)
+- `wasm/web/` — static shell + committed build output (`chudcord.js`, `chudcord_bg.wasm`)
+- `wasm/scripts/build.sh` — rebuilds the artifacts (rustup + wasm-bindgen-cli)
+
+Open `wasm/web/index.html` from any static server to use it; see
+`wasm/README.md` for the build steps and endpoint overrides.
