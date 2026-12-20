@@ -124,7 +124,8 @@ function drawPicker(keepScroll) {
   if (!root || !pk) return;
   const scrollTop = keepScroll && $('pkScroll') ? $('pkScroll').scrollTop : 0;
   const t = pk.tab;
-  const ph = t === 'gif' ? 'Search GIFs on Giphy' : t === 'sticker' ? 'Find the perfect sticker' : 'Find the perfect emoji';
+  const gifPh = gifCfg('giphyKey') ? 'Search GIFs on Giphy or KLIPY' : gifCfg('klipyKey') ? 'Search KLIPY' : 'Search GIFs on Giphy';
+  const ph = t === 'gif' ? gifPh : t === 'sticker' ? 'Find the perfect sticker' : 'Find the perfect emoji';
   root.innerHTML = `${pk.mode === 'composer' ? `<div class="pk-tabs" role="tablist">${[['gif', 'GIFs'], ['sticker', 'Stickers'], ['emoji', 'Emoji']].map(([k, l]) => `<button type="button" role="tab" class="${t === k ? 'on' : ''}" data-pk-tab="${k}" aria-selected="${t === k}">${l}</button>`).join('')}</div>` : ''}
     <div class="pk-head"><label class="pk-search">${I.search}<input id="pkSearch" placeholder="${ph}" value="${esc(pk.query)}" autocomplete="off" aria-label="${ph}"></label>
       ${t === 'emoji' ? `<button class="pk-tone emoji" type="button" id="pkTone" data-tip="Default Skin Tone: ${TONE_NAMES[state.skinTone]}" aria-label="Skin tone">${toned('👏')}</button>` : ''}
@@ -174,7 +175,7 @@ function pickerBody() {
         <div class="gif-cat" data-gifcat="__fav"><div class="gif sm" style="--h:45"><span class="g-emo emoji">⭐</span></div><b>Favorites${fav ? ` (${fav})` : ''}</b></div>
         <div class="gif-cat" data-gifcat="__trend"><div class="gif sm" style="--h:200"><span class="g-emo emoji">📈</span></div><b>Trending GIFs</b></div>
         ${GIF_CATS.map((c) => `<div class="gif-cat" data-gifcat="${esc(c.q)}"><div class="gif sm" style="--h:${c.h}"><span class="g-emo emoji">${c.emo}</span></div><b>${esc(c.q)}</b></div>`).join('')}</div>
-        <div class="gif-src gif-src-foot"><span>GIF search uses <a href="https://giphy.com/" target="_blank" rel="noopener noreferrer">Giphy</a> and the offline library last. (Google closed the public Tenor API on June 30, 2026.) Click ☆ on a GIF to save it to Favorites.</span></div>`;
+        <div class="gif-src gif-src-foot"><span>GIF search uses <a href="https://giphy.com/" target="_blank" rel="noopener noreferrer">Giphy</a>, <a href="https://klipy.com/" target="_blank" rel="noopener noreferrer">Klipy</a> and the offline library last. (Google closed the public Tenor API on June 30, 2026.) Click ☆ on a GIF to save it to Favorites.</span></div>`;
     }
     const back = pk.gifCat ? `<button class="gif-back" type="button" data-gifback>${I.chevLeft}${esc(pk.gifCat === '__fav' ? 'Favorites' : pk.gifCat === '__trend' ? 'Trending GIFs' : pk.gifCat)}</button>` : '';
     if (pk.gifCat === '__fav') {

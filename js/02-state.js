@@ -115,7 +115,7 @@ function sanitizeMessages(raw, seed) {
         if (o.gif && typeof o.gif === 'object') {
           const g = { label: String(o.gif.label || 'GIF').slice(0, 100), emo: typeof o.gif.emo === 'string' ? o.gif.emo.slice(0, 16) : '', h: Number.isFinite(+o.gif.h) ? +o.gif.h : 0 };
           const u = safeGifUrl(o.gif.url);
-          if (u) { g.url = u; g.prev = safeGifUrl(o.gif.prev) || u; g.source = o.gif.source === 'giphy' ? 'giphy' : 'tenor'; g.w = Math.max(0, Math.round(+o.gif.w || 0)); g.ht = Math.max(0, Math.round(+o.gif.ht || 0)); }
+          if (u) { g.url = u; g.prev = safeGifUrl(o.gif.prev) || u; g.source = o.gif.source === 'giphy' ? 'giphy' : o.gif.source === 'klipy' ? 'klipy' : 'tenor'; g.w = Math.max(0, Math.round(+o.gif.w || 0)); g.ht = Math.max(0, Math.round(+o.gif.ht || 0)); }
           o.gif = g;
         }
         return o;
@@ -165,11 +165,11 @@ function loadState() {
   if (Array.isArray(saved.order)) s.order = saved.order.filter((x) => typeof x === 'string');
   s.messages = sanitizeMessages(saved.messages, base.messages);
   for (const key of ['dms', 'friends', 'blocked', 'emojiFreq', 'saved', 'pinnedCh']) if (Array.isArray(saved[key])) s[key] = saved[key].filter((x) => typeof x === 'string').slice(0, 200);
-  /* GIF favorites: old plain labels (strings) become offline favorites; live GIFs keep their Tenor/Giphy links */
+  /* GIF favorites: old plain labels (strings) become offline favorites; live GIFs keep their Tenor/Giphy/Klipy links */
   s.gifFavs = Array.isArray(saved.gifFavs) ? saved.gifFavs.map((x) => {
     if (typeof x === 'string') { const off = gifResults('').find((g) => g.label === x); return off ? { id: off.id, source: 'offline', label: off.label, emo: off.emo, h: off.h } : null; }
     if (!x || typeof x !== 'object' || typeof x.label !== 'string') return null;
-    if (x.source === 'tenor' || x.source === 'giphy') {
+    if (x.source === 'tenor' || x.source === 'giphy' || x.source === 'klipy') {
       const url = safeGifUrl(x.url); if (!url) return null;
       const raw = String(x.id || url).replace(new RegExp('^' + x.source + ':'), '');
       return { id: (x.source + ':' + raw).slice(0, 160), source: x.source, label: x.label.replace(/\s+/g, ' ').trim().slice(0, 100) || 'GIF', emo: '', h: 0, url, prev: safeGifUrl(x.prev) || url, w: Math.max(0, Math.round(+x.w || 0)), ht: Math.max(0, Math.round(+x.ht || 0)) };

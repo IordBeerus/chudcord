@@ -319,9 +319,9 @@ function gifResults(query) {
   GIF_CATS.forEach((c, ci) => GIF_VARIANTS.forEach((v, vi) => { const label = (c.q + v).toUpperCase(); pool.push({ id: 'off:' + label, source: 'offline', label, emo: c.emo, h: (c.h + vi * 23 + ci) % 360, q: c.q }); }));
   return q ? pool.filter((g) => g.q.includes(q) || g.label.toLowerCase().includes(q)) : pool;
 }
-/* Only GIF image links from Tenor or Giphy are allowed in favorites and messages */
+/* Only GIF image links from Tenor, Giphy or Klipy are allowed in favorites and messages */
 function safeGifUrl(u) {
-  return typeof u === 'string' && /^https:\/\/([a-z0-9-]+\.)*(tenor\.com|giphy\.com)\//i.test(u) ? u : '';
+  return typeof u === 'string' && /^https:\/\/([a-z0-9-]+\.)*(tenor\.com|giphy\.com|klipy\.com)\//i.test(u) ? u : '';
 }
 const STICKERS = {
   ferris: { name: 'Crab Wave', svg: '<svg viewBox="0 0 120 120"><path d="M30 62 14 44M90 62l16-18" stroke="#c13d00" stroke-width="6" stroke-linecap="round"/><circle cx="14" cy="38" r="11" fill="#f74c00"/><circle cx="106" cy="38" r="11" fill="#f74c00"/><path d="M8 33l8 7M100 33l8 7" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M28 86 12 98M92 86l16 12M38 92l-6 14M82 92l6 14" stroke="#c13d00" stroke-width="6" stroke-linecap="round"/><ellipse cx="60" cy="74" rx="38" ry="24" fill="#f74c00"/><path d="M50 52v-12M70 52v-12" stroke="#c13d00" stroke-width="4"/><circle cx="50" cy="38" r="8" fill="#fff"/><circle cx="70" cy="38" r="8" fill="#fff"/><circle cx="51" cy="39" r="4" fill="#1b1b1b"/><circle cx="71" cy="39" r="4" fill="#1b1b1b"/><path d="M48 78q12 10 24 0" stroke="#6e1a00" stroke-width="4" fill="none" stroke-linecap="round"/></svg>' },

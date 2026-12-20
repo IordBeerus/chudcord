@@ -2732,15 +2732,19 @@ body.light .ns-x-prism{background:linear-gradient(90deg,#c62828,#9c5700,#0f7a3e,
  */
 window.CHUDCORD = {
   server: '',
-  // Keys for live GIF search in the GIF picker. Giphy is the live provider.
-  // Google shut down the public Tenor API on June 30, 2026, so Tenor only
-  // stays as an optional fallback for an old key. With no working key the
-  // offline GIF library is used. When you run the ChudCord server, set
-  // GIPHY_KEY on the server instead; the key then stays off the browser.
+  // Keys for live GIF search in the GIF picker. Giphy is the live provider,
+  // with Klipy as a second provider and an old Tenor key as an optional
+  // fallback (Google shut down the public Tenor API on June 30, 2026).
+  // Klipy asks that requests come from the end-user browser, so its key is
+  // only used here, not on the server. With no working key the offline GIF
+  // library is used. When you run the ChudCord server, set GIPHY_KEY on the
+  // server instead; the key then stays off the browser.
   //   Giphy key: https://developers.giphy.com/dashboard/
-  // This key is visible to anyone who opens the page or the single file.
+  //   Klipy key: https://partner.klipy.com/
+  // These keys are visible to anyone who opens the page or the single file.
   tenorKey: '',
-  giphyKey: 'EtPPpbRaIa9CCaTgcGFarHkIMEppQNyU'
+  giphyKey: 'EtPPpbRaIa9CCaTgcGFarHkIMEppQNyU',
+  klipyKey: 'w6TwkcecYXqZ3bLgRD0Qjz9NF7I45YEGhVHbAIkfSpQ4RRS3oXxf0k344Egx42Sz'
 };
 (() => {
 'use strict';
@@ -4192,6 +4196,7 @@ const CHANGELOG = [
       'Profile customization pickers from the recording: Change Avatar Decoration, Change Profile Frame, Change Profile Effect, Change Display Name Style (fonts, Solid/Gradient/Neon/Toon/Pop/Gummy/Prism effects, color swatches, Surprise Me) and Change Nameplate, each with live preview and Cancel / Apply',
       'Preview Nitro mode with Surprise Me, Display Name Style, Profile Theme, Profile Banner and Animated Avatar tiles plus a Get Nitro bar',
       'My Badges browser with full-size Account Age badges (Seed to Primordial) and Streaming badges (Newcomer to Phenomenon) using real SVG art, with rarity labels, unlock info, tier cards, progress and the Streaming progress grid, plus category icons, badge details (DABBLER, NITRO STARTER) and Customize your badges',
+      'Klipy GIF search added as a second live provider after Giphy: results, trending, categories, Favorites and chat messages work with Klipy, the picker shows "Fetched from Klipy" with a link to klipy.com, and the key is klipyKey in js/config.js (browser only, because Klipy asks for client-side requests)',
       'Profile widgets: Add Profile Widget (Interests and Game Stats), Games I Like, Games in Rotation, Want to Play, Game Stats, Favorite Game, Recent activity and a Wishlist tab with suggested items',
       'Full profile popout with Board / Activity / Wishlist tabs, mutual friends and mutual servers, plus a DM profile sidebar with Game Collection, Listening to Spotify, Wishlist and View Full Profile',
       'Nitro Home screen with Home / What\'s New / Best of Nitro / Plans / Compare tabs, monthly/yearly plans, compare table and the Gift Nitro flow',
@@ -4707,9 +4712,9 @@ function gifResults(query) {
   GIF_CATS.forEach((c, ci) => GIF_VARIANTS.forEach((v, vi) => { const label = (c.q + v).toUpperCase(); pool.push({ id: 'off:' + label, source: 'offline', label, emo: c.emo, h: (c.h + vi * 23 + ci) % 360, q: c.q }); }));
   return q ? pool.filter((g) => g.q.includes(q) || g.label.toLowerCase().includes(q)) : pool;
 }
-/* Only GIF image links from Tenor or Giphy are allowed in favorites and messages */
+/* Only GIF image links from Tenor, Giphy or Klipy are allowed in favorites and messages */
 function safeGifUrl(u) {
-  return typeof u === 'string' && /^https:\/\/([a-z0-9-]+\.)*(tenor\.com|giphy\.com)\//i.test(u) ? u : '';
+  return typeof u === 'string' && /^https:\/\/([a-z0-9-]+\.)*(tenor\.com|giphy\.com|klipy\.com)\//i.test(u) ? u : '';
 }
 const STICKERS = {
   ferris: { name: 'Crab Wave', svg: '<svg viewBox="0 0 120 120"><path d="M30 62 14 44M90 62l16-18" stroke="#c13d00" stroke-width="6" stroke-linecap="round"/><circle cx="14" cy="38" r="11" fill="#f74c00"/><circle cx="106" cy="38" r="11" fill="#f74c00"/><path d="M8 33l8 7M100 33l8 7" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M28 86 12 98M92 86l16 12M38 92l-6 14M82 92l6 14" stroke="#c13d00" stroke-width="6" stroke-linecap="round"/><ellipse cx="60" cy="74" rx="38" ry="24" fill="#f74c00"/><path d="M50 52v-12M70 52v-12" stroke="#c13d00" stroke-width="4"/><circle cx="50" cy="38" r="8" fill="#fff"/><circle cx="70" cy="38" r="8" fill="#fff"/><circle cx="51" cy="39" r="4" fill="#1b1b1b"/><circle cx="71" cy="39" r="4" fill="#1b1b1b"/><path d="M48 78q12 10 24 0" stroke="#6e1a00" stroke-width="4" fill="none" stroke-linecap="round"/></svg>' },
@@ -4874,7 +4879,7 @@ function sanitizeMessages(raw, seed) {
         if (o.gif && typeof o.gif === 'object') {
           const g = { label: String(o.gif.label || 'GIF').slice(0, 100), emo: typeof o.gif.emo === 'string' ? o.gif.emo.slice(0, 16) : '', h: Number.isFinite(+o.gif.h) ? +o.gif.h : 0 };
           const u = safeGifUrl(o.gif.url);
-          if (u) { g.url = u; g.prev = safeGifUrl(o.gif.prev) || u; g.source = o.gif.source === 'giphy' ? 'giphy' : 'tenor'; g.w = Math.max(0, Math.round(+o.gif.w || 0)); g.ht = Math.max(0, Math.round(+o.gif.ht || 0)); }
+          if (u) { g.url = u; g.prev = safeGifUrl(o.gif.prev) || u; g.source = o.gif.source === 'giphy' ? 'giphy' : o.gif.source === 'klipy' ? 'klipy' : 'tenor'; g.w = Math.max(0, Math.round(+o.gif.w || 0)); g.ht = Math.max(0, Math.round(+o.gif.ht || 0)); }
           o.gif = g;
         }
         return o;
@@ -4924,11 +4929,11 @@ function loadState() {
   if (Array.isArray(saved.order)) s.order = saved.order.filter((x) => typeof x === 'string');
   s.messages = sanitizeMessages(saved.messages, base.messages);
   for (const key of ['dms', 'friends', 'blocked', 'emojiFreq', 'saved', 'pinnedCh']) if (Array.isArray(saved[key])) s[key] = saved[key].filter((x) => typeof x === 'string').slice(0, 200);
-  /* GIF favorites: old plain labels (strings) become offline favorites; live GIFs keep their Tenor/Giphy links */
+  /* GIF favorites: old plain labels (strings) become offline favorites; live GIFs keep their Tenor/Giphy/Klipy links */
   s.gifFavs = Array.isArray(saved.gifFavs) ? saved.gifFavs.map((x) => {
     if (typeof x === 'string') { const off = gifResults('').find((g) => g.label === x); return off ? { id: off.id, source: 'offline', label: off.label, emo: off.emo, h: off.h } : null; }
     if (!x || typeof x !== 'object' || typeof x.label !== 'string') return null;
-    if (x.source === 'tenor' || x.source === 'giphy') {
+    if (x.source === 'tenor' || x.source === 'giphy' || x.source === 'klipy') {
       const url = safeGifUrl(x.url); if (!url) return null;
       const raw = String(x.id || url).replace(new RegExp('^' + x.source + ':'), '');
       return { id: (x.source + ':' + raw).slice(0, 160), source: x.source, label: x.label.replace(/\s+/g, ' ').trim().slice(0, 100) || 'GIF', emo: '', h: 0, url, prev: safeGifUrl(x.prev) || url, w: Math.max(0, Math.round(+x.w || 0)), ht: Math.max(0, Math.round(+x.ht || 0)) };
@@ -6501,7 +6506,7 @@ const COMMANDS = [
   { name: 'me', desc: 'Displays text with emphasis.', arg: 'message' },
   { name: 'spoiler', desc: 'Marks your message as a spoiler.', arg: 'message' },
   { name: 'nick', desc: 'Change your nickname on this server.', arg: 'new nickname' },
-  { name: 'gif', desc: 'Send a GIF from the offline library. Use the GIF button for Tenor and Giphy search.', arg: 'search' },
+  { name: 'gif', desc: 'Send a GIF from the offline library. Use the GIF button for Giphy, Klipy and Tenor search.', arg: 'search' },
   { name: 'flip', desc: 'Flip a coin.' },
   { name: 'roll', desc: 'Roll a die. Try /roll 20.', arg: 'sides' },
   { name: 'theme', desc: 'Switch theme: light, ash, dark, onyx, navy, or a Nitro color such as Midnight Blurple.', arg: 'name' },
@@ -7309,7 +7314,8 @@ function drawPicker(keepScroll) {
   if (!root || !pk) return;
   const scrollTop = keepScroll && $('pkScroll') ? $('pkScroll').scrollTop : 0;
   const t = pk.tab;
-  const ph = t === 'gif' ? 'Search GIFs on Giphy' : t === 'sticker' ? 'Find the perfect sticker' : 'Find the perfect emoji';
+  const gifPh = gifCfg('giphyKey') ? 'Search GIFs on Giphy or KLIPY' : gifCfg('klipyKey') ? 'Search KLIPY' : 'Search GIFs on Giphy';
+  const ph = t === 'gif' ? gifPh : t === 'sticker' ? 'Find the perfect sticker' : 'Find the perfect emoji';
   root.innerHTML = `${pk.mode === 'composer' ? `<div class="pk-tabs" role="tablist">${[['gif', 'GIFs'], ['sticker', 'Stickers'], ['emoji', 'Emoji']].map(([k, l]) => `<button type="button" role="tab" class="${t === k ? 'on' : ''}" data-pk-tab="${k}" aria-selected="${t === k}">${l}</button>`).join('')}</div>` : ''}
     <div class="pk-head"><label class="pk-search">${I.search}<input id="pkSearch" placeholder="${ph}" value="${esc(pk.query)}" autocomplete="off" aria-label="${ph}"></label>
       ${t === 'emoji' ? `<button class="pk-tone emoji" type="button" id="pkTone" data-tip="Default Skin Tone: ${TONE_NAMES[state.skinTone]}" aria-label="Skin tone">${toned('👏')}</button>` : ''}
@@ -7359,7 +7365,7 @@ function pickerBody() {
         <div class="gif-cat" data-gifcat="__fav"><div class="gif sm" style="--h:45"><span class="g-emo emoji">⭐</span></div><b>Favorites${fav ? ` (${fav})` : ''}</b></div>
         <div class="gif-cat" data-gifcat="__trend"><div class="gif sm" style="--h:200"><span class="g-emo emoji">📈</span></div><b>Trending GIFs</b></div>
         ${GIF_CATS.map((c) => `<div class="gif-cat" data-gifcat="${esc(c.q)}"><div class="gif sm" style="--h:${c.h}"><span class="g-emo emoji">${c.emo}</span></div><b>${esc(c.q)}</b></div>`).join('')}</div>
-        <div class="gif-src gif-src-foot"><span>GIF search uses <a href="https://giphy.com/" target="_blank" rel="noopener noreferrer">Giphy</a> and the offline library last. (Google closed the public Tenor API on June 30, 2026.) Click ☆ on a GIF to save it to Favorites.</span></div>`;
+        <div class="gif-src gif-src-foot"><span>GIF search uses <a href="https://giphy.com/" target="_blank" rel="noopener noreferrer">Giphy</a>, <a href="https://klipy.com/" target="_blank" rel="noopener noreferrer">Klipy</a> and the offline library last. (Google closed the public Tenor API on June 30, 2026.) Click ☆ on a GIF to save it to Favorites.</span></div>`;
     }
     const back = pk.gifCat ? `<button class="gif-back" type="button" data-gifback>${I.chevLeft}${esc(pk.gifCat === '__fav' ? 'Favorites' : pk.gifCat === '__trend' ? 'Trending GIFs' : pk.gifCat)}</button>` : '';
     if (pk.gifCat === '__fav') {
@@ -7739,13 +7745,15 @@ function roleAddMenu(id, anchor) {
 /* ============================================================================
    GIF search and favorites.
 
-   Giphy is the live provider. Tenor is kept only as an optional old fallback
-   (Google closed the public Tenor API on June 30, 2026). The offline library
-   is used last, when no GIF source answers.
+   Giphy is the live provider and Klipy is a second provider. Tenor is kept
+   only as an optional old fallback (Google closed the public Tenor API on
+   June 30, 2026). The offline library is used last, when no GIF source answers.
    Live GIFs need one of these:
    - the ChudCord server running with GIPHY_KEY (and/or an old TENOR_KEY) set;
      the server's /api/gif tries Tenor only when TENOR_KEY is set, then Giphy, or
-   - keys in js/config.js: window.CHUDCORD = { tenorKey: '...', giphyKey: '...' }.
+   - keys in js/config.js: window.CHUDCORD = { tenorKey: '...', giphyKey: '...', klipyKey: '...' }.
+   Klipy asks that API requests come from the end-user browser, so Klipy is
+   called directly from the page and is not part of the server proxy.
 
    Favorites are stored in state.gifFavs as { id, source, label, emo, h, url, prev }.
    ========================================================================== */
@@ -7762,9 +7770,9 @@ function gifProxyBase() {
   return /^https?:$/.test(location.protocol) ? location.origin : '';
 }
 function gifId(g) { return g && g.id ? String(g.id) : 'off:' + String((g && g.label) || ''); }
-function gifIsRemote(g) { return !!g && (g.source === 'tenor' || g.source === 'giphy') && !!safeGifUrl(g.url); }
-function gifSourceName(src) { return src === 'tenor' ? 'Tenor' : src === 'giphy' ? 'Giphy' : 'offline library'; }
-function gifSourceHome(src) { return src === 'tenor' ? 'https://tenor.com/' : src === 'giphy' ? 'https://giphy.com/' : ''; }
+function gifIsRemote(g) { return !!g && (g.source === 'tenor' || g.source === 'giphy' || g.source === 'klipy') && !!safeGifUrl(g.url); }
+function gifSourceName(src) { return src === 'tenor' ? 'Tenor' : src === 'giphy' ? 'Giphy' : src === 'klipy' ? 'Klipy' : 'offline library'; }
+function gifSourceHome(src) { return src === 'tenor' ? 'https://tenor.com/' : src === 'giphy' ? 'https://giphy.com/' : src === 'klipy' ? 'https://klipy.com/' : ''; }
 function gifPrefixId(src, raw) { return (src + ':' + String(raw || '').replace(new RegExp('^' + src + ':'), '')).slice(0, 160); }
 
 function gifCleanRemote(x, src) {
@@ -7847,6 +7855,30 @@ async function gifFromGiphy(q, trending) {
   return { source: 'giphy', list, note: '' };
 }
 
+/* 4. Klipy API directly from the browser (needs CHUDCORD.klipyKey) */
+async function gifFromKlipy(q, trending) {
+  const key = gifCfg('klipyKey');
+  if (!key) throw new Error('no Klipy key');
+  const p = new URLSearchParams({ page: '1', per_page: String(GIF_LIMIT), content_filter: 'high', format_filter: 'gif,webp' });
+  if (!trending) p.set('q', q);
+  const j = await gifJson('https://api.klipy.com/api/v1/' + encodeURIComponent(key) + '/gifs/' + (trending ? 'trending' : 'search') + '?' + p.toString());
+  const arr = j && j.data && Array.isArray(j.data.data) ? j.data.data : [];
+  const one = (size, pref) => {
+    if (!size || typeof size !== 'object') return {};
+    const order = pref === 'webp' ? [size.webp, size.gif] : [size.gif, size.webp];
+    for (const f of order) if (f && typeof f.url === 'string') return f;
+    return {};
+  };
+  const list = arr.map((it) => {
+    const f = it && it.file && typeof it.file === 'object' ? it.file : {};
+    const full = one(f.md || f.hd || f.sm || f.xs, 'gif');
+    const small = one(f.sm || f.xs || f.md || f.hd, 'webp');
+    return gifCleanRemote({ id: it.id || it.slug, label: it.title || it.slug || 'GIF', url: full.url, prev: small.url, w: full.width, ht: full.height }, 'klipy');
+  }).filter(Boolean);
+  if (!list.length) throw new Error('no results');
+  return { source: 'klipy', list, note: '' };
+}
+
 function gifFetch(q, trending) {
   const qq = String(q || '').trim();
   const key = trending ? 'trend' : 'q:' + qq.toLowerCase();
@@ -7859,7 +7891,7 @@ function gifFetch(q, trending) {
     return out;
   };
   return (async () => {
-    const hadProxy = !!gifProxyBase(), hadTenor = !!gifCfg('tenorKey'), hadGiphy = !!gifCfg('giphyKey');
+    const hadProxy = !!gifProxyBase(), hadTenor = !!gifCfg('tenorKey'), hadGiphy = !!gifCfg('giphyKey'), hadKlipy = !!gifCfg('klipyKey');
     let proxyMsg = '';
     /* Server proxy first. With no Tenor key set, Tenor is skipped at once. */
     try {
@@ -7872,11 +7904,16 @@ function gifFetch(q, trending) {
     try {
       const r = await gifFromGiphy(qq, trending);
       return store('giphy', r.list, hadTenor ? 'Tenor did not answer, so these come from Giphy.' : '');
+    } catch (e) { /* fall back to Klipy */ }
+    try {
+      const r = await gifFromKlipy(qq, trending);
+      const note = hadTenor && !hadGiphy ? 'Tenor did not answer, so these come from Klipy.' : hadGiphy ? 'Giphy did not answer, so these come from Klipy.' : '';
+      return store('klipy', r.list, note);
     } catch (e) { /* fall back to the offline library */ }
     const list = trending ? gifResults('').filter((_, i) => i % 6 === 0) : gifResults(qq);
-    const note = proxyMsg || (hadProxy || hadTenor || hadGiphy
-      ? 'Tenor and Giphy could not be reached, so this is the offline library.'
-      : 'No Tenor or Giphy key is set, so this is the offline library. Add tenorKey or giphyKey in js/config.js, or run the ChudCord server with TENOR_KEY and GIPHY_KEY.');
+    const note = proxyMsg || (hadProxy || hadTenor || hadGiphy || hadKlipy
+      ? 'Tenor, Giphy and Klipy could not be reached, so this is the offline library.'
+      : 'No Tenor, Giphy or Klipy key is set, so this is the offline library. Add tenorKey, giphyKey or klipyKey in js/config.js, or run the ChudCord server with TENOR_KEY and GIPHY_KEY.');
     return { ts: 0, source: 'offline', list, note };
   })();
 }

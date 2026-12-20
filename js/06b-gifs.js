@@ -2,13 +2,15 @@
 /* ============================================================================
    GIF search and favorites.
 
-   Giphy is the live provider. Tenor is kept only as an optional old fallback
-   (Google closed the public Tenor API on June 30, 2026). The offline library
-   is used last, when no GIF source answers.
+   Giphy is the live provider and Klipy is a second provider. Tenor is kept
+   only as an optional old fallback (Google closed the public Tenor API on
+   June 30, 2026). The offline library is used last, when no GIF source answers.
    Live GIFs need one of these:
    - the ChudCord server running with GIPHY_KEY (and/or an old TENOR_KEY) set;
      the server's /api/gif tries Tenor only when TENOR_KEY is set, then Giphy, or
-   - keys in js/config.js: window.CHUDCORD = { tenorKey: '...', giphyKey: '...' }.
+   - keys in js/config.js: window.CHUDCORD = { tenorKey: '...', giphyKey: '...', klipyKey: '...' }.
+   Klipy asks that API requests come from the end-user browser, so Klipy is
+   called directly from the page and is not part of the server proxy.
 
    Favorites are stored in state.gifFavs as { id, source, label, emo, h, url, prev }.
    ========================================================================== */
@@ -25,9 +27,9 @@ function gifProxyBase() {
   return /^https?:$/.test(location.protocol) ? location.origin : '';
 }
 function gifId(g) { return g && g.id ? String(g.id) : 'off:' + String((g && g.label) || ''); }
-function gifIsRemote(g) { return !!g && (g.source === 'tenor' || g.source === 'giphy') && !!safeGifUrl(g.url); }
-function gifSourceName(src) { return src === 'tenor' ? 'Tenor' : src === 'giphy' ? 'Giphy' : 'offline library'; }
-function gifSourceHome(src) { return src === 'tenor' ? 'https://tenor.com/' : src === 'giphy' ? 'https://giphy.com/' : ''; }
+function gifIsRemote(g) { return !!g && (g.source === 'tenor' || g.source === 'giphy' || g.source === 'klipy') && !!safeGifUrl(g.url); }
+function gifSourceName(src) { return src === 'tenor' ? 'Tenor' : src === 'giphy' ? 'Giphy' : src === 'klipy' ? 'Klipy' : 'offline library'; }
+function gifSourceHome(src) { return src === 'tenor' ? 'https://tenor.com/' : src === 'giphy' ? 'https://giphy.com/' : src === 'klipy' ? 'https://klipy.com/' : ''; }
 function gifPrefixId(src, raw) { return (src + ':' + String(raw || '').replace(new RegExp('^' + src + ':'), '')).slice(0, 160); }
 
 function gifCleanRemote(x, src) {
@@ -110,6 +112,30 @@ async function gifFromGiphy(q, trending) {
   return { source: 'giphy', list, note: '' };
 }
 
+/* 4. Klipy API directly from the browser (needs CHUDCORD.klipyKey) */
+async function gifFromKlipy(q, trending) {
+  const key = gifCfg('klipyKey');
+  if (!key) throw new Error('no Klipy key');
+  const p = new URLSearchParams({ page: '1', per_page: String(GIF_LIMIT), content_filter: 'high', format_filter: 'gif,webp' });
+  if (!trending) p.set('q', q);
+  const j = await gifJson('https://api.klipy.com/api/v1/' + encodeURIComponent(key) + '/gifs/' + (trending ? 'trending' : 'search') + '?' + p.toString());
+  const arr = j && j.data && Array.isArray(j.data.data) ? j.data.data : [];
+  const one = (size, pref) => {
+    if (!size || typeof size !== 'object') return {};
+    const order = pref === 'webp' ? [size.webp, size.gif] : [size.gif, size.webp];
+    for (const f of order) if (f && typeof f.url === 'string') return f;
+    return {};
+  };
+  const list = arr.map((it) => {
+    const f = it && it.file && typeof it.file === 'object' ? it.file : {};
+    const full = one(f.md || f.hd || f.sm || f.xs, 'gif');
+    const small = one(f.sm || f.xs || f.md || f.hd, 'webp');
+    return gifCleanRemote({ id: it.id || it.slug, label: it.title || it.slug || 'GIF', url: full.url, prev: small.url, w: full.width, ht: full.height }, 'klipy');
+  }).filter(Boolean);
+  if (!list.length) throw new Error('no results');
+  return { source: 'klipy', list, note: '' };
+}
+
 function gifFetch(q, trending) {
   const qq = String(q || '').trim();
   const key = trending ? 'trend' : 'q:' + qq.toLowerCase();
@@ -122,7 +148,7 @@ function gifFetch(q, trending) {
     return out;
   };
   return (async () => {
-    const hadProxy = !!gifProxyBase(), hadTenor = !!gifCfg('tenorKey'), hadGiphy = !!gifCfg('giphyKey');
+    const hadProxy = !!gifProxyBase(), hadTenor = !!gifCfg('tenorKey'), hadGiphy = !!gifCfg('giphyKey'), hadKlipy = !!gifCfg('klipyKey');
     let proxyMsg = '';
     /* Server proxy first. With no Tenor key set, Tenor is skipped at once. */
     try {
@@ -135,11 +161,16 @@ function gifFetch(q, trending) {
     try {
       const r = await gifFromGiphy(qq, trending);
       return store('giphy', r.list, hadTenor ? 'Tenor did not answer, so these come from Giphy.' : '');
+    } catch (e) { /* fall back to Klipy */ }
+    try {
+      const r = await gifFromKlipy(qq, trending);
+      const note = hadTenor && !hadGiphy ? 'Tenor did not answer, so these come from Klipy.' : hadGiphy ? 'Giphy did not answer, so these come from Klipy.' : '';
+      return store('klipy', r.list, note);
     } catch (e) { /* fall back to the offline library */ }
     const list = trending ? gifResults('').filter((_, i) => i % 6 === 0) : gifResults(qq);
-    const note = proxyMsg || (hadProxy || hadTenor || hadGiphy
-      ? 'Tenor and Giphy could not be reached, so this is the offline library.'
-      : 'No Tenor or Giphy key is set, so this is the offline library. Add tenorKey or giphyKey in js/config.js, or run the ChudCord server with TENOR_KEY and GIPHY_KEY.');
+    const note = proxyMsg || (hadProxy || hadTenor || hadGiphy || hadKlipy
+      ? 'Tenor, Giphy and Klipy could not be reached, so this is the offline library.'
+      : 'No Tenor, Giphy or Klipy key is set, so this is the offline library. Add tenorKey, giphyKey or klipyKey in js/config.js, or run the ChudCord server with TENOR_KEY and GIPHY_KEY.');
     return { ts: 0, source: 'offline', list, note };
   })();
 }

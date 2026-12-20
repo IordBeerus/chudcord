@@ -138,28 +138,30 @@ New User Settings pages: Account (Account Info, Password & Security, Account Sta
 The Shop is its own screen, not part of User Settings. Open it with the **Shop** row in the Direct Messages sidebar. It has four tabs: **Featured** (with three collab promos), **Browse** (search, sort and filters for item type, colour and theme; the caret next to Browse opens a jump menu for Avatar Decorations, Nameplates, Profile Effects, Name Styles, Profile Frames, Bundles, Collabs and Shop All), **Orbs Shop** and **Game Shops**. The Orbs Shop shows the Introducing Discord Orbs banner, Orbs-exclusive picks with Orb prices and demo Orb packs. The Browse tab lists every avatar decoration, nameplate, profile effect, name style (Name Styles), profile frame and bundle. Click an item to equip it; profile frames and profile effects draw over your profile card. Everything is free in this demo.
 
 ## GIFs
-The GIF tab of the composer picker (the GIF button next to the emoji button) searches live GIFs. **Giphy** is the live provider. Google shut down the public Tenor API on June 30, 2026 (new keys stopped on January 13, 2026), so Tenor is only kept as an optional fallback for an old key. Order: **Tenor first** (if an old Tenor key is set), **Giphy next**, the built-in offline GIF library when neither answers. This copy has a Giphy key in `js/config.js`, so live GIF search works in `index.html` and in `Single File ChudCord.html`. For an online server, set `GIPHY_KEY` in the server environment so the key stays off the browser. The picker shows where the results came from: "Fetched from Tenor" or "Fetched from Giphy" with a note when Giphy had to step in. The Tenor and Giphy links open [tenor.com](https://tenor.com/) and [giphy.com](https://giphy.com/).
+The GIF tab of the composer picker (the GIF button next to the emoji button) searches live GIFs. **Giphy** is the live provider, with **Klipy** as a second provider. Google shut down the public Tenor API on June 30, 2026 (new keys stopped on January 13, 2026), so Tenor is only kept as an optional fallback for an old key. Order: **Tenor first** (if an old Tenor key is set), **Giphy next**, **Klipy next** (in the browser), the built-in offline GIF library when none answers. This copy has Giphy and Klipy keys in `js/config.js`, so live GIF search works in `index.html` and in `Single File ChudCord.html`. For an online server, set `GIPHY_KEY` in the server environment so the key stays off the browser. The picker shows where the results came from: "Fetched from Tenor", "Fetched from Giphy" or "Fetched from Klipy", with a note when a provider had to step in. The Tenor, Giphy and Klipy links open [tenor.com](https://tenor.com/), [giphy.com](https://giphy.com/) and [klipy.com](https://klipy.com/).
 
 Live GIFs need an API key. There are two ways to give it:
 
-1. **Server keys (best).** Set `GIPHY_KEY` on the ChudCord server (an old `TENOR_KEY` is optional). The page asks `GET /api/gif?q=…` (or `?trending=1`) on its own server and the keys never reach the browser. The server tries Tenor first only when a Tenor key is set, then Giphy, and caches answers for 10 minutes.
+1. **Server keys (best).** Set `GIPHY_KEY` on the ChudCord server (an old `TENOR_KEY` is optional). The page asks `GET /api/gif?q=…` (or `?trending=1`) on its own server and the keys never reach the browser. The server tries Tenor first only when a Tenor key is set, then Giphy, and caches answers for 10 minutes. Klipy is not part of the server proxy because Klipy's API terms ask that requests come from the end-user browser; it uses `klipyKey` in `js/config.js` instead.
    - Tenor key: no longer offered (the Tenor API closed on June 30, 2026). An existing Tenor key still works as a fallback if Tenor keeps it active.
    - Giphy key: create an app at https://developers.giphy.com/dashboard/.
+   - Klipy key: create an app at https://partner.klipy.com/ and put the key in `klipyKey` in `js/config.js` (browser only).
 2. **Browser keys (for static hosting or the single file).** Edit `js/config.js`:
 
 ```js
 window.CHUDCORD = {
   server: '',
   tenorKey: 'YOUR_TENOR_KEY',
-  giphyKey: 'YOUR_GIPHY_KEY'
+  giphyKey: 'YOUR_GIPHY_KEY',
+  klipyKey: 'YOUR_KLIPY_KEY'
 };
 ```
 
-With browser keys the page calls `https://tenor.googleapis.com/v2/search` (or `featured`) when a Tenor key is set, then `https://api.giphy.com/v1/gifs/search` (or `trending`) directly. When you edit `js/config.js`, rebuild `Single File ChudCord.html` to include the new config. The key in `js/config.js` is visible to anyone who opens the page, the single file or the public repo, so rotate it in Giphy and use the server `GIPHY_KEY` for a hosted server if you want to keep it private. Without any working key the picker uses the offline GIF library and says so.
+With browser keys the page calls `https://tenor.googleapis.com/v2/search` (or `featured`) when a Tenor key is set, then `https://api.giphy.com/v1/gifs/search` (or `trending`) when a Giphy key is set, then `https://api.klipy.com/api/v1/{key}/gifs/search` (or `trending`) when a Klipy key is set, all directly from the page. When a Klipy key is set, the GIF search box says "Search GIFs on Giphy or KLIPY" (or "Search KLIPY" when there is no Giphy key), and the picker footer links to Giphy and Klipy. When you edit `js/config.js`, rebuild `Single File ChudCord.html` to include the new config. The keys in `js/config.js` are visible to anyone who opens the page, the single file or the public repo, so rotate them in Giphy or Klipy and use the server `GIPHY_KEY` for a hosted server if you want to keep it private. Without any working key the picker uses the offline GIF library and says so.
 
-**Favorites:** every GIF result has a star button. Click it to save the GIF to Favorites; open **Favorites** at the top of the GIF tab and click a saved GIF to send it again (click the filled star to remove it). Favorites hold up to 100 GIFs and are saved in the browser with the rest of the local state, so they survive reloads. Live GIF favorites keep their Tenor/Giphy image links; if a link stops working, the browser shows the GIF name in place of the picture.
+**Favorites:** every GIF result has a star button. Click it to save the GIF to Favorites; open **Favorites** at the top of the GIF tab and click a saved GIF to send it again (click the filled star to remove it). Favorites hold up to 100 GIFs and are saved in the browser with the rest of the local state, so they survive reloads. Live GIF favorites keep their Tenor/Giphy/Klipy image links; if a link stops working, the browser shows the GIF name in place of the picture.
 
-The `/gif` slash command still sends from the offline library only. Use the GIF button for Giphy search.
+The `/gif` slash command still sends from the offline library only. Use the GIF button for Giphy, Klipy and Tenor search.
 
 ## Link previews
 When a message has a link and no embed of its own, ChudCord turns the first link into a Discord-style preview card: site name in small grey text, a clickable blue title, the description, a large preview image below, and the site colour on the left bar. The chat setting **Show embeds and preview website links** (Settings → Chat) must be on; it is on by default.
@@ -214,7 +216,7 @@ js/03-ui-core.js          avatars, toasts, tooltips, menus, popouts, modals, ser
 js/04-views.js            chat, messages, member list, search, friends, voice view
 js/05-composer.js         message box, slash commands, sending, editing, reactions, navigation
 js/06-popouts.js          profiles, emoji/GIF/sticker picker, pins, inbox, context menus
-js/06b-gifs.js            GIF search (Giphy, old Tenor key fallback, then offline) and GIF favorites
+js/06b-gifs.js            GIF search (Giphy, Klipy, old Tenor key fallback, then offline) and GIF favorites
 js/06c-links.js          link previews: page metadata, cache and simple fallback cards
 js/07-modals-settings.js  dialogs and the full-screen User Settings
 js/08-threads-forum.js    threads, forums, Super Reactions, file previews, Shop cosmetics
