@@ -1,123 +1,124 @@
-# Chudcord architecture
+# ChudCord architecture
 
 ## Big picture
 
 ```
-+--------------------------- browser ---------------------------+
++---------------------------- browser ----------------------------+
 |                                                                 |
-|  web/index.html   web/main.js          web/styles.css           |
-|  (static shell)   (wasm bootstrap)     (original theme)         |
-|        |               |                                       |
-|        +---------------+                                       |
-|                | instantiate                                    |
-|                v                                                |
-|  +---------------------------------------------------------+   |
-|  |                chudcord.wasm (Rust)                      |   |
+|  web/index.html, web/classic.html   (Classic shell)             |
+|  web/classic-main.js  -> loads pkg/chudcord.js, calls boot_classic()
+|  web/classic-bridge.js -> files, GIF search, mic/screen capture |
+|  web/classic/data/*.js -> static catalog (cosmetics, badges)    |
+|        |                                                        |
+|        v  instantiate                                           |
+|  +----------------------------------------------------------+   |
+|  |              chudcord.wasm (Rust, src/classic)           |   |
 |  |                                                          |   |
-|  |  ui::login     token entry (bot / user)                  |   |
-|  |  ui::shell     rail + sidebar + chat frame + members     |   |
-|  |  ui::chat      message rows, composer, typing            |   |
-|  |  ui::mod       dispatch glue: gateway events -> UI       |   |
-|  |  format        markdown subset -> DOM nodes              |   |
-|  |  state         guilds / channels / messages / members    |   |
-|  |  gateway       wss: identify, resume, heartbeat, dispatch|   |
-|  |  rest          fetch(): users, guilds, channels, messages |   |
-|  +---------------------------------------------------------+   |
+|  |  mod         App state, routing, render_all              |   |
+|  |  render      rail, sidebar, chat, members, voice, calls  |   |
+|  |  actions     event table and feature logic               |   |
+|  |  pages       Settings, Profile studio, Shop, Nitro, ...  |   |
+|  |  overlays    overlays, modals, menus, pickers, toasts    |   |
+|  |  state       localStorage store (rustcord-web-v2)        |   |
+|  |  online      optional accounts, REST, WebSocket sync     |   |
+|  |  data        reads the static catalog via CC_DATA        |   |
+|  +----------------------------------------------------------+   |
 +-----------------------------------------------------------------+
-        |                                   |
-        | REST (https)                      | Gateway (wss)
-        v                                   v
-  discord.com/api/v10            gateway.discord.gg/?v=10
+        |
+        | optional: REST + /ws to a ChudCord chat server
+        v
+  offline demo workspace by default
 ```
 
-Both endpoints are configurable via `?api=` / `?gw=` so the same binary can
-run against Discord or a compatible mock gateway during development.
+## Classic module map
 
-## Module map
+| Module                    | Responsibility                                                       |
+| ------------------------- | -------------------------------------------------------------------- |
+| `src/classic/mod.rs`      | `boot_classic()`, `App` and `Online` structs, overlays, routing, `render_all()` |
+| `src/classic/render.rs`   | HTML for the server rail, channel sidebar, friends home, chat view, members, voice/stage tiles, DM calls, forums and threads |
+| `src/classic/actions.rs`  | Click/input action table: messages, threads, friends, voice controls, server settings, studio, shop, backups |
+| `src/classic/pages.rs`    | Large pages: Settings, Edit Profile studio, Shop, Discover, What's New, Events, Boost, Quests, Nitro, Server Settings |
+| `src/classic/overlays.rs` | Overlay, modal, context menu and picker rendering, online account dialog |
+| `src/classic/online.rs`   | Optional online mode: register/login, REST calls, `/ws` socket, sync |
+| `src/classic/state.rs`    | Persistent local state (`rustcord-web-v2`), demo seed data, migrations |
+| `src/classic/data.rs`     | Reads the catalog globals exposed by `web/classic-bridge.js`         |
+| `web/classic-main.js`     | Module bootstrap; exposes bridge callbacks and calls `boot_classic()` |
+| `web/classic-bridge.js`   | Browser helpers: file read, GIF search, mic/screen capture, sidebar resize, and the `CC_DATA` catalog object |
+| `web/classic.css`         | Classic stylesheet                                                   |
+| `web/classic/data/`       | Catalog data: badges, cosmetics, changelog, install data, live keys  |
+| `web/assets/`             | Apple Color Emoji font, badge licences, favicon                      |
 
-| Module          | Responsibility                                                       |
-| --------------- | -------------------------------------------------------------------- |
-| `src/lib.rs`    | `boot()` entry point, panic hook, `debug_state()` console helper      |
-| `src/config.rs` | REST/gateway URLs from defaults or `?api=`/`?gw=` query params        |
-| `src/model.rs`  | Tolerant serde models for the API subset                              |
-| `src/rest.rs`   | `web_sys::fetch` client; `Bot `/bare token schemes; typed JSON decode |
-| `src/gateway.rs`| WebSocket lifecycle: HELLO, identify/resume, heartbeats, backoff      |
-| `src/state.rs`  | State store: guilds, channels, messages, members, typing, name cache  |
-| `src/format.rs` | Content formatter -> DOM nodes (text-node based, XSS-safe by design)  |
-| `src/ui/dom.rs` | Element helpers, CDN URL builders, trusted SVG icons                  |
-| `src/ui/login.rs`  | Token form, storage-backed remember-me, auto-connect              |
-| `src/ui/shell.rs`  | App layout, guild rail, sidebar, member list, user panel          |
-| `src/ui/chat.rs`   | Message list, markdown rows, embeds, composer, pagination         |
-| `src/ui/mod.rs`    | `dispatch()` event table, bootstrap REST snapshot, error handoff  |
+The root page (`web/index.html`) and `web/classic.html` both load the Classic
+shell.
 
-## Data flow
+### Data flow
 
-1. `boot()` -> login screen. On submit, `GET /users/@me` validates the token
-   (bot tokens are sent with the `Bot ` prefix, user tokens bare).
-2. On success: shell renders, `bootstrap_after_login` opens the gateway and
-   fetches `GET /users/@me/guilds`, `GET /users/@me/channels` (DMs) and
-   `GET /guilds/:id/channels` per guild, then opens the first text channel.
-3. Gateway events mutate `State`; `ui::dispatch` translates them into
-   targeted DOM updates (append/replace/remove single nodes) instead of
-   full re-renders.
-4. Sending a message POSTs to `/channels/:id/messages`; the gateway echo is
-   deduplicated by message id through `State::upsert_message`.
+1. `classic-main.js` initializes the wasm module and calls `boot_classic()`.
+2. `boot_classic()` creates `App`, loads the saved workspace from
+   `localStorage` (or seeds the demo server "ChudCord HQ" on first run), and
+   renders the shell into `#app`.
+3. User input reaches `actions::handle` through one delegated click/input
+   listener on the document. Actions change `App` state, save when needed and
+   re-render the affected regions (`render_all`, `refresh`, `render_layers`).
+4. The optional online mode adds REST calls (`online.rs`) and a WebSocket at
+   `/ws`; remote events are merged into the local state.
 
-## Gateway protocol coverage
+## Legacy token client
 
-| Opcode         | Handling                                                     |
-| -------------- | ------------------------------------------------------------ |
-| HELLO (10)     | store heartbeat interval, start interval timer                |
-| IDENTIFY (2)   | token + intents (guilds, guild messages, DMs, message content)|
-| RESUME (6)     | replay after reconnect when session id + seq are known        |
-| HEARTBEAT (1)  | sent on negotiated interval with last sequence number         |
-| RECONNECT (7)  | close socket; `on_close` schedules resume with backoff        |
-| INVALID_SESSION(9) | drop session when not resumable, reconnect                |
-| DISPATCH (0)   | see table below                                               |
+The repository also keeps the earlier Discord API client, compiled into the
+same wasm module and booted by `web/main.js` (`boot()`; no page loads it at the
+moment):
 
-Dispatch events handled: `READY`, `RESUMED`, `MESSAGE_CREATE`,
+| Module             | Responsibility                                                       |
+| ------------------ | -------------------------------------------------------------------- |
+| `src/lib.rs`       | `boot()` entry point, panic hook, `debug_state()` console helper      |
+| `src/config.rs`    | REST/gateway URLs from defaults or `?api=`/`?gw=` query params        |
+| `src/model.rs`     | Tolerant serde models for the API subset                              |
+| `src/rest.rs`      | `web_sys::fetch` client; `Bot `/bare token schemes; typed JSON decode |
+| `src/gateway.rs`   | WebSocket lifecycle: HELLO, identify/resume, heartbeats, backoff      |
+| `src/state.rs`     | State store: guilds, channels, messages, members, typing, name cache  |
+| `src/format.rs`    | Content formatter -> DOM nodes (text-node based, XSS-safe by design)  |
+| `src/ui/login.rs`  | Token form, storage-backed remember-me, auto-connect, Classic link    |
+| `src/ui/shell.rs`  | App layout, guild rail, sidebar, member list, user panel              |
+| `src/ui/chat.rs`   | Message list, markdown rows, embeds, composer, pagination             |
+| `src/ui/mod.rs`    | `dispatch()` event table, bootstrap REST snapshot, error handoff      |
+
+Gateway opcodes handled: HELLO, IDENTIFY, RESUME, HEARTBEAT, RECONNECT,
+INVALID_SESSION and DISPATCH for `READY`, `RESUMED`, `MESSAGE_CREATE`,
 `MESSAGE_UPDATE`, `MESSAGE_DELETE`, `GUILD_CREATE`, `GUILD_DELETE`,
 `CHANNEL_CREATE`, `CHANNEL_UPDATE`, `CHANNEL_DELETE`, `TYPING_START`,
-`USER_UPDATE`.
+`USER_UPDATE`. Close code 4004 (authentication failed) goes back to the login
+screen instead of retrying forever.
 
-Close code 4004 (authentication failed) surfaces the login screen with an
-error instead of retrying forever.
-
-## REST endpoints used
-
-- `GET /users/@me`
-- `GET /users/@me/guilds`
-- `GET /users/@me/channels`
-- `GET /guilds/:id/channels`
-- `GET /guilds/:id/members?limit=200` (member panel; degrades gracefully on 403)
-- `GET /channels/:id/messages?limit=50[&before=...]`
-- `POST /channels/:id/messages`
+REST endpoints used: `GET /users/@me`, `GET /users/@me/guilds`,
+`GET /users/@me/channels`, `GET /guilds/:id/channels`,
+`GET /guilds/:id/members?limit=200`, `GET /channels/:id/messages?limit=50[&before=...]`,
+`POST /channels/:id/messages`.
 
 ## Build and deploy pipeline
 
 - `scripts/install-wasm-bindgen.sh` - resolves the `wasm-bindgen` version
-  from `Cargo.lock` and installs the matching CLI release, eliminating the
-  version-drift failure mode.
-- `scripts/build-dist.sh` - copies the static shell and runs
-  `wasm-bindgen --target web` to produce `dist/` (plus `.nojekyll`).
+  from `Cargo.lock` and installs the matching CLI release.
+- `scripts/build-dist.sh` - copies the whole `web/` tree (Classic shell,
+  catalog data, fonts, badge assets) and runs `wasm-bindgen --target web` to
+  produce `dist/` (plus `.nojekyll`).
+- `scripts/publish-root.sh` - copies `dist/` to the repository root and stages
+  every deployed file, so the committed root cannot drift from the build.
+- Pages today: **Deploy from a branch**, `main` / root. The built `dist/`
+  files are copied to the repository root and committed, so every push to
+  `main` republishes the site. The same artifact is mirrored on the
+  `gh-pages` branch.
 - `ops/ci.yml` - fmt + clippy (`-D warnings`) + release build. Ships under
   `ops/` (see the note in the file) because publishing requires a token
   with the `workflow` scope to create `.github/workflows/*`; move it there
   to activate.
 - `ops/deploy.yml` - the Actions-based Pages pipeline, same story.
-- Pages today: the `dist/` output is published to the `gh-pages` branch
-  (branch-based Pages deployment).
 
 ## Concurrency model
 
-Everything runs on the wasm main thread. Event handlers and async REST
-flows run in `spawn_local` microtasks; shared state lives in
-`Rc<RefCell<App>>`. The borrow discipline is simple and enforced by design:
-
-- never hold a `RefCell` borrow across an `.await` (clone `Rest`/payloads
-  out first),
-- UI functions borrow once at the top and hand `&mut App` / `&App` down.
-
-The gateway owns its websocket and heartbeat closures; dropping `Gateway`
-(in `Drop`) clears listeners and timers, so replacing or resetting the
-connection never leaks sockets.
+Everything runs on the wasm main thread. Event handlers and async flows run
+in `spawn_local` microtasks; shared state lives in `Rc<RefCell<App>>`.
+Never hold a `RefCell` borrow across an `.await`; clone what you need first
+and borrow once inside UI functions. Browser callbacks (`ccFileCb`,
+`ccGifCb`, `ccVoiceCb`, `callCb`) are deferred with `setTimeout` before they
+re-enter Rust, so a pending borrow cannot panic.

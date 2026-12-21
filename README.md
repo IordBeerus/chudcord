@@ -1,54 +1,56 @@
-# Chudcord
+# ChudCord
 
-A Discord client rebuilt in **Rust** and compiled to **WebAssembly**. The
-entire client - gateway protocol, REST layer, state store, message
-formatting and the interface - lives in one `wasm32-unknown-unknown` binary
-that runs in the browser. No Discord web-client code is fetched or executed
-at runtime: the JS in this repo is a ~20-line bootstrap, and the CSS is an
-original theme.
+A fan-made Discord-style desktop chat client rebuilt in **Rust** and compiled
+to **WebAssembly**. The whole app - rendering, actions, state, settings,
+overlays, profile cosmetics, voice controls and optional online sync - lives in
+`src/classic/` and runs from one `wasm32-unknown-unknown` binary. `web/` holds
+the static shell: HTML, a small JS bridge, the stylesheet, the catalog data and
+the bundled assets.
 
-Not affiliated with Discord. Speaks Discord's public REST and gateway APIs.
+Not affiliated with Discord.
 
 ## Features
 
-- Sign in with a **bot token** (`Authorization: Bot ...`) or a **user token**
-- Guild rail with icons, channel sidebar, DM list
-- Message history with pagination (scroll up for older messages)
-- Live messages via the gateway: create / update / delete, typing indicators
-- Send messages from the composer
-- Markdown subset: `**bold**`, `*italic*`, `__underline__`, `~~strike~~`,
-  `` `code` ``, fenced code blocks, user/channel mentions, custom emoji, links
-- Rich embeds (title, description, fields, footer, images, accent color)
-- Image and file attachments
-- Guild member list
-- Session resume on reconnect with exponential backoff
-- Mobile-friendly layout (collapsible sidebar)
-- Optional "remember me" keeps the token in `localStorage` on your device
+- Server rail, channel sidebar, categories, DMs, forums and threads; create
+  and join servers, channels and categories
+- Composer with markdown, replies, edits, deletes, reactions, polls, pins,
+  search, attachments and message forwarding
+- Friends, notes, message requests and inbox
+- Edit Profile studio: avatar, decoration, nameplate, frame, profile effect,
+  display-name style, theme and banner, with a live preview; My Badges browser
+- Overlays styled after the Discord desktop app: User Settings, Shop (Nitro,
+  Orbs, collectibles), Quests, Discover, Events, Server Boost, Invite, profile
+  popouts and Server Settings
+- Emoji, GIF and sticker pickers; live Giphy and Klipy GIF search when keys
+  are set in `web/classic/data/config.js`
+- Voice channel and DM call controls: mute, deafen, screen share and Go Live
+  use the browser's own microphone and screen capture (local only)
+- Everything is saved in the browser (`localStorage`) and can be exported and
+  imported as a backup
+- Optional online mode: register or log in on a compatible ChudCord chat
+  server and sync chat, profiles and servers in real time
 
 ## Run it on GitHub Pages
 
 Pages is configured for the classic **Deploy from a branch** deployment
 (`main` / root), so the built client is committed at the root of `main`:
-`index.html`, `main.js`, `styles.css`, `favicon.svg`, `pkg/` (the
-wasm-bindgen output) and `.nojekyll`. Committing the artifact keeps the
-published site in lockstep with the source tree - every push to `main`
-republishes the client, and any other static host pointed at the repo root
-serves the same app.
+`index.html` and `classic.html` (the Classic shell), `classic.css`,
+`classic-bridge.js`, `classic-main.js`, `classic/` (catalog data), `assets/`
+(emoji font, badge licences, favicon), `main.js`, `styles.css`, `favicon.svg`,
+`pkg/` (the wasm-bindgen output) and `.nojekyll`. Every push to `main`
+republishes the client.
 
-To rebuild the committed artifacts after changing the Rust code:
+To rebuild the committed artifacts after changing Rust or web code:
 
 ```bash
 cargo build --release --target wasm32-unknown-unknown
-./scripts/install-wasm-bindgen.sh
-./scripts/build-dist.sh
-cp dist/index.html dist/main.js dist/styles.css dist/favicon.svg dist/.nojekyll .
-cp -r dist/pkg .
-git add index.html main.js styles.css favicon.svg pkg .nojekyll
+./scripts/install-wasm-bindgen.sh   # first time only: CLI matching Cargo.lock
+./scripts/build-dist.sh             # assembles dist/ from web/ and pkg/
+./scripts/publish-root.sh           # copies dist/ to the repo root and stages it
 git commit -m "rebuild wasm client"
 ```
 
-The identical artifact also ships on the `gh-pages` branch as a mirror, so
-either Pages source works.
+The same `dist/` output is mirrored on the `gh-pages` branch.
 
 ### Optional: Actions-based deploys
 
@@ -62,9 +64,6 @@ deploys:
 3. Push to `main` - the workflow builds the wasm binary in CI and
    publishes the site.
 
-The client talks to Discord directly from the browser - `discord.com/api`
-sends permissive CORS headers for REST and the gateway is plain WebSocket.
-
 ## Local development
 
 ```bash
@@ -75,55 +74,70 @@ cargo build --release --target wasm32-unknown-unknown
 python3 -m http.server -d dist 8080        # any static server works
 ```
 
-Then open `http://localhost:8080`.
+Then open `http://localhost:8080` (or `/classic.html`).
 
-### Endpoint overrides
+### Online mode (optional)
 
-Both endpoints default to Discord's public API and can be pointed at any
-compatible gateway, which is handy for development against a mock server:
+Without a server the app runs offline and keeps its demo workspace in the
+browser. To chat with other people, open Settings -> My Account -> **Set Up
+Online Account** and enter the Server URL of a compatible ChudCord chat server
+(REST plus `/ws`). The default is the page origin, so a server that also hosts
+`dist/` works with no extra setup.
 
-```
-http://localhost:8080/?api=http://localhost:3033/api&gw=ws://localhost:3032
-```
+### Legacy token client
 
-- `?api=` - REST base URL (default `https://discord.com/api/v10`)
-- `?gw=` - gateway WebSocket URL (default `wss://gateway.discord.gg/?v=10&encoding=json`)
-
-### Bot token note
-
-Enable the **Message Content Intent** in the Discord developer portal
-(Bot -> Privileged Gateway Intents) for message bodies to appear; embeds and
-attachments render regardless. User tokens receive all events without
-intent gating.
+The earlier Discord API client (`src/gateway.rs`, `src/rest.rs`,
+`src/state.rs`, `src/format.rs`, `src/ui/`) is still compiled into the same
+module. It boots from `web/main.js` (`boot()`), which loads a token login
+screen and talks to Discord's REST API and gateway directly from the browser.
+No page loads it at the moment; `index.html` and `classic.html` serve the
+Classic shell. Its endpoints can be overridden with `?api=` (REST, default
+`https://discord.com/api/v10`) and `?gw=` (gateway WebSocket, default
+`wss://gateway.discord.gg/?v=10&encoding=json`). For bot tokens, enable the
+**Message Content Intent** in the Discord developer portal so message bodies
+arrive.
 
 ## Architecture
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the module map, the
-gateway dispatch table and the build/deploy pipeline. In short:
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the module map and the
+build and deploy pipeline. In short:
 
-| Module          | Responsibility                                            |
-| --------------- | --------------------------------------------------------- |
-| `src/gateway.rs`| WebSocket protocol: identify, resume, heartbeat, dispatch |
-| `src/rest.rs`   | `fetch`-backed REST client with typed JSON decoding        |
-| `src/state.rs`  | Guild/channel/message/member store                        |
-| `src/format.rs` | Message markdown -> DOM nodes (never innerHTML)           |
-| `src/ui/`       | Login screen, app shell, chat view, dispatch glue         |
-| `web/`          | Static shell: HTML, bootstrap JS, stylesheet, favicon     |
-| `scripts/`      | wasm-bindgen CLI install + dist assembly                  |
+| Module                    | Responsibility                                             |
+| ------------------------- | ---------------------------------------------------------- |
+| `src/classic/mod.rs`      | `boot_classic` entry, `App` state, routing, `render_all`    |
+| `src/classic/render.rs`   | Server rail, sidebar, chat view, members, calls, threads    |
+| `src/classic/actions.rs`  | Event handling and feature actions                          |
+| `src/classic/pages.rs`    | Settings, Edit Profile studio, Shop, Nitro, Quests, Server Settings |
+| `src/classic/overlays.rs` | Overlays, modals, context menus, pickers, toasts            |
+| `src/classic/online.rs`   | Online accounts, REST calls and WebSocket sync              |
+| `src/classic/state.rs`    | Local state store saved in `localStorage`                   |
+| `src/classic/data.rs`     | Reads the static catalog exposed by `web/classic-bridge.js` |
+| `web/classic-main.js`     | Module bootstrap: loads the wasm module and calls `boot_classic()` |
+| `web/classic-bridge.js`   | Browser helpers: files, GIF search, mic and screen capture  |
+| `web/classic.css`         | Classic stylesheet                                          |
+| `web/classic/data/`       | Catalog data: cosmetics, badges, changelog, install data    |
+| `scripts/`                | wasm-bindgen CLI install and `dist/` assembly               |
+| `src/ui/`, `src/gateway.rs`, `src/rest.rs`, `src/state.rs`, `src/format.rs` | Legacy token client |
 
 ## Security notes
 
-- The token is kept in memory (and in `localStorage` only if you tick
-  *Remember me*). It is sent exclusively to the configured REST/gateway
-  endpoints - there is no other network destination in the code.
-- Message content is rendered through `createTextNode`/elements only;
-  `set_inner_html` is used solely for a handful of compile-time SVG icons.
+- Game data and settings stay in this browser's `localStorage`. Nothing is
+  sent anywhere unless you set up an online account or search for GIFs.
+- The Giphy and Klipy keys in `web/classic/data/config.js` are public client
+  keys, visible to anyone who opens the page.
+- Text is inserted into the page through DOM text nodes or HTML-escaped
+  strings, never as raw user HTML.
 
-## Limitations
+## Credits and licenses
 
-Voice, reactions, threads, forum channels, slash-command UIs, file uploads
-and moderation actions are not implemented (yet). The client is read/write
-for text messaging, which is the core Discord surface.
+- Apple Color Emoji web font built from
+  [samuelngs/apple-emoji-ttf](https://github.com/samuelngs/apple-emoji-ttf);
+  see `web/assets/fonts/apple-emoji/NOTICE.md`. The emoji artwork belongs to
+  Apple Inc.
+- Badge art from the Discord Badges Collection by JackMa (MIT) and Discord
+  Badges by Dominik K. / mezotv (MIT); see `web/assets/badges/`.
+- All other badge, decoration, nameplate, frame and profile effect art is
+  embedded in the catalog data in `web/classic/data/`.
 
 ## License
 

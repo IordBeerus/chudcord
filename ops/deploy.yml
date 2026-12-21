@@ -4,8 +4,8 @@
 # cannot create files under .github/workflows/ (missing "workflow" scope).
 # To activate Actions-based deploys after merging, move this file to
 # .github/workflows/deploy.yml and switch Settings -> Pages -> Source to
-# "GitHub Actions". Until then the site is served from the gh-pages branch
-# (updated by running ./scripts/build-dist.sh and pushing dist/ to gh-pages).
+# "GitHub Actions". Until then the site is served from the root of main (the
+# built dist/ files are committed there; gh-pages is a mirror).
 #
 name: Deploy to GitHub Pages
 
