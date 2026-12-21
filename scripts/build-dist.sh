@@ -9,7 +9,9 @@ out="dist"
 rm -rf "$out"
 mkdir -p "$out/pkg"
 
-cp web/index.html web/main.js web/styles.css web/favicon.svg "$out/"
+# Copy the whole web tree: the Discord token client, the Classic app,
+# its static data catalog, fonts and badge assets.
+cp -R web/. "$out/"
 
 wasm-bindgen target/wasm32-unknown-unknown/release/chudcord.wasm \
   --target web \

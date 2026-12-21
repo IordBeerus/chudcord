@@ -1,22 +1,49 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
-    <meta
-      name="description"
-      content="Chudcord - a Discord client rebuilt in Rust, compiled to WebAssembly."
-    />
-    <title>Chudcord</title>
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./styles.css" />
-  </head>
-  <body>
-    <div id="app">
-      <div class="cc-boot">Loading Chudcord...</div>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#141526">
+<meta name="description" content="ChudCord: chat, servers, voice and more. Built in Rust and compiled to WebAssembly. Works offline and online.">
+<title>ChudCord</title>
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./classic.css">
+</head>
+<body class="gradient">
+<div id="app">
+  <header class="titlebar" id="titlebar"></header>
+  <div class="layout">
+    <div class="left" id="left">
+      <nav class="rail no-scroll" id="rail" aria-label="Servers"></nav>
+      <aside class="sidebar" id="sidebar" aria-label="Channels"></aside>
+      <section class="user-area" id="userArea" aria-label="User area"></section>
+      <div class="side-resize" id="sideResize" role="separator" aria-orientation="vertical" aria-label="Resize channel list" data-tip="Drag to resize. Double-click to reset." data-tip-pos="right"></div>
     </div>
-    <noscript>Chudcord requires JavaScript and WebAssembly.</noscript>
-    <script type="module" src="./main.js"></script>
-  </body>
+    <main class="main" id="main"></main>
+  </div>
+  <div class="scrim" id="scrim" data-act="scrim-close" hidden></div>
+</div>
+<div id="layers"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<input type="file" id="fileInput" multiple hidden>
+<input type="file" id="avatarInput" accept="image/*" hidden>
+<input type="file" id="bannerInput" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif" hidden>
+<input type="file" id="backupInput" accept=".json,application/json" hidden>
+<style id="quickCss"></style>
+<script src="./classic/data/config.js"></script>
+<script src="./classic/data/00-badges.js"></script>
+<script src="./classic/data/00-badges-extra.js"></script>
+<script src="./classic/data/00-cosmetics.js"></script>
+<script src="./classic/data/00b-cosmetics-library.js"></script>
+<script src="./classic/data/00c-account-age-badges.js"></script>
+<script src="./classic/data/00d-streaming-badges.js"></script>
+<script src="./classic/data/00e-game-variety-badges.js"></script>
+<script src="./classic/data/00f-nitro-badges.js"></script>
+<script src="./classic/data/00g-booster-badges.js"></script>
+<script src="./classic/data/00-changelog.js"></script>
+<script src="./classic/data/01-data.js"></script>
+<script src="./classic-bridge.js"></script>
+<script type="module" src="./classic-main.js"></script>
+</body>
 </html>

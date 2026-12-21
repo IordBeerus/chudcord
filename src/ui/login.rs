@@ -107,6 +107,12 @@ pub fn render(app: &Rc<RefCell<App>>) {
     ));
     dom::append(&card, &note);
 
+    let classic = dom::el("a");
+    classic.set_class_name("cc-classic-link");
+    classic.set_attribute("href", "./classic.html").ok();
+    classic.set_text_content(Some("Open ChudCord Classic (all features, WebAssembly) →"));
+    dom::append(&card, &classic);
+
     dom::append(&wrap, &card);
     dom::append(&root, &wrap);
 

@@ -8,6 +8,7 @@
 //! side (`web/`) only bootstraps the module and provides static assets —
 //! no Discord web-client code is loaded at runtime.
 
+pub mod classic;
 pub mod config;
 pub mod format;
 pub mod gateway;
