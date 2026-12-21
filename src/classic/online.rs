@@ -21,13 +21,21 @@ fn default_base(app: &App) -> String {
     if !app.online.url.is_empty() {
         return clean_url(&app.online.url);
     }
-    let origin = web_sys::window().and_then(|w| w.location().origin().ok()).unwrap_or_default();
-    if origin.starts_with("http") { origin } else { "http://localhost:3000".into() }
+    let origin = web_sys::window()
+        .and_then(|w| w.location().origin().ok())
+        .unwrap_or_default();
+    if origin.starts_with("http") {
+        origin
+    } else {
+        "http://localhost:3000".into()
+    }
 }
 
 fn ws_url(base: &str) -> String {
     let mut u = if base.is_empty() {
-        web_sys::window().and_then(|w| w.location().origin().ok()).unwrap_or_else(|| "http://localhost:3000".into())
+        web_sys::window()
+            .and_then(|w| w.location().origin().ok())
+            .unwrap_or_else(|| "http://localhost:3000".into())
     } else {
         base.to_string()
     };
@@ -56,14 +64,30 @@ async fn post_json(url: &str, body: &Value) -> Result<Value, String> {
     let headers = web_sys::Headers::new().map_err(|_| "Could not build request.".to_string())?;
     let _ = headers.set("Content-Type", "application/json");
     opts.set_headers(&headers);
-    let req = web_sys::Request::new_with_str_and_init(url, &opts).map_err(|_| "Invalid server URL.".to_string())?;
-    let resp_val = JsFuture::from(win.fetch_with_request(&req)).await.map_err(|_| "Could not reach the server. Is it running and allowing this origin?".to_string())?;
-    let resp: web_sys::Response = resp_val.dyn_into().map_err(|_| "Bad server response.".to_string())?;
-    let text_val = JsFuture::from(resp.text().map_err(|_| "Bad server response.".to_string())?).await.map_err(|_| "Bad server response.".to_string())?;
+    let req = web_sys::Request::new_with_str_and_init(url, &opts)
+        .map_err(|_| "Invalid server URL.".to_string())?;
+    let resp_val = JsFuture::from(win.fetch_with_request(&req))
+        .await
+        .map_err(|_| {
+            "Could not reach the server. Is it running and allowing this origin?".to_string()
+        })?;
+    let resp: web_sys::Response = resp_val
+        .dyn_into()
+        .map_err(|_| "Bad server response.".to_string())?;
+    let text_val = JsFuture::from(
+        resp.text()
+            .map_err(|_| "Bad server response.".to_string())?,
+    )
+    .await
+    .map_err(|_| "Bad server response.".to_string())?;
     let text = text_val.as_string().unwrap_or_default();
     let val: Value = serde_json::from_str(&text).unwrap_or_else(|_| json!({}));
     if !resp.ok() {
-        return Err(val.get("error").and_then(|v| v.as_str()).unwrap_or("The server refused the request.").to_string());
+        return Err(val
+            .get("error")
+            .and_then(|v| v.as_str())
+            .unwrap_or("The server refused the request.")
+            .to_string());
     }
     Ok(val)
 }
@@ -72,7 +96,16 @@ async fn post_json(url: &str, body: &Value) -> Result<Value, String> {
 // ID remapping between the server's user id and the local `you`
 // ---------------------------------------------------------------------------
 
-const NO_MAP_KEYS: &[&str] = &["words", "tags", "wave", "perms", "everyonePerms", "url", "links", "exempt"];
+const NO_MAP_KEYS: &[&str] = &[
+    "words",
+    "tags",
+    "wave",
+    "perms",
+    "everyonePerms",
+    "url",
+    "links",
+    "exempt",
+];
 
 fn map_ids(v: &Value, from: &str, to: &str) -> Value {
     match v {
@@ -82,11 +115,16 @@ fn map_ids(v: &Value, from: &str, to: &str) -> Value {
             for (k, x) in o {
                 if NO_MAP_KEYS.contains(&k.as_str()) {
                     out.insert(k.clone(), x.clone());
-                } else if matches!(k.as_str(), "authorId" | "owner" | "uid" | "userId" | "by") && x.as_str() == Some(from) {
+                } else if matches!(k.as_str(), "authorId" | "owner" | "uid" | "userId" | "by")
+                    && x.as_str() == Some(from)
+                {
                     out.insert(k.clone(), Value::String(to.to_string()));
                 } else if k == "text" {
                     if let Some(t) = x.as_str() {
-                        out.insert(k.clone(), Value::String(t.replace(&format!("<@{from}>"), &format!("<@{to}>"))));
+                        out.insert(
+                            k.clone(),
+                            Value::String(t.replace(&format!("<@{from}>"), &format!("<@{to}>"))),
+                        );
                     } else {
                         out.insert(k.clone(), x.clone());
                     }
@@ -94,16 +132,19 @@ fn map_ids(v: &Value, from: &str, to: &str) -> Value {
                     if let Some(t) = x.as_object() {
                         let mut n = Map::new();
                         for (a, b) in t {
-                            n.insert(if a == from { to.to_string() } else { a.clone() }, b.clone());
+                            n.insert(
+                                if a == from { to.to_string() } else { a.clone() },
+                                b.clone(),
+                            );
                         }
                         out.insert(k.clone(), Value::Object(n));
                     } else {
                         out.insert(k.clone(), x.clone());
                     }
-                } else if x.as_str() == Some(from) && (k == "id" || k == "members" || k.ends_with("Id")) {
+                } else if x.as_str() == Some(from)
+                    && (k == "id" || k == "members" || k.ends_with("Id"))
+                {
                     out.insert(k.clone(), Value::String(to.to_string()));
-                } else if k == "members" || k == "friends" || k == "v" || k == "attendees" || k == "mentions" || k == "members" {
-                    out.insert(k.clone(), map_ids(x, from, to));
                 } else {
                     out.insert(k.clone(), map_ids(x, from, to));
                 }
@@ -116,18 +157,31 @@ fn map_ids(v: &Value, from: &str, to: &str) -> Value {
 }
 
 fn to_local(app: &App, v: &Value) -> Value {
-    if app.online.me_id.is_empty() { v.clone() } else { map_ids(v, &app.online.me_id, "you") }
+    if app.online.me_id.is_empty() {
+        v.clone()
+    } else {
+        map_ids(v, &app.online.me_id, "you")
+    }
 }
 
 pub fn to_remote(app: &App, v: &Value) -> Value {
-    if app.online.me_id.is_empty() { v.clone() } else { map_ids(v, "you", &app.online.me_id) }
+    if app.online.me_id.is_empty() {
+        v.clone()
+    } else {
+        map_ids(v, "you", &app.online.me_id)
+    }
 }
 
 pub fn local_key(app: &App, key: &str) -> String {
     if let Some(rest) = key.strip_prefix("dm:") {
         let pair: Vec<&str> = rest.split('|').collect();
         let me = app.online.me_id.as_str();
-        let other = pair.iter().find(|x| **x != me).or_else(|| pair.first()).copied().unwrap_or("");
+        let other = pair
+            .iter()
+            .find(|x| **x != me)
+            .or_else(|| pair.first())
+            .copied()
+            .unwrap_or("");
         return format!("dm:{other}");
     }
     key.to_string()
@@ -135,7 +189,7 @@ pub fn local_key(app: &App, key: &str) -> String {
 
 pub fn remote_key(app: &App, key: &str) -> String {
     if let Some(other) = key.strip_prefix("dm:") {
-        let mut pair = vec![app.online.me_id.clone(), other.to_string()];
+        let mut pair = [app.online.me_id.clone(), other.to_string()];
         pair.sort();
         return format!("dm:{}", pair.join("|"));
     }
@@ -194,7 +248,8 @@ pub fn connect(app: &mut App) {
         Ok(w) => w,
         Err(_) => {
             app.online.connecting = false;
-            app.online.error = format!("Could not open a WebSocket to {url}. Check the server URL.");
+            app.online.error =
+                format!("Could not open a WebSocket to {url}. Check the server URL.");
             super::render::toast("Could not open the connection. Check the server URL.", "⚠️");
             app.render_all();
             return;
@@ -207,8 +262,12 @@ pub fn connect(app: &mut App) {
     });
     let onmessage = Closure::<dyn FnMut(JsValue)>::new(move |ev: JsValue| {
         let ev: web_sys::MessageEvent = ev.unchecked_into();
-        let Some(text) = ev.data().as_string() else { return };
-        let Ok(val) = serde_json::from_str::<Value>(&text) else { return };
+        let Some(text) = ev.data().as_string() else {
+            return;
+        };
+        let Ok(val) = serde_json::from_str::<Value>(&text) else {
+            return;
+        };
         super::with_app(|a| handle_ws(a, val));
     });
     let onclose = Closure::<dyn FnMut(JsValue)>::new(move |_ev: JsValue| {
@@ -265,8 +324,14 @@ pub fn connect(app: &mut App) {
 pub fn submit_account(app: &mut App) {
     let url = clean_url(&data::input_value("onlineUrl"));
     let url = if url.is_empty() {
-        let origin = web_sys::window().and_then(|w| w.location().origin().ok()).unwrap_or_default();
-        if origin.starts_with("https://") || origin.ends_with(":3000") { origin } else { "http://localhost:3000".into() }
+        let origin = web_sys::window()
+            .and_then(|w| w.location().origin().ok())
+            .unwrap_or_default();
+        if origin.starts_with("https://") || origin.ends_with(":3000") {
+            origin
+        } else {
+            "http://localhost:3000".into()
+        }
     } else {
         url
     };
@@ -278,8 +343,16 @@ pub fn submit_account(app: &mut App) {
     let tab = app.online.login_tab.clone();
     let username = data::input_value("onlineUser").trim().to_string();
     let password = data::input_value("onlinePass");
-    let display = if data::by_id("onlineName").is_some() { data::input_value("onlineName").trim().to_string() } else { String::new() };
-    let invite = if data::by_id("onlineInvite").is_some() { data::input_value("onlineInvite").trim().to_string() } else { String::new() };
+    let display = if data::by_id("onlineName").is_some() {
+        data::input_value("onlineName").trim().to_string()
+    } else {
+        String::new()
+    };
+    let invite = if data::by_id("onlineInvite").is_some() {
+        data::input_value("onlineInvite").trim().to_string()
+    } else {
+        String::new()
+    };
     app.online.login_user = username.clone();
     app.online.login_name = display.clone();
     app.online.error.clear();
@@ -299,16 +372,29 @@ pub fn submit_account(app: &mut App) {
         "guest" => json!({"name": display, "profile": profile}),
         "register" => {
             let mut b = json!({"username": username, "password": password, "name": display, "profile": profile});
-            if !invite.is_empty() { b["invite"] = json!(invite); }
+            if !invite.is_empty() {
+                b["invite"] = json!(invite);
+            }
             b
         }
         _ => json!({"username": username, "password": password}),
     };
-    let endpoint = format!("{url}/api/{}", match tab.as_str() { "guest" => "guest", "register" => "register", _ => "login" });
+    let endpoint = format!(
+        "{url}/api/{}",
+        match tab.as_str() {
+            "guest" => "guest",
+            "register" => "register",
+            _ => "login",
+        }
+    );
     spawn_local(async move {
         match post_json(&endpoint, &body).await {
             Ok(j) => {
-                let token = j.get("token").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let token = j
+                    .get("token")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
                 if token.is_empty() {
                     super::with_app(|a| {
                         a.online.connecting = false;
@@ -331,7 +417,7 @@ pub fn submit_account(app: &mut App) {
                         a.state.set_cfg(&["profile", "name"], json!(display));
                     }
                 });
-                super::with_app(|a| connect(a));
+                super::with_app(connect);
             }
             Err(err) => {
                 super::with_app(|a| {
@@ -363,7 +449,11 @@ pub fn logout(app: &mut App) {
     }
     app.online.closures.clear();
     if !tok.is_empty() {
-        let url = if app.online.url.is_empty() { default_base(app) } else { app.online.url.clone() };
+        let url = if app.online.url.is_empty() {
+            default_base(app)
+        } else {
+            app.online.url.clone()
+        };
         spawn_local(async move {
             let _ = post_json(&format!("{url}/api/logout"), &json!({"token": tok})).await;
         });
@@ -377,7 +467,28 @@ pub fn logout(app: &mut App) {
 pub fn profile_payload(app: &App) -> Value {
     let p = &app.state.config["profile"];
     let mut out = Map::new();
-    for k in ["name", "pronouns", "color", "banner", "bio", "customEmoji", "customText", "clan", "nameFont", "nameEffect", "nameC1", "nameC2", "decoration", "nameplate", "frame", "profileEffect", "themeOn", "themeP", "themeS", "status"] {
+    for k in [
+        "name",
+        "pronouns",
+        "color",
+        "banner",
+        "bio",
+        "customEmoji",
+        "customText",
+        "clan",
+        "nameFont",
+        "nameEffect",
+        "nameC1",
+        "nameC2",
+        "decoration",
+        "nameplate",
+        "frame",
+        "profileEffect",
+        "themeOn",
+        "themeP",
+        "themeS",
+        "status",
+    ] {
         if let Some(v) = p.get(k) {
             out.insert(k.to_string(), v.clone());
         }
@@ -397,7 +508,10 @@ pub fn profile_payload(app: &App) -> Value {
 
 pub fn push_profile(app: &App) {
     if app.online.connected {
-        ws_send(app, &json!({"t": "profile", "profile": profile_payload(app)}));
+        ws_send(
+            app,
+            &json!({"t": "profile", "profile": profile_payload(app)}),
+        );
     }
 }
 
@@ -405,7 +519,9 @@ pub fn push_server(app: &mut App, sid: &str) {
     if !app.online.connected || !app.online.remote_servers.contains(sid) {
         return;
     }
-    let Some(srv) = app.state.server(sid).cloned() else { return };
+    let Some(srv) = app.state.server(sid).cloned() else {
+        return;
+    };
     let remote = to_remote(app, &server_payload(app, &srv));
     ws_send(app, &json!({"t": "server.update", "server": remote}));
 }
@@ -414,7 +530,9 @@ pub fn create_remote_server(app: &mut App, sid: &str) {
     if !app.online.connected {
         return;
     }
-    let Some(srv) = app.state.server(sid).cloned() else { return };
+    let Some(srv) = app.state.server(sid).cloned() else {
+        return;
+    };
     let remote = to_remote(app, &server_payload(app, &srv));
     app.online.remote_servers.insert(sid.to_string());
     ws_send(app, &json!({"t": "server.create", "server": remote}));
@@ -422,8 +540,20 @@ pub fn create_remote_server(app: &mut App, sid: &str) {
 
 fn server_payload(app: &App, s: &Value) -> Value {
     let sid = s.get("id").and_then(|v| v.as_str()).unwrap_or("");
-    let bans = app.state.extra.get("bans").and_then(|b| b.get(sid)).cloned().unwrap_or(json!([]));
-    let timeouts = app.state.extra.get("timeouts").and_then(|b| b.get(sid)).cloned().unwrap_or(json!({}));
+    let bans = app
+        .state
+        .extra
+        .get("bans")
+        .and_then(|b| b.get(sid))
+        .cloned()
+        .unwrap_or(json!([]));
+    let timeouts = app
+        .state
+        .extra
+        .get("timeouts")
+        .and_then(|b| b.get(sid))
+        .cloned()
+        .unwrap_or(json!({}));
     let mut o = s.clone();
     if let Some(m) = o.as_object_mut() {
         m.insert("bans".into(), bans);
@@ -467,9 +597,21 @@ fn add_user(app: &mut App, pub_user: &Value) {
     let p = raw.get("profile").cloned().unwrap_or(json!({}));
     let prev = app.users.get(id).cloned().unwrap_or(json!({}));
     let getp = |k: &str| p.get(k).and_then(|v| v.as_str()).map(String::from);
-    let name = getp("name").or_else(|| raw.get("username").and_then(|v| v.as_str()).map(String::from)).unwrap_or_else(|| id.to_string());
-    let username = raw.get("username").and_then(|v| v.as_str()).unwrap_or(id).to_string();
-    let avatar_img = getp("avatarImg").filter(|s| s.starts_with("data:image/")).unwrap_or_default();
+    let name = getp("name")
+        .or_else(|| {
+            raw.get("username")
+                .and_then(|v| v.as_str())
+                .map(String::from)
+        })
+        .unwrap_or_else(|| id.to_string());
+    let username = raw
+        .get("username")
+        .and_then(|v| v.as_str())
+        .unwrap_or(id)
+        .to_string();
+    let avatar_img = getp("avatarImg")
+        .filter(|s| s.starts_with("data:image/"))
+        .unwrap_or_default();
     let custom_emoji = getp("customEmoji").unwrap_or_default();
     let custom_text = getp("customText").unwrap_or_default();
     let activity = if !custom_emoji.is_empty() || !custom_text.is_empty() {
@@ -479,7 +621,9 @@ fn add_user(app: &mut App, pub_user: &Value) {
     };
     let mut prof = p.clone();
     if let Some(o) = prof.as_object_mut() {
-        if let Some(deco) = o.remove("decoration") { o.insert("deco".into(), deco); }
+        if let Some(deco) = o.remove("decoration") {
+            o.insert("deco".into(), deco);
+        }
     }
     let mut user = json!({
         "name": name,
@@ -514,7 +658,11 @@ fn add_user(app: &mut App, pub_user: &Value) {
 
 fn apply_server(app: &mut App, raw: &Value) -> Option<String> {
     let local = to_local(app, raw);
-    let sid = local.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let sid = local
+        .get("id")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
     if sid.is_empty() {
         return None;
     }
@@ -543,14 +691,28 @@ fn apply_server(app: &mut App, raw: &Value) -> Option<String> {
             }
         }
     }
-    let exists = app.state.servers.iter().any(|s| s.get("id").and_then(|v| v.as_str()) == Some(sid.as_str()));
+    let exists = app
+        .state
+        .servers
+        .iter()
+        .any(|s| s.get("id").and_then(|v| v.as_str()) == Some(sid.as_str()));
     if exists {
-        if let Some(slot) = app.state.servers.iter_mut().find(|s| s.get("id").and_then(|v| v.as_str()) == Some(sid.as_str())) {
+        if let Some(slot) = app
+            .state
+            .servers
+            .iter_mut()
+            .find(|s| s.get("id").and_then(|v| v.as_str()) == Some(sid.as_str()))
+        {
             *slot = local;
         }
     } else {
         app.state.servers.push(local);
-        if !app.state.order.iter().any(|x| x.as_str() == Some(sid.as_str())) {
+        if !app
+            .state
+            .order
+            .iter()
+            .any(|x| x.as_str() == Some(sid.as_str()))
+        {
             app.state.order.push(json!(sid));
         }
         app.active_server.get_or_insert_with(|| sid.clone());
@@ -565,12 +727,31 @@ fn set_friends(app: &mut App, d: &Value) {
             add_user(app, u);
         }
     }
-    let friends: Vec<String> = d.get("friends").and_then(|v| v.as_array()).map(|a| a.iter().map(|x| map_ids(x, &app.online.me_id, "you")).filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+    let friends: Vec<String> = d
+        .get("friends")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .map(|x| map_ids(x, &app.online.me_id, "you"))
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
     app.state.friends = friends;
     let mut pending = Vec::new();
     if let Some(list) = d.get("pending").and_then(|v| v.as_array()) {
         for p in list {
-            let id = p.get("id").and_then(|v| v.as_str()).map(|s| if s == app.online.me_id { "you".to_string() } else { s.to_string() }).unwrap_or_default();
+            let id = p
+                .get("id")
+                .and_then(|v| v.as_str())
+                .map(|s| {
+                    if s == app.online.me_id {
+                        "you".to_string()
+                    } else {
+                        s.to_string()
+                    }
+                })
+                .unwrap_or_default();
             let dir = p.get("dir").and_then(|v| v.as_str()).unwrap_or("in");
             if !id.is_empty() {
                 pending.push(json!({"id": id, "dir": if dir == "in" { "in" } else { "out" }}));
@@ -585,8 +766,16 @@ pub fn handle_ws(app: &mut App, d: Value) {
     match t {
         "ready" => {
             let me = d.get("me").cloned().unwrap_or(json!({}));
-            let me_id = me.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let username = me.get("username").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let me_id = me
+                .get("id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let username = me
+                .get("username")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
             if me_id.is_empty() {
                 return;
             }
@@ -605,11 +794,21 @@ pub fn handle_ws(app: &mut App, d: Value) {
                 }
             }
             // Servers: replace remote ones that are in the payload, remove stale remote ones.
-            let new_ids: Vec<String> = d.get("servers").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|s| s.get("id").and_then(|v| v.as_str()).map(String::from)).collect()).unwrap_or_default();
+            let new_ids: Vec<String> = d
+                .get("servers")
+                .and_then(|v| v.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|s| s.get("id").and_then(|v| v.as_str()).map(String::from))
+                        .collect()
+                })
+                .unwrap_or_default();
             let old_remote: Vec<String> = app.online.remote_servers.iter().cloned().collect();
             for old in old_remote {
                 if !new_ids.contains(&old) {
-                    app.state.servers.retain(|s| s.get("id").and_then(|v| v.as_str()) != Some(old.as_str()));
+                    app.state
+                        .servers
+                        .retain(|s| s.get("id").and_then(|v| v.as_str()) != Some(old.as_str()));
                     app.state.order.retain(|x| x.as_str() != Some(old.as_str()));
                     app.online.remote_servers.remove(&old);
                 }
@@ -624,7 +823,10 @@ pub fn handle_ws(app: &mut App, d: Value) {
                 let mut dm_ids: Vec<String> = Vec::new();
                 for (rk, list) in msgs {
                     let lk = local_key(app, rk);
-                    let local_list: Vec<Value> = list.as_array().map(|a| a.iter().map(|m| to_local(app, m)).collect()).unwrap_or_default();
+                    let local_list: Vec<Value> = list
+                        .as_array()
+                        .map(|a| a.iter().map(|m| to_local(app, m)).collect())
+                        .unwrap_or_default();
                     app.state.messages.insert(lk.clone(), json!(local_list));
                     if let Some(other) = lk.strip_prefix("dm:") {
                         if !app.state.dms.contains(&other.to_string()) {
@@ -633,7 +835,18 @@ pub fn handle_ws(app: &mut App, d: Value) {
                         dm_ids.push(other.to_string());
                         // Also ensure the DM partner is known.
                         if !app.users.contains_key(other) {
-                            if let Some(u) = d.get("users").and_then(|v| v.as_array()).and_then(|a| a.iter().find(|u| u.get("id").and_then(|v| v.as_str()).map(|s| s == other || s == app.online.me_id).unwrap_or(false) && u.get("id").and_then(|v| v.as_str()) != Some(app.online.me_id.as_str()))) {
+                            if let Some(u) =
+                                d.get("users").and_then(|v| v.as_array()).and_then(|a| {
+                                    a.iter().find(|u| {
+                                        u.get("id")
+                                            .and_then(|v| v.as_str())
+                                            .map(|s| s == other || s == app.online.me_id)
+                                            .unwrap_or(false)
+                                            && u.get("id").and_then(|v| v.as_str())
+                                                != Some(app.online.me_id.as_str())
+                                    })
+                                })
+                            {
                                 let u = u.clone();
                                 add_user(app, &u);
                             }
@@ -644,15 +857,43 @@ pub fn handle_ws(app: &mut App, d: Value) {
             }
             set_friends(app, &d);
             // Make sure an active remote channel exists in the current route; otherwise keep local route.
-            if app.active_channel.is_none() && app.active_server.as_deref().map(|s| app.online.remote_servers.contains(s)).unwrap_or(false) {
+            if app.active_channel.is_none()
+                && app
+                    .active_server
+                    .as_deref()
+                    .map(|s| app.online.remote_servers.contains(s))
+                    .unwrap_or(false)
+            {
                 if let Some(sid) = app.active_server.clone() {
                     if app.state.active_channel_for(&sid).is_none() {
-                        let first = app.state.servers.iter().find(|s| s.get("id").and_then(|v| v.as_str()) == Some(sid.as_str())).and_then(|s| s.get("categories")).and_then(|c| c.as_array()).and_then(|cats| cats.iter().flat_map(|c| c.get("channels").and_then(|x| x.as_array()).into_iter().flatten()).next().and_then(|ch| ch.get("id")).and_then(|v| v.as_str()).map(String::from));
+                        let first = app
+                            .state
+                            .servers
+                            .iter()
+                            .find(|s| s.get("id").and_then(|v| v.as_str()) == Some(sid.as_str()))
+                            .and_then(|s| s.get("categories"))
+                            .and_then(|c| c.as_array())
+                            .and_then(|cats| {
+                                cats.iter()
+                                    .flat_map(|c| {
+                                        c.get("channels")
+                                            .and_then(|x| x.as_array())
+                                            .into_iter()
+                                            .flatten()
+                                    })
+                                    .next()
+                                    .and_then(|ch| ch.get("id"))
+                                    .and_then(|v| v.as_str())
+                                    .map(String::from)
+                            });
                         app.active_channel = first;
                     }
                 }
             }
-            ws_send(app, &json!({"t": "profile", "profile": profile_payload(app)}));
+            ws_send(
+                app,
+                &json!({"t": "profile", "profile": profile_payload(app)}),
+            );
             app.online.ever_ready = true;
             app.sync_route();
             app.state.save();
@@ -665,11 +906,22 @@ pub fn handle_ws(app: &mut App, d: Value) {
             let lk = local_key(app, d.get("ch").and_then(|v| v.as_str()).unwrap_or(""));
             let Some(m) = d.get("msg") else { return };
             let m = to_local(app, m);
-            let mid = m.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let list = app.state.messages.entry(lk.clone()).or_insert_with(|| json!([]));
+            let mid = m
+                .get("id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let list = app
+                .state
+                .messages
+                .entry(lk.clone())
+                .or_insert_with(|| json!([]));
             let mut added = false;
             if let Some(arr) = list.as_array_mut() {
-                if !arr.iter().any(|x| x.get("id").and_then(|v| v.as_str()) == Some(mid.as_str())) {
+                if !arr
+                    .iter()
+                    .any(|x| x.get("id").and_then(|v| v.as_str()) == Some(mid.as_str()))
+                {
                     arr.push(m.clone());
                     added = true;
                 }
@@ -691,14 +943,42 @@ pub fn handle_ws(app: &mut App, d: Value) {
                 }
                 let text = m.get("text").and_then(|v| v.as_str()).unwrap_or("");
                 let me_id = app.online.me_id.clone();
-                let mentioned = text.contains("<@you>") || text.contains("@you") || (!me_id.is_empty() && text.contains(&format!("<@{me_id}>")));
-                let muted = app.state.muted.get(&lk).and_then(|v| v.as_bool()).unwrap_or(false);
-                if (mentioned || lk.starts_with("dm:")) && !muted && app.active_channel.as_deref() != Some(lk.as_str()) {
+                let mentioned = text.contains("<@you>")
+                    || text.contains("@you")
+                    || (!me_id.is_empty() && text.contains(&format!("<@{me_id}>")));
+                let muted = app
+                    .state
+                    .muted
+                    .get(&lk)
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                if (mentioned || lk.starts_with("dm:"))
+                    && !muted
+                    && app.active_channel.as_deref() != Some(lk.as_str())
+                {
                     if app.state.cfg_bool(&["notif", "sounds"]) {
                         data::play_tone("ping");
                     }
                     if app.state.cfg_bool(&["notif", "desktop"]) {
-                        notify_desktop(&format!("{} in {}", app.user_name(author), if let Some(o) = lk.strip_prefix("dm:") { format!("DM with {}", app.user_name(o)) } else { format!("#{}", app.state.channel(&lk).and_then(|c| c.get("name")).and_then(|v| v.as_str()).unwrap_or("channel")) }), text);
+                        notify_desktop(
+                            &format!(
+                                "{} in {}",
+                                app.user_name(author),
+                                if let Some(o) = lk.strip_prefix("dm:") {
+                                    format!("DM with {}", app.user_name(o))
+                                } else {
+                                    format!(
+                                        "#{}",
+                                        app.state
+                                            .channel(&lk)
+                                            .and_then(|c| c.get("name"))
+                                            .and_then(|v| v.as_str())
+                                            .unwrap_or("channel")
+                                    )
+                                }
+                            ),
+                            text,
+                        );
                     }
                 }
             }
@@ -710,9 +990,21 @@ pub fn handle_ws(app: &mut App, d: Value) {
             let lk = local_key(app, d.get("ch").and_then(|v| v.as_str()).unwrap_or(""));
             let Some(m) = d.get("msg") else { return };
             let m = to_local(app, m);
-            let mid = m.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            if let Some(list) = app.state.messages.get_mut(&lk).and_then(|v| v.as_array_mut()) {
-                if let Some(slot) = list.iter_mut().find(|x| x.get("id").and_then(|v| v.as_str()) == Some(mid.as_str())) {
+            let mid = m
+                .get("id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            if let Some(list) = app
+                .state
+                .messages
+                .get_mut(&lk)
+                .and_then(|v| v.as_array_mut())
+            {
+                if let Some(slot) = list
+                    .iter_mut()
+                    .find(|x| x.get("id").and_then(|v| v.as_str()) == Some(mid.as_str()))
+                {
                     let history = slot.get("history").cloned();
                     let mut new_m = m;
                     if let Some(h) = history {
@@ -726,13 +1018,29 @@ pub fn handle_ws(app: &mut App, d: Value) {
         }
         "msg.delete" => {
             let lk = local_key(app, d.get("ch").and_then(|v| v.as_str()).unwrap_or(""));
-            let id = d.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let id = d
+                .get("id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
             let keep_for_logger = app.state.plugin_on("messageLogger");
             let mut deleted_text = String::new();
-            if let Some(list) = app.state.messages.get_mut(&lk).and_then(|v| v.as_array_mut()) {
-                if let Some(idx) = list.iter().position(|x| x.get("id").and_then(|v| v.as_str()) == Some(id.as_str())) {
+            if let Some(list) = app
+                .state
+                .messages
+                .get_mut(&lk)
+                .and_then(|v| v.as_array_mut())
+            {
+                if let Some(idx) = list
+                    .iter()
+                    .position(|x| x.get("id").and_then(|v| v.as_str()) == Some(id.as_str()))
+                {
                     let is_mine = list[idx].get("authorId").and_then(|v| v.as_str()) == Some("you");
-                    deleted_text = list[idx].get("text").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                    deleted_text = list[idx]
+                        .get("text")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
                     if keep_for_logger && !is_mine {
                         list[idx]["deleted"] = json!(true);
                     } else {
@@ -746,11 +1054,23 @@ pub fn handle_ws(app: &mut App, d: Value) {
         }
         "msg.blocked" => {
             let lk = local_key(app, d.get("ch").and_then(|v| v.as_str()).unwrap_or(""));
-            let id = d.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            if let Some(list) = app.state.messages.get_mut(&lk).and_then(|v| v.as_array_mut()) {
+            let id = d
+                .get("id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            if let Some(list) = app
+                .state
+                .messages
+                .get_mut(&lk)
+                .and_then(|v| v.as_array_mut())
+            {
                 list.retain(|x| x.get("id").and_then(|v| v.as_str()) != Some(id.as_str()));
             }
-            let server = d.get("server").and_then(|v| v.as_str()).unwrap_or("this server");
+            let server = d
+                .get("server")
+                .and_then(|v| v.as_str())
+                .unwrap_or("this server");
             let note = json!({"id": data::uid(), "authorId": "you", "ts": data::now_ms(), "text": format!("Your message was blocked by **AutoMod** in **{server}** because it contains a word this server has blocked. Only you can see this."), "ephemeral": true});
             app.state.push_msg(&lk, note);
             app.toast("Your message was blocked by AutoMod.", "🛡️");
@@ -758,13 +1078,25 @@ pub fn handle_ws(app: &mut App, d: Value) {
             app.render_all();
         }
         "error" => {
-            if let (Some(r), Some(ch)) = (d.get("ref").and_then(|v| v.as_str()), d.get("ch").and_then(|v| v.as_str())) {
+            if let (Some(r), Some(ch)) = (
+                d.get("ref").and_then(|v| v.as_str()),
+                d.get("ch").and_then(|v| v.as_str()),
+            ) {
                 let lk = local_key(app, ch);
-                if let Some(list) = app.state.messages.get_mut(&lk).and_then(|v| v.as_array_mut()) {
+                if let Some(list) = app
+                    .state
+                    .messages
+                    .get_mut(&lk)
+                    .and_then(|v| v.as_array_mut())
+                {
                     list.retain(|x| x.get("id").and_then(|v| v.as_str()) != Some(r));
                 }
             }
-            let msg = d.get("error").and_then(|v| v.as_str()).unwrap_or("Something went wrong.").to_string();
+            let msg = d
+                .get("error")
+                .and_then(|v| v.as_str())
+                .unwrap_or("Something went wrong.")
+                .to_string();
             app.toast(&msg, "⚠️");
             app.render_all();
         }
@@ -779,12 +1111,27 @@ pub fn handle_ws(app: &mut App, d: Value) {
             app.render_all();
         }
         "server.remove" => {
-            let sid = d.get("sid").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let name = app.state.server(&sid).and_then(|s| s.get("name")).and_then(|v| v.as_str()).unwrap_or("Server").to_string();
+            let sid = d
+                .get("sid")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let name = app
+                .state
+                .server(&sid)
+                .and_then(|s| s.get("name"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("Server")
+                .to_string();
             let mut ch_ids: Vec<String> = Vec::new();
             if let Some(srv) = app.state.server(&sid) {
                 if let Some(cats) = srv.get("categories").and_then(|c| c.as_array()) {
-                    for ch in cats.iter().flat_map(|c| c.get("channels").and_then(|x| x.as_array()).into_iter().flatten()) {
+                    for ch in cats.iter().flat_map(|c| {
+                        c.get("channels")
+                            .and_then(|x| x.as_array())
+                            .into_iter()
+                            .flatten()
+                    }) {
                         if let Some(cid) = ch.get("id").and_then(|v| v.as_str()) {
                             ch_ids.push(cid.to_string());
                         }
@@ -795,7 +1142,9 @@ pub fn handle_ws(app: &mut App, d: Value) {
                 app.state.messages.remove(cid);
                 app.state.unread.remove(cid);
             }
-            app.state.servers.retain(|s| s.get("id").and_then(|v| v.as_str()) != Some(sid.as_str()));
+            app.state
+                .servers
+                .retain(|s| s.get("id").and_then(|v| v.as_str()) != Some(sid.as_str()));
             app.state.order.retain(|x| x.as_str() != Some(sid.as_str()));
             app.online.remote_servers.remove(&sid);
             if app.active_server.as_deref() == Some(sid.as_str()) {
@@ -815,7 +1164,11 @@ pub fn handle_ws(app: &mut App, d: Value) {
             app.render_all();
         }
         "joined" => {
-            let sid = d.get("sid").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let sid = d
+                .get("sid")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
             if app.state.server(&sid).is_some() {
                 app.open_server(&sid);
                 app.toast("Welcome to the server!", "🎉");
@@ -829,8 +1182,22 @@ pub fn handle_ws(app: &mut App, d: Value) {
             }
         }
         "presence" => {
-            let id = d.get("id").and_then(|v| v.as_str()).map(|s| if s == app.online.me_id { "you".to_string() } else { s.to_string() }).unwrap_or_default();
-            let status = d.get("status").and_then(|v| v.as_str()).unwrap_or("offline").to_string();
+            let id = d
+                .get("id")
+                .and_then(|v| v.as_str())
+                .map(|s| {
+                    if s == app.online.me_id {
+                        "you".to_string()
+                    } else {
+                        s.to_string()
+                    }
+                })
+                .unwrap_or_default();
+            let status = d
+                .get("status")
+                .and_then(|v| v.as_str())
+                .unwrap_or("offline")
+                .to_string();
             if id != "you" && id != app.online.me_id {
                 if let Some(u) = app.users.get_mut(&id) {
                     if let Some(o) = u.as_object_mut() {
@@ -842,20 +1209,39 @@ pub fn handle_ws(app: &mut App, d: Value) {
         }
         "typing" => {
             let lk = local_key(app, d.get("ch").and_then(|v| v.as_str()).unwrap_or(""));
-            let uid = d.get("uid").and_then(|v| v.as_str()).map(|s| if s == app.online.me_id { "you".to_string() } else { s.to_string() }).unwrap_or_default();
+            let uid = d
+                .get("uid")
+                .and_then(|v| v.as_str())
+                .map(|s| {
+                    if s == app.online.me_id {
+                        "you".to_string()
+                    } else {
+                        s.to_string()
+                    }
+                })
+                .unwrap_or_default();
             if !uid.is_empty() {
                 app.typing.insert(lk, (uid, data::now_ms() + 6000.0));
                 app.render_all();
             }
         }
         "friends" => {
-            let before: Vec<String> = app.state.pending.iter().filter(|p| p.get("dir").and_then(|v| v.as_str()) == Some("in")).filter_map(|p| p.get("id").and_then(|v| v.as_str()).map(String::from)).collect();
+            let before: Vec<String> = app
+                .state
+                .pending
+                .iter()
+                .filter(|p| p.get("dir").and_then(|v| v.as_str()) == Some("in"))
+                .filter_map(|p| p.get("id").and_then(|v| v.as_str()).map(String::from))
+                .collect();
             set_friends(app, &d);
             for p in app.state.pending.clone() {
                 if p.get("dir").and_then(|v| v.as_str()) == Some("in") {
                     if let Some(id) = p.get("id").and_then(|v| v.as_str()) {
                         if !before.contains(&id.to_string()) {
-                            app.toast(&format!("{} sent you a friend request.", app.user_name(id)), "📮");
+                            app.toast(
+                                &format!("{} sent you a friend request.", app.user_name(id)),
+                                "📮",
+                            );
                             data::play_tone("ding");
                         }
                     }
@@ -868,15 +1254,32 @@ pub fn handle_ws(app: &mut App, d: Value) {
             let ok = d.get("ok").and_then(|v| v.as_bool()).unwrap_or(false);
             if ok {
                 let name = d.get("name").and_then(|v| v.as_str()).unwrap_or("Friend");
-                app.toast(&if d.get("accepted").and_then(|v| v.as_bool()).unwrap_or(false) { format!("You are now friends with {name}.") } else { format!("Friend request sent to {name}.") }, "✅");
+                app.toast(
+                    &if d.get("accepted").and_then(|v| v.as_bool()).unwrap_or(false) {
+                        format!("You are now friends with {name}.")
+                    } else {
+                        format!("Friend request sent to {name}.")
+                    },
+                    "✅",
+                );
             } else {
-                let err = d.get("error").and_then(|v| v.as_str()).unwrap_or("Friend request failed.").to_string();
+                let err = d
+                    .get("error")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Friend request failed.")
+                    .to_string();
                 app.toast(&err, "⚠️");
             }
         }
         "user.found" => {
-            let name = d.get("user").and_then(|u| u.get("username")).and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let msg = format!("Found @{name}. Use Add Friend with this username to send a request.");
+            let name = d
+                .get("user")
+                .and_then(|u| u.get("username"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let msg =
+                format!("Found @{name}. Use Add Friend with this username to send a request.");
             app.toast(&msg, "🔍");
         }
         "auth.failed" => {
@@ -898,7 +1301,11 @@ fn notify_desktop(title: &str, body: &str) {
     if let Ok(notif) = js_sys::Reflect::get(&win, &JsValue::from_str("Notification")) {
         if notif.is_function() {
             let ctor: js_sys::Function = notif.unchecked_into();
-            let _ = ctor.call2(&JsValue::NULL, &JsValue::from_str(title), &JsValue::from_str(body));
+            let _ = ctor.call2(
+                &JsValue::NULL,
+                &JsValue::from_str(title),
+                &JsValue::from_str(body),
+            );
         }
     }
 }
