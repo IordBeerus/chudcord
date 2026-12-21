@@ -34,11 +34,12 @@ Not affiliated with Discord.
 
 Pages is configured for the classic **Deploy from a branch** deployment
 (`main` / root), so the built client is committed at the root of `main`:
-`index.html` and `classic.html` (the Classic shell), `classic.css`,
-`classic-bridge.js`, `classic-main.js`, `classic/` (catalog data), `assets/`
-(emoji font, badge licences, favicon), `main.js`, `styles.css`, `favicon.svg`,
-`pkg/` (the wasm-bindgen output) and `.nojekyll`. Every push to `main`
-republishes the client.
+`index.html` and `classic.html` (the Classic shell), `client.html` (the
+Discord API token client), `classic.css`, `classic-bridge.js`,
+`classic-main.js`, `classic/` (catalog data), `assets/` (emoji font, badge
+licences, favicon), `main.js`, `styles.css`, `favicon.svg`, `pkg/` (the
+wasm-bindgen output) and `.nojekyll`. Every push to `main` republishes the
+client.
 
 To rebuild the committed artifacts after changing Rust or web code:
 
@@ -74,7 +75,8 @@ cargo build --release --target wasm32-unknown-unknown
 python3 -m http.server -d dist 8080        # any static server works
 ```
 
-Then open `http://localhost:8080` (or `/classic.html`).
+Then open `http://localhost:8080` (`/classic.html` for the Classic app,
+`/client.html` for the Discord token client).
 
 ### Online mode (optional)
 
@@ -88,10 +90,10 @@ Online Account** and enter the Server URL of a compatible ChudCord chat server
 
 The earlier Discord API client (`src/gateway.rs`, `src/rest.rs`,
 `src/state.rs`, `src/format.rs`, `src/ui/`) is still compiled into the same
-module. It boots from `web/main.js` (`boot()`), which loads a token login
-screen and talks to Discord's REST API and gateway directly from the browser.
-No page loads it at the moment; `index.html` and `classic.html` serve the
-Classic shell. Its endpoints can be overridden with `?api=` (REST, default
+module. It boots from `web/main.js` (`boot()`), which `client.html` loads: a
+token login screen that talks to Discord's REST API and gateway directly from
+the browser (`index.html` and `classic.html` serve the Classic shell). Its
+endpoints can be overridden with `?api=` (REST, default
 `https://discord.com/api/v10`) and `?gw=` (gateway WebSocket, default
 `wss://gateway.discord.gg/?v=10&encoding=json`). For bot tokens, enable the
 **Message Content Intent** in the Discord developer portal so message bodies

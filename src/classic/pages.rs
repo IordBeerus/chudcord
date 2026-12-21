@@ -22,8 +22,20 @@ fn setting_row(title: &str, desc: &str, control: String) -> String {
 }
 
 fn toggle_row(app: &App, title: &str, desc: &str, path: &str) -> String {
-    let on = app.state.cfg(&path.split('.').collect::<Vec<_>>()).as_bool().unwrap_or(false);
-    setting_row(title, desc, switcher(on, "toggle-setting", &format!("data-path=\"{}\"", esc(path))))
+    let on = app
+        .state
+        .cfg(&path.split('.').collect::<Vec<_>>())
+        .as_bool()
+        .unwrap_or(false);
+    setting_row(
+        title,
+        desc,
+        switcher(
+            on,
+            "toggle-setting",
+            &format!("data-path=\"{}\"", esc(path)),
+        ),
+    )
 }
 
 fn text_field(label: &str, path: &str, value: &str, maxlen: usize) -> String {
@@ -63,9 +75,13 @@ pub fn studio_data(app: &App) -> Value {
         "showNote": true
     });
     let saved = app.state.extra.get("studio").cloned().or_else(|| {
-        data::storage_get("chudcord-profile-studio-v1").and_then(|s| serde_json::from_str::<Value>(&s).ok())
+        data::storage_get("chudcord-profile-studio-v1")
+            .and_then(|s| serde_json::from_str::<Value>(&s).ok())
     });
-    if let (Some(dst), Some(src)) = (base.as_object_mut(), saved.as_ref().and_then(|v| v.as_object())) {
+    if let (Some(dst), Some(src)) = (
+        base.as_object_mut(),
+        saved.as_ref().and_then(|v| v.as_object()),
+    ) {
         for (k, v) in src {
             dst.insert(k.clone(), v.clone());
         }
@@ -85,7 +101,11 @@ fn theme_button(hex: &str) -> String {
     let mut b = u8::from_str_radix(&h[4..6], 16).unwrap_or(242) as f64;
     let chan = |c: f64| -> f64 {
         let c = c / 255.0;
-        if c <= 0.03928 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+        if c <= 0.03928 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
     };
     for _ in 0..16 {
         let lum = 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b);
@@ -96,7 +116,12 @@ fn theme_button(hex: &str) -> String {
         g *= 0.82;
         b *= 0.82;
     }
-    format!("#{:02x}{:02x}{:02x}", r.round() as u8, g.round() as u8, b.round() as u8)
+    format!(
+        "#{:02x}{:02x}{:02x}",
+        r.round() as u8,
+        g.round() as u8,
+        b.round() as u8
+    )
 }
 
 fn hex_is_dark(hex: &str) -> bool {
@@ -115,7 +140,9 @@ fn fmt_since(s: &str) -> String {
     if p.len() != 3 {
         return s.to_string();
     }
-    let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let months = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
     let m: usize = p[1].parse().unwrap_or(0);
     let d: u32 = p[2].parse().unwrap_or(0);
     if (1..=12).contains(&m) {
@@ -129,7 +156,11 @@ fn fmt_since(s: &str) -> String {
 /// gets the same padding as the old popout so the frame art is not clipped.
 pub fn pf_host(app: &App, id: &str, inner: &str) -> String {
     match render::frame_pb(app, id) {
-        Some(pb) => format!("<div class=\"pf-host frame-host\" style=\"padding-bottom:{}px\">{}</div>", pb + 14.0, inner),
+        Some(pb) => format!(
+            "<div class=\"pf-host frame-host\" style=\"padding-bottom:{}px\">{}</div>",
+            pb + 14.0,
+            inner
+        ),
         None => format!("<div class=\"pf-host\">{}</div>", inner),
     }
 }
@@ -144,24 +175,54 @@ fn profile_card_ex(app: &App, id: &str, full: bool, show_foot: bool) -> String {
     let uname = u.get("username").and_then(|v| v.as_str()).unwrap_or(id);
     let bio = u.get("bio").and_then(|v| v.as_str()).unwrap_or("");
     let pronouns = u.get("pronouns").and_then(|v| v.as_str()).unwrap_or("");
-    let status = u.get("status").and_then(|v| v.as_str()).unwrap_or("offline");
-    let banner = u.get("banner").and_then(|v| v.as_str()).unwrap_or("#3b4bd8");
+    let status = u
+        .get("status")
+        .and_then(|v| v.as_str())
+        .unwrap_or("offline");
+    let banner = u
+        .get("banner")
+        .and_then(|v| v.as_str())
+        .unwrap_or("#3b4bd8");
     let banner_img = u.get("bannerImg").and_then(|v| v.as_str()).unwrap_or("");
     let clan = u.get("clan").and_then(|v| v.as_str()).unwrap_or("");
     let (ns_cls, ns_style) = name_style(app, id);
-    let badges = u.get("badges").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-    let badge_html: String = badges.iter().filter_map(|b| b.as_str()).map(|b| badge_img(b, 22)).filter(|s| !s.is_empty()).collect();
-    let since = fmt_since(u.get("since").and_then(|v| v.as_str()).unwrap_or("2025-01-01"));
+    let badges = u
+        .get("badges")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let badge_html: String = badges
+        .iter()
+        .filter_map(|b| b.as_str())
+        .map(|b| badge_img(b, 22))
+        .filter(|s| !s.is_empty())
+        .collect();
+    let since = fmt_since(
+        u.get("since")
+            .and_then(|v| v.as_str())
+            .unwrap_or("2025-01-01"),
+    );
     let mut banner_style = format!("--bn:{};", esc(banner));
     if banner_img.starts_with("data:image/") {
         banner_style.push_str(&format!("--bni:url({});", esc(banner_img)));
     }
     let (theme_cls, theme_style) = if u.get("themeOn").and_then(|v| v.as_bool()).unwrap_or(false) {
-        let p = esc(u.get("themeP").and_then(|v| v.as_str()).unwrap_or("#1e3a8a"));
-        let s = esc(u.get("themeS").and_then(|v| v.as_str()).unwrap_or("#be185d"));
+        let p = esc(u
+            .get("themeP")
+            .and_then(|v| v.as_str())
+            .unwrap_or("#1e3a8a"));
+        let s = esc(u
+            .get("themeS")
+            .and_then(|v| v.as_str())
+            .unwrap_or("#be185d"));
         let btn = theme_button(&p);
         if hex_is_dark(&p) {
-            (" themed pt-dark".to_string(), format!("--pt1:{p};--pt2:{s};--ptbg:#111214;--ptbtn:{btn};--ptov:rgba(17,18,20,.28);"))
+            (
+                " themed pt-dark".to_string(),
+                format!(
+                    "--pt1:{p};--pt2:{s};--ptbg:#111214;--ptbtn:{btn};--ptov:rgba(17,18,20,.28);"
+                ),
+            )
         } else {
             (" themed pt-light".to_string(), format!("--pt1:{p};--pt2:{s};--ptbg:#f2f3f5;--ptbtn:{btn};--ptov:rgba(255,255,255,.35);"))
         }
@@ -169,9 +230,18 @@ fn profile_card_ex(app: &App, id: &str, full: bool, show_foot: bool) -> String {
         (String::new(), String::new())
     };
     let frame_id = u.get("frame").and_then(|v| v.as_str()).unwrap_or("none");
-    let frame_ok = !frame_id.is_empty() && frame_id != "none" && render::valid_cosmetic("FRAMES", frame_id);
-    let frame_cls = if frame_ok { format!(" frame frame-{}", esc(frame_id)) } else { String::new() };
-    let frame_pb = if frame_ok { render::frame_pb_of(frame_id) } else { None };
+    let frame_ok =
+        !frame_id.is_empty() && frame_id != "none" && render::valid_cosmetic("FRAMES", frame_id);
+    let frame_cls = if frame_ok {
+        format!(" frame frame-{}", esc(frame_id))
+    } else {
+        String::new()
+    };
+    let frame_pb = if frame_ok {
+        render::frame_pb_of(frame_id)
+    } else {
+        None
+    };
     let frame_art = if frame_pb.is_some() { " frame-art" } else { "" };
     let mut root_style = match frame_pb {
         Some(pb) => format!("--fpb:{pb}px;"),
@@ -192,13 +262,25 @@ fn profile_card_ex(app: &App, id: &str, full: bool, show_foot: bool) -> String {
     let bubble = if status != "offline" {
         let (em, tx) = match u.get("activity") {
             Some(a) if a.get("type").and_then(|v| v.as_str()) == Some("custom") => (
-                a.get("emoji").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-                a.get("text").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                a.get("emoji")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                a.get("text")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
             ),
             Some(_) => (String::new(), String::new()),
             None => (
-                u.get("customEmoji").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-                u.get("customText").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                u.get("customEmoji")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                u.get("customText")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
             ),
         };
         if em.is_empty() && tx.is_empty() {
@@ -206,8 +288,16 @@ fn profile_card_ex(app: &App, id: &str, full: bool, show_foot: bool) -> String {
         } else {
             format!(
                 "<div class=\"pf-bubble\">{}{}</div>",
-                if em.is_empty() { String::new() } else { format!("<span class=\"emoji\">{}</span>", esc(&em)) },
-                if tx.is_empty() { String::new() } else { format!("<span>{}</span>", esc(&tx)) }
+                if em.is_empty() {
+                    String::new()
+                } else {
+                    format!("<span class=\"emoji\">{}</span>", esc(&em))
+                },
+                if tx.is_empty() {
+                    String::new()
+                } else {
+                    format!("<span>{}</span>", esc(&tx))
+                }
             )
         }
     } else {
@@ -216,22 +306,43 @@ fn profile_card_ex(app: &App, id: &str, full: bool, show_foot: bool) -> String {
     let name_html = if ns_cls.trim().is_empty() {
         format!("<span>{}</span>", esc(name))
     } else {
-        format!("<span class=\"{}\" style=\"{}\">{}</span>", esc(ns_cls.trim()), esc(&ns_style), esc(name))
+        format!(
+            "<span class=\"{}\" style=\"{}\">{}</span>",
+            esc(ns_cls.trim()),
+            esc(&ns_style),
+            esc(name)
+        )
     };
     let sub_html = format!(
         "<div class=\"pf-sub\"><span>{}</span>{}{}</div>",
         esc(uname),
-        if pronouns.is_empty() { String::new() } else { format!("<span class=\"dot\"></span><span>{}</span>", esc(pronouns)) },
-        if badge_html.is_empty() { String::new() } else { format!("<span class=\"pf-badges\">{}</span>", badge_html) }
+        if pronouns.is_empty() {
+            String::new()
+        } else {
+            format!("<span class=\"dot\"></span><span>{}</span>", esc(pronouns))
+        },
+        if badge_html.is_empty() {
+            String::new()
+        } else {
+            format!("<span class=\"pf-badges\">{}</span>", badge_html)
+        }
     );
     let bio_html = if bio.trim().is_empty() {
         String::new()
     } else {
-        format!("<div class=\"pf-sec\"><h4>About Me</h4><div class=\"pf-bio md\">{}</div></div>", data::markdown(bio.trim(), &[], false))
+        format!(
+            "<div class=\"pf-sec\"><h4>About Me</h4><div class=\"pf-bio md\">{}</div></div>",
+            data::markdown(bio.trim(), &[], false)
+        )
     };
     let act_html = if status != "offline" {
         match u.get("activity") {
-            Some(a) if matches!(a.get("type").and_then(|v| v.as_str()), Some("playing") | Some("listening")) => {
+            Some(a)
+                if matches!(
+                    a.get("type").and_then(|v| v.as_str()),
+                    Some("playing") | Some("listening")
+                ) =>
+            {
                 let kind = a.get("type").and_then(|v| v.as_str()).unwrap_or("");
                 let text = a.get("text").and_then(|v| v.as_str()).unwrap_or("");
                 let detail = a.get("detail").and_then(|v| v.as_str()).unwrap_or("");
@@ -252,7 +363,10 @@ fn profile_card_ex(app: &App, id: &str, full: bool, show_foot: bool) -> String {
     } else {
         String::new()
     };
-    let since_html = format!("<div class=\"pf-sec\"><h4>Member Since</h4><div class=\"pf-bio\">{}</div></div>", esc(&since));
+    let since_html = format!(
+        "<div class=\"pf-sec\"><h4>Member Since</h4><div class=\"pf-bio\">{}</div></div>",
+        esc(&since)
+    );
     let roles_html = profile_role_chips(app, id);
     let note_html = note_html(app, id);
     let foot_html: String = if !show_foot {
@@ -293,16 +407,36 @@ fn profile_card_ex(app: &App, id: &str, full: bool, show_foot: bool) -> String {
 }
 
 fn profile_role_chips(app: &App, id: &str) -> String {
-    let Some(sid) = app.active_server.as_deref() else { return String::new() };
-    let Some(srv) = app.state.server(sid) else { return String::new() };
-    let mine = srv.get("memberRoles").and_then(|v| v.get(id)).and_then(|v| v.as_array()).cloned().unwrap_or_default();
-    let roles = srv.get("roles").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let Some(sid) = app.active_server.as_deref() else {
+        return String::new();
+    };
+    let Some(srv) = app.state.server(sid) else {
+        return String::new();
+    };
+    let mine = srv
+        .get("memberRoles")
+        .and_then(|v| v.get(id))
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let roles = srv
+        .get("roles")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
     let mut out = String::new();
     for rid in mine.iter().filter_map(|v| v.as_str()) {
-        if let Some(r) = roles.iter().find(|r| r.get("id").and_then(|v| v.as_str()) == Some(rid)) {
+        if let Some(r) = roles
+            .iter()
+            .find(|r| r.get("id").and_then(|v| v.as_str()) == Some(rid))
+        {
             let c = r.get("color").and_then(|v| v.as_str()).unwrap_or("#99aab5");
             let n = r.get("name").and_then(|v| v.as_str()).unwrap_or(rid);
-            out.push_str(&format!("<span class=\"role-chip\" style=\"--rc:{}\"><i></i>{}</span>", esc(c), esc(n)));
+            out.push_str(&format!(
+                "<span class=\"role-chip\" style=\"--rc:{}\"><i></i>{}</span>",
+                esc(c),
+                esc(n)
+            ));
         }
     }
     if out.is_empty() {
@@ -316,27 +450,54 @@ fn note_html(app: &App, id: &str) -> String {
     if id == "you" {
         return String::new();
     }
-    let note = app.state.notes.get(id).and_then(|v| v.as_str()).unwrap_or("");
+    let note = app
+        .state
+        .notes
+        .get(id)
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
     if note.is_empty() {
         return String::new();
     }
-    format!("<div class=\"pf-sec\"><h4>Note</h4><div class=\"pf-bio\">{}</div></div>", esc(note))
+    format!(
+        "<div class=\"pf-sec\"><h4>Note</h4><div class=\"pf-bio\">{}</div></div>",
+        esc(note)
+    )
 }
 
 fn profile_roles_html(app: &App, id: &str) -> String {
-    let Some(sid) = app.active_server.as_deref() else { return String::new() };
-    let Some(srv) = app.state.server(sid) else { return String::new() };
-    let mine = srv.get("memberRoles").and_then(|v| v.get(id)).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let Some(sid) = app.active_server.as_deref() else {
+        return String::new();
+    };
+    let Some(srv) = app.state.server(sid) else {
+        return String::new();
+    };
+    let mine = srv
+        .get("memberRoles")
+        .and_then(|v| v.get(id))
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
     if mine.is_empty() {
         return String::new();
     }
-    let roles = srv.get("roles").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let roles = srv
+        .get("roles")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
     let mut out = String::new();
     for rid in mine.iter().filter_map(|v| v.as_str()) {
-        if let Some(r) = roles.iter().find(|r| r.get("id").and_then(|v| v.as_str()) == Some(rid)) {
+        if let Some(r) = roles
+            .iter()
+            .find(|r| r.get("id").and_then(|v| v.as_str()) == Some(rid))
+        {
             let c = r.get("color").and_then(|v| v.as_str()).unwrap_or("#99aab5");
             let n = r.get("name").and_then(|v| v.as_str()).unwrap_or(rid);
-            out.push_str(&format!("<span class=\"ccx-pill\" style=\"background:{c};color:#fff\">{}</span>", esc(n)));
+            out.push_str(&format!(
+                "<span class=\"ccx-pill\" style=\"background:{c};color:#fff\">{}</span>",
+                esc(n)
+            ));
         }
     }
     if out.is_empty() {
@@ -388,9 +549,15 @@ fn profile_actions_html(app: &App, id: &str) -> String {
     if is_friend {
         acts.push_str(&format!("<button class=\"btn grey\" type=\"button\" data-act=\"friend-remove\" data-id=\"{}\">Remove Friend</button>", esc(id)));
     } else {
-        let pending = app.state.pending.iter().any(|p| p.get("id").and_then(|v| v.as_str()) == Some(id));
+        let pending = app
+            .state
+            .pending
+            .iter()
+            .any(|p| p.get("id").and_then(|v| v.as_str()) == Some(id));
         if pending {
-            acts.push_str("<button class=\"btn grey\" type=\"button\" disabled>Request Pending</button>");
+            acts.push_str(
+                "<button class=\"btn grey\" type=\"button\" disabled>Request Pending</button>",
+            );
         } else {
             acts.push_str(&format!("<button class=\"btn grey\" type=\"button\" data-act=\"friend-add\" data-id=\"{}\">Add Friend</button>", esc(id)));
         }
@@ -480,7 +647,10 @@ fn section_title(title: &str, sub: &str) -> String {
 
 fn settings_account(app: &App) -> String {
     let p = &app.state.config["profile"];
-    let mut h = section_title("My Account", "Change how you appear in ChudCord Classic. Everything is stored in this browser.");
+    let mut h = section_title(
+        "My Account",
+        "Change how you appear in ChudCord Classic. Everything is stored in this browser.",
+    );
     h.push_str(&format!(
         "<div class=\"ccx-row\" style=\"margin-bottom:16px;gap:16px\">{}{}<div class=\"ccx-grow\"><b style=\"color:var(--header)\">{}</b><div class=\"ccx-muted\">@{}</div></div><button class=\"btn brand\" type=\"button\" data-act=\"studio\">Open Profile Studio</button></div>",
         avatar_html(app, "you", 64, true, true),
@@ -502,7 +672,12 @@ fn settings_account(app: &App) -> String {
     ));
     h.push_str(&format!("<div class=\"ccx-field\"><label>About Me</label><textarea class=\"ccx-input\" maxlength=\"300\" data-change=\"textarea\" data-path=\"profile.bio\">{}</textarea></div>", esc(p.get("bio").and_then(|v| v.as_str()).unwrap_or(""))));
     h.push_str("<div class=\"ccx-field\"><label>Status</label><div class=\"ccx-row\">");
-    for (k, label) in [("online", "Online"), ("idle", "Idle"), ("dnd", "Do Not Disturb"), ("offline", "Invisible")] {
+    for (k, label) in [
+        ("online", "Online"),
+        ("idle", "Idle"),
+        ("dnd", "Do Not Disturb"),
+        ("offline", "Invisible"),
+    ] {
         let cur = p.get("status").and_then(|v| v.as_str()).unwrap_or("online");
         h.push_str(&format!("<button class=\"ccx-chip{}\" type=\"button\" data-act=\"set-status\" data-id=\"{}\">{}</button>", if cur == k { " on" } else { "" }, k, label));
     }
@@ -520,7 +695,10 @@ fn settings_profiles(app: &App) -> String {
     let p = &app.state.config["profile"];
     let name = p.get("name").and_then(|v| v.as_str()).unwrap_or("You");
     let username = p.get("username").and_then(|v| v.as_str()).unwrap_or("you");
-    let mut h = section_title("Profiles", "Your profile card, avatar, banner, badges and decorations.");
+    let mut h = section_title(
+        "Profiles",
+        "Your profile card, avatar, banner, badges and decorations.",
+    );
     h.push_str(&pf_host(app, "you", &profile_card(app, "you", false)));
     h.push_str("<div class=\"ccx-row\" style=\"margin-top:12px\"><button class=\"btn brand\" type=\"button\" data-act=\"studio\">Open Profile Studio</button><button class=\"btn grey\" type=\"button\" data-act=\"set-tab\" data-id=\"account\">Edit Account Fields</button></div>");
     h.push_str(&format!("<p class=\"ccx-muted\" style=\"margin-top:10px\">Signed in locally as <b>{}</b> (@{}). In the Profile Studio you can upload an avatar and banner, pick badges, decorations, nameplates, name styles, frames and profile effects.</p>", esc(name), esc(username)));
@@ -531,14 +709,27 @@ fn settings_accessibility(app: &App) -> String {
     let mut h = section_title("Accessibility", "Saturation, motion and link options.");
     let sat = app.state.cfg_num(&["appearance", "saturation"], 100.0) as i64;
     h.push_str(&format!("<div class=\"ccx-field\"><label>Saturation: {sat}%</label><input type=\"range\" min=\"0\" max=\"100\" step=\"5\" value=\"{sat}\" data-change=\"range\" data-path=\"appearance.saturation\" style=\"width:100%\"></div>"));
-    h.push_str(&toggle_row(app, "Reduce Motion", "Turns off most animations and transitions.", "appearance.reduceMotion"));
-    h.push_str(&toggle_row(app, "Always underline links", "Make links stand out more in chat.", "appearance.underlineLinks"));
+    h.push_str(&toggle_row(
+        app,
+        "Reduce Motion",
+        "Turns off most animations and transitions.",
+        "appearance.reduceMotion",
+    ));
+    h.push_str(&toggle_row(
+        app,
+        "Always underline links",
+        "Make links stand out more in chat.",
+        "appearance.underlineLinks",
+    ));
     h.push_str("<p class=\"ccx-muted\" style=\"margin-top:10px;font-size:12px\">Saturation and Reduce Motion also apply to the whole app right away and are saved with your settings.</p>");
     h
 }
 
 fn settings_voice(app: &App) -> String {
-    let mut h = section_title("Voice & Video", "Check your microphone and choose how voice messages work.");
+    let mut h = section_title(
+        "Voice & Video",
+        "Check your microphone and choose how voice messages work.",
+    );
     h.push_str("<div class=\"ccx-row\" style=\"align-items:flex-start;gap:12px\"><div style=\"flex:1\"><div class=\"ccx-field\"><label>Input Device</label><select class=\"ccx-input\"><option>Default</option><option>Microphone (Demo)</option></select></div></div><div style=\"flex:1\"><div class=\"ccx-field\"><label>Output Device</label><select class=\"ccx-input\"><option>Default</option><option>Speakers (Demo)</option></select></div></div></div>");
     h.push_str("<h3 style=\"color:var(--header);font-size:15px;margin:10px 0 4px\">Mic Test</h3><p class=\"ccx-muted\">Check your microphone. This uses your real mic and nothing is recorded or sent anywhere.</p>");
     h.push_str(&format!(
@@ -546,8 +737,18 @@ fn settings_voice(app: &App) -> String {
         if app.mic_test { " danger" } else { " brand" },
         if app.mic_test { "Stop Testing" } else { "Let's Check" }
     ));
-    h.push_str(&toggle_row(app, "Echo Cancellation", "Demo setting.", "voice.echo"));
-    h.push_str(&toggle_row(app, "Noise Suppression", "Demo setting.", "voice.noise"));
+    h.push_str(&toggle_row(
+        app,
+        "Echo Cancellation",
+        "Demo setting.",
+        "voice.echo",
+    ));
+    h.push_str(&toggle_row(
+        app,
+        "Noise Suppression",
+        "Demo setting.",
+        "voice.noise",
+    ));
     h.push_str("<p class=\"ccx-muted\" style=\"margin-top:10px\">Voice messages: click the microphone button in the message box to record, then click the blue send arrow. Play, seek and speed controls appear on each voice message.</p>");
     h
 }
@@ -559,11 +760,23 @@ fn settings_keybinds(app: &App) -> String {
         ("Enter", "Send the message"),
         ("Shift + Enter", "New line in the message box"),
         ("Esc", "Close menus, pickers and dialogs"),
-        ("Right-click", "Open context menus for messages, channels and users"),
-        ("Drag the sidebar edge", "Resize the channel list (double-click to reset)"),
-        ("Select text in the message box", "Show the formatting toolbar"),
+        (
+            "Right-click",
+            "Open context menus for messages, channels and users",
+        ),
+        (
+            "Drag the sidebar edge",
+            "Resize the channel list (double-click to reset)",
+        ),
+        (
+            "Select text in the message box",
+            "Show the formatting toolbar",
+        ),
     ];
-    let mut h = section_title("Keybinds", "Keyboard shortcuts and mouse actions in ChudCord Classic.");
+    let mut h = section_title(
+        "Keybinds",
+        "Keyboard shortcuts and mouse actions in ChudCord Classic.",
+    );
     h.push_str("<div class=\"ccx-card\" style=\"padding:6px 14px\">");
     for (k, d) in rows {
         h.push_str(&format!("<div class=\"ccx-list-row\" style=\"border-bottom:1px solid var(--border)\"><span class=\"ccx-code\">{}</span><span class=\"ccx-grow ccx-muted\">{}</span></div>", esc(k), esc(d)));
@@ -573,19 +786,37 @@ fn settings_keybinds(app: &App) -> String {
 }
 
 fn settings_appearance(app: &App) -> String {
-    let mut h = section_title("Appearance", "Themes, accent color, font size and message density.");
+    let mut h = section_title(
+        "Appearance",
+        "Themes, accent color, font size and message density.",
+    );
     let themes = data::value("THEMES");
     let cur = app.state.cfg_str(&["appearance", "theme"]);
     h.push_str("<label class=\"ccx-label\">Theme</label><div class=\"ccx-grid\" style=\"grid-template-columns:repeat(auto-fill,minmax(142px,1fr));margin:8px 0 16px\">");
     if let Some(obj) = themes.as_object() {
         for (k, t) in obj {
             let name = t.get("name").and_then(|v| v.as_str()).unwrap_or(k);
-            let accent = t.get("accent").and_then(|v| v.as_str()).unwrap_or("#5865f2");
+            let accent = t
+                .get("accent")
+                .and_then(|v| v.as_str())
+                .unwrap_or("#5865f2");
             let vars = t.get("vars");
-            let chat = vars.and_then(|v| v.get("--chat")).and_then(|v| v.as_str()).unwrap_or("#313338");
-            let side = vars.and_then(|v| v.get("--side")).and_then(|v| v.as_str()).unwrap_or("#2b2d31");
-            let rail = vars.and_then(|v| v.get("--rail")).and_then(|v| v.as_str()).unwrap_or("#1e1f22");
-            let text = vars.and_then(|v| v.get("--header")).and_then(|v| v.as_str()).unwrap_or("#f2f3f5");
+            let chat = vars
+                .and_then(|v| v.get("--chat"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("#313338");
+            let side = vars
+                .and_then(|v| v.get("--side"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("#2b2d31");
+            let rail = vars
+                .and_then(|v| v.get("--rail"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("#1e1f22");
+            let text = vars
+                .and_then(|v| v.get("--header"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("#f2f3f5");
             h.push_str(&format!(
                 "<button type=\"button\" class=\"ccx-item-card{}\" data-act=\"set-theme\" data-id=\"{}\" style=\"padding:6px\"><span style=\"display:flex;height:56px;border-radius:6px;overflow:hidden;background:{chat}\"><span style=\"width:22%;background:{rail}\"></span><span style=\"width:30%;background:{side}\"></span><span style=\"flex:1;padding:6px\"><i style=\"display:block;height:6px;width:70%;border-radius:3px;background:{text};margin-bottom:5px\"></i><i style=\"display:block;height:6px;width:50%;border-radius:3px;background:{accent}\"></i></span></span><span class=\"ccx-row\" style=\"padding:2px 4px\"><span class=\"ccx-item-name\" style=\"flex:1\">{}</span>{}</span></button>",
                 if cur == *k { " on" } else { "" }, esc(k), esc(name), if cur == *k { "<span class=\"ccx-green\">✓</span>" } else { "" }
@@ -619,39 +850,105 @@ fn settings_appearance(app: &App) -> String {
         h.push_str(&format!("<button class=\"ccx-chip{}\" type=\"button\" data-act=\"set-gap\" data-id=\"{v}\">{v}px</button>", if gap == v { " on" } else { "" }));
     }
     h.push_str("</div></div>");
-    h.push_str(&toggle_row(app, "Reduce Motion", "Use fewer transitions and animations.", "appearance.reduceMotion"));
-    h.push_str(&toggle_row(app, "Underline Links", "Always show an underline on links.", "appearance.underlineLinks"));
-    h.push_str(&toggle_row(app, "Role Colors", "Show role colors on names in the member list.", "appearance.roleColors"));
+    h.push_str(&toggle_row(
+        app,
+        "Reduce Motion",
+        "Use fewer transitions and animations.",
+        "appearance.reduceMotion",
+    ));
+    h.push_str(&toggle_row(
+        app,
+        "Underline Links",
+        "Always show an underline on links.",
+        "appearance.underlineLinks",
+    ));
+    h.push_str(&toggle_row(
+        app,
+        "Role Colors",
+        "Show role colors on names in the member list.",
+        "appearance.roleColors",
+    ));
     h
 }
 
 fn settings_chat(app: &App) -> String {
     let mut h = section_title("Chat", "Message rendering and display options.");
-    h.push_str(&toggle_row(app, "Link Previews", "Show embed cards for links you send or see.", "chat.embeds"));
-    h.push_str(&toggle_row(app, "Reactions", "Show reactions and the add-reaction button under messages.", "chat.reactions"));
-    h.push_str(&toggle_row(app, "Emoticons", "Turn text faces like :) into emoji.", "chat.emoticons"));
-    h.push_str(&toggle_row(app, "Jumbo Emoji", "Show a message with only a few emoji in a bigger size.", "chat.jumbo"));
-    h.push_str(&toggle_row(app, "24-Hour Time", "Use a 24-hour clock for message timestamps.", "chat.hour24"));
+    h.push_str(&toggle_row(
+        app,
+        "Link Previews",
+        "Show embed cards for links you send or see.",
+        "chat.embeds",
+    ));
+    h.push_str(&toggle_row(
+        app,
+        "Reactions",
+        "Show reactions and the add-reaction button under messages.",
+        "chat.reactions",
+    ));
+    h.push_str(&toggle_row(
+        app,
+        "Emoticons",
+        "Turn text faces like :) into emoji.",
+        "chat.emoticons",
+    ));
+    h.push_str(&toggle_row(
+        app,
+        "Jumbo Emoji",
+        "Show a message with only a few emoji in a bigger size.",
+        "chat.jumbo",
+    ));
+    h.push_str(&toggle_row(
+        app,
+        "24-Hour Time",
+        "Use a 24-hour clock for message timestamps.",
+        "chat.hour24",
+    ));
     let spoilers = app.state.cfg_str(&["chat", "spoilers"]);
     h.push_str(&format!(
         "<div class=\"ccx-field\"><label>Show spoiler content</label><div class=\"ccx-row\"><button class=\"ccx-chip{}\" type=\"button\" data-act=\"set-spoilers\" data-id=\"click\">On click</button><button class=\"ccx-chip{}\" type=\"button\" data-act=\"set-spoilers\" data-id=\"always\">Always</button></div></div>",
         if spoilers != "always" { " on" } else { "" }, if spoilers == "always" { " on" } else { "" }
     ));
-    h.push_str(&toggle_row(app, "Developer Mode", "Show extra IDs in menus.", "advanced.devMode"));
+    h.push_str(&toggle_row(
+        app,
+        "Developer Mode",
+        "Show extra IDs in menus.",
+        "advanced.devMode",
+    ));
     h
 }
 
 fn settings_notif(app: &App) -> String {
-    let mut h = section_title("Notifications", "Control sounds, desktop alerts and the title badge.");
-    h.push_str(&toggle_row(app, "Notification Sounds", "Play a synthesized sound when a message arrives or you are mentioned.", "notif.sounds"));
-    h.push_str(&toggle_row(app, "Desktop Notifications", "Ask the browser to show a notification when a mention arrives.", "notif.desktop"));
-    h.push_str(&toggle_row(app, "Title Badge", "Show unread and pending counts in the page title.", "notif.titleBadge"));
+    let mut h = section_title(
+        "Notifications",
+        "Control sounds, desktop alerts and the title badge.",
+    );
+    h.push_str(&toggle_row(
+        app,
+        "Notification Sounds",
+        "Play a synthesized sound when a message arrives or you are mentioned.",
+        "notif.sounds",
+    ));
+    h.push_str(&toggle_row(
+        app,
+        "Desktop Notifications",
+        "Ask the browser to show a notification when a mention arrives.",
+        "notif.desktop",
+    ));
+    h.push_str(&toggle_row(
+        app,
+        "Title Badge",
+        "Show unread and pending counts in the page title.",
+        "notif.titleBadge",
+    ));
     h.push_str("<div class=\"ccx-divider\"></div><button class=\"btn grey\" type=\"button\" data-act=\"test-sound\">Play Test Sound</button>");
     h
 }
 
 fn settings_plugins(app: &App) -> String {
-    let mut h = section_title("Plugins", "Small client tweaks. Plugins run inside the Rust/WASM app.");
+    let mut h = section_title(
+        "Plugins",
+        "Small client tweaks. Plugins run inside the Rust/WASM app.",
+    );
     for p in data::arr("PLUGINS") {
         let id = p.get("id").and_then(|v| v.as_str()).unwrap_or("");
         let name = p.get("name").and_then(|v| v.as_str()).unwrap_or(id);
@@ -680,7 +977,9 @@ fn settings_quickcss(app: &App) -> String {
 }
 
 fn settings_backup(app: &App) -> String {
-    let size = serde_json::to_string(&app.state).map(|s| s.len()).unwrap_or(0);
+    let size = serde_json::to_string(&app.state)
+        .map(|s| s.len())
+        .unwrap_or(0);
     format!(
         "{}<div class=\"ccx-stack\"><div class=\"ccx-card\"><b style=\"color:var(--header)\">Export your data</b><span class=\"ccx-muted\">Settings, servers, messages, friends, DMs and profile ({}) as a JSON file.</span><div><button class=\"btn brand\" type=\"button\" data-act=\"backup-export\">{} Export Backup</button></div></div>\
          <div class=\"ccx-card\"><b style=\"color:var(--header)\">Import a backup</b><span class=\"ccx-muted\">Load a previously exported ChudCord Classic backup. This replaces your current data.</span><div><button class=\"btn grey\" type=\"button\" data-act=\"backup-import\">{} Import Backup</button></div></div>\
@@ -715,16 +1014,26 @@ fn settings_gifts(app: &App) -> String {
             )
         })
         .collect();
-    let gifts = st.get("gifts").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let gifts = st
+        .get("gifts")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
     let list = if gifts.is_empty() {
         r#"<p class="hint">There are no gifts yet. Send one with the button above.</p>"#.to_string()
     } else {
         let rows: String = gifts.iter().rev().map(gift_row).collect();
-        format!(r#"<div class="ccx-stack" style="max-width:680px">{}</div>"#, rows)
+        format!(
+            r#"<div class="ccx-stack" style="max-width:680px">{}</div>"#,
+            rows
+        )
     };
     format!(
         r#"{}<div class="vs-redeem"><input class="ccx-input" id="giftCode" placeholder="Redeem Code" aria-label="Gift code" autocomplete="off"><button class="btn brand" type="button" data-act="redeem-code">Redeem</button></div><div class="vs-gift-badge"><div class="vs-gb-head"><span class="vs-gb-ic">🎁</span><div><b>The Gifting Badge</b><p>Gifting is a way to show your friends how much you care! Gift Nitro to a friend to level up your badge.</p></div></div><div class="vs-gb-tiers">{tier_html}</div><div class="vs-gb-foot"><span>You have sent <b>{sent}</b> gift{plural}.</span><button class="btn brand sm vs-gift-send" type="button" data-act="nitro-gift">Send a Gift</button></div></div><h3 class="vs-h2">Gifts I Purchased</h3>{list}"#,
-        section_title("Gift Inventory", "Gifts you sent to friends and your Gifting Badge."),
+        section_title(
+            "Gift Inventory",
+            "Gifts you sent to friends and your Gifting Badge."
+        ),
         tier_html = tier_html,
         sent = sent,
         plural = if sent == 1 { "" } else { "s" },
@@ -733,11 +1042,18 @@ fn settings_gifts(app: &App) -> String {
 }
 
 fn fmt_kb(n: usize) -> String {
-    if n < 1024 { format!("{n} B") } else { format!("{:.1} KB", n as f64 / 1024.0) }
+    if n < 1024 {
+        format!("{n} B")
+    } else {
+        format!("{:.1} KB", n as f64 / 1024.0)
+    }
 }
 
 fn settings_about(_app: &App) -> String {
-    let version = data::value("APP_VERSION").as_str().unwrap_or("2.8").to_string();
+    let version = data::value("APP_VERSION")
+        .as_str()
+        .unwrap_or("2.8")
+        .to_string();
     let news = data::storage_get("chudcord-news-seen-v1").unwrap_or_default();
     format!(
         "{}<div class=\"ccx-card\"><div class=\"ccx-row\"><b style=\"color:var(--header);font-size:18px\">ChudCord Classic {}</b><span class=\"ccx-pill\">Rust → WebAssembly</span></div><span class=\"ccx-muted\">The old ChudCord Web feature set, rebuilt in Rust and compiled to WebAssembly. Offline mode stores data in this browser. Online mode uses the bundled Node chat server.</span></div>\
@@ -765,11 +1081,18 @@ fn collect_shop(kind: &str) -> Vec<ShopItem> {
         "frame" => ("FRAMES", "frame"),
         _ => ("PROFILE_EFFECTS", "profileEffect"),
     };
-    data::arr(list_name).into_iter().filter_map(|x| {
-        let id = x.get(0)?.as_str()?.to_string();
-        let name = x.get(1)?.as_str()?.to_string();
-        if id == "none" { None } else { Some(ShopItem { id, name, itype }) }
-    }).collect()
+    data::arr(list_name)
+        .into_iter()
+        .filter_map(|x| {
+            let id = x.get(0)?.as_str()?.to_string();
+            let name = x.get(1)?.as_str()?.to_string();
+            if id == "none" {
+                None
+            } else {
+                Some(ShopItem { id, name, itype })
+            }
+        })
+        .collect()
 }
 
 fn equipped_id(app: &App, itype: &str) -> String {
@@ -788,12 +1111,20 @@ fn cosmetic_art(itype: &str, id: &str) -> String {
                 let fit = a.get("fit").and_then(|v| v.as_f64()).unwrap_or(1.7);
                 return format!("<span class=\"ccx-art deco-art\" style=\"background:transparent\"><img class=\"deco-img\" style=\"--ds:{};width:78px;height:78px\" src=\"{}\" alt=\"\"></span>", fit, esc(src));
             }
-            let emo = data::arr("DECORATIONS").into_iter().find(|x| x.get(0).and_then(|v| v.as_str()) == Some(id)).and_then(|x| x.get(2).and_then(|v| v.as_str()).map(String::from)).unwrap_or_default();
+            let emo = data::arr("DECORATIONS")
+                .into_iter()
+                .find(|x| x.get(0).and_then(|v| v.as_str()) == Some(id))
+                .and_then(|x| x.get(2).and_then(|v| v.as_str()).map(String::from))
+                .unwrap_or_default();
             format!("<span class=\"ccx-art\" style=\"background:transparent\"><span class=\"emoji\" style=\"font-size:44px\">{}</span></span>", emo)
         }
         "nameplate" => {
             if let Some(a) = data::map_entry("NAMEPLATE_ASSETS", id) {
-                if let Some(img) = a.get("poster").and_then(|v| v.as_str()).or_else(|| a.get("img").and_then(|v| v.as_str())) {
+                if let Some(img) = a
+                    .get("poster")
+                    .and_then(|v| v.as_str())
+                    .or_else(|| a.get("img").and_then(|v| v.as_str()))
+                {
                     return format!("<span class=\"ccx-art np-art\"><img src=\"{}\" alt=\"\" loading=\"lazy\"></span>", esc(img));
                 }
             }
@@ -832,11 +1163,20 @@ fn cosmetic_name(itype: &str, id: &str) -> String {
         "frame" => "FRAMES",
         _ => "PROFILE_EFFECTS",
     };
-    data::arr(list_name).into_iter().find(|x| x.get(0).and_then(|v| v.as_str()) == Some(id)).and_then(|x| x.get(1).and_then(|v| v.as_str()).map(String::from)).unwrap_or_else(|| id.to_string())
+    data::arr(list_name)
+        .into_iter()
+        .find(|x| x.get(0).and_then(|v| v.as_str()) == Some(id))
+        .and_then(|x| x.get(1).and_then(|v| v.as_str()).map(String::from))
+        .unwrap_or_else(|| id.to_string())
 }
 
 pub fn shop_html(app: &App) -> String {
-    let tabs_def = [("featured", "Featured"), ("browse", "Browse"), ("orbs", "Orbs Shop"), ("games", "Game Shops")];
+    let tabs_def = [
+        ("featured", "Featured"),
+        ("browse", "Browse"),
+        ("orbs", "Orbs Shop"),
+        ("games", "Game Shops"),
+    ];
     let tabs: String = tabs_def.iter().map(|(k, label)| format!(
         r#"<button class="shop-tab{on}" type="button" data-act="shop-tab" data-id="{k}">{label}</button>"#,
         on = if app.shop_tab == *k { " on" } else { "" },
@@ -844,7 +1184,12 @@ pub fn shop_html(app: &App) -> String {
         label = label
     )).collect();
     let wish = shop_wishlist(app).len();
-    let pending_in = app.state.pending.iter().filter(|p| p.get("dir").and_then(|v| v.as_str()) == Some("in")).count();
+    let pending_in = app
+        .state
+        .pending
+        .iter()
+        .filter(|p| p.get("dir").and_then(|v| v.as_str()) == Some("in"))
+        .count();
     let body = match app.shop_tab.as_str() {
         "browse" => shop_browse(app),
         "orbs" => shop_orbs(app),
@@ -877,11 +1222,23 @@ pub fn shop_html(app: &App) -> String {
         mail = data::icon_w("mail", 20),
         rocket = data::icon_w("rocket", 20),
         star = data::icon_w("star", 20),
-        pend = if pending_in > 0 { format!(r#"<span class="badge">{pending_in}</span>"#) } else { String::new() },
+        pend = if pending_in > 0 {
+            format!(r#"<span class="badge">{pending_in}</span>"#)
+        } else {
+            String::new()
+        },
         tabs = tabs,
-        won = if app.shop_tab == "wishlist" { " on" } else { "" },
+        won = if app.shop_tab == "wishlist" {
+            " on"
+        } else {
+            ""
+        },
         heart = data::icon_w("heart", 20),
-        wishn = if wish > 0 { format!(r#"<span class="shop-heart-n">{wish}</span>"#) } else { String::new() },
+        wishn = if wish > 0 {
+            format!(r#"<span class="shop-heart-n">{wish}</span>"#)
+        } else {
+            String::new()
+        },
         home = data::icon_w("friends", 18),
         search = data::icon_w("search", 18),
         q = esc(&app.shop_query),
@@ -892,12 +1249,23 @@ pub fn shop_html(app: &App) -> String {
 }
 
 fn shop_wishlist(app: &App) -> Vec<String> {
-    app.state.extra.get("wishlist").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()
+    app.state
+        .extra
+        .get("wishlist")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn shop_card(app: &App, itype: &str, id: &str, name: &str) -> String {
     let eq = equipped_id(app, itype) == id;
-    let wish = shop_wishlist(app).iter().any(|w| w == &format!("{itype}:{id}"));
+    let wish = shop_wishlist(app)
+        .iter()
+        .any(|w| w == &format!("{itype}:{id}"));
     format!(
         "<div class=\"ccx-card{} {}\" style=\"padding:8px\">{artist}<div class=\"ccx-row\"><b class=\"ccx-item-name\" style=\"flex:1\">{name}</b><button class=\"ico-btn\" type=\"button\" data-act=\"shop-wish\" data-type=\"{itype}\" data-id=\"{id}\" data-tip=\"Wishlist\" aria-label=\"Wishlist\" style=\"color:{wish_col}\">{star}</button></div><div class=\"ccx-row\"><button class=\"btn {btn} sm\" type=\"button\" data-act=\"equip-cosmetic\" data-type=\"{itype}\" data-id=\"{id}\">{label}</button><span class=\"ccx-muted\" style=\"font-size:11px\">Free in demo</span></div></div>",
         if eq { " on" } else { "" }, "",
@@ -911,31 +1279,64 @@ fn shop_card(app: &App, itype: &str, id: &str, name: &str) -> String {
 }
 
 fn shop_featured(app: &App) -> String {
-    let mut h = format!("<div class=\"ccx-card\" style=\"background:linear-gradient(120deg,#5865f2,#eb459e);color:#fff;padding:24px;margin-bottom:18px\"><span class=\"ccx-pill\" style=\"background:rgba(255,255,255,.2);color:#fff;align-self:flex-start\">NEW IN THE SHOP</span><h1 style=\"font-size:26px;margin:6px 0\">Make your profile yours</h1><p style=\"opacity:.9;max-width:520px\">Decorations, nameplates, frames and profile effects from the full catalog. Everything is free in this demo.</p><div class=\"ccx-row\"><button class=\"btn\" style=\"background:#fff;color:#111\" type=\"button\" data-act=\"shop-tab\" data-id=\"browse\">Browse the collection</button><button class=\"btn\" style=\"background:rgba(0,0,0,.25);color:#fff\" type=\"button\" data-act=\"shop-tab\" data-id=\"orbs\">Orbs Shop</button></div></div>");
-    let counts = [("deco", collect_shop("deco").len()), ("nameplate", collect_shop("nameplate").len()), ("frame", collect_shop("frame").len()), ("profileEffect", collect_shop("profileEffect").len())];
+    let mut h = "<div class=\"ccx-card\" style=\"background:linear-gradient(120deg,#5865f2,#eb459e);color:#fff;padding:24px;margin-bottom:18px\"><span class=\"ccx-pill\" style=\"background:rgba(255,255,255,.2);color:#fff;align-self:flex-start\">NEW IN THE SHOP</span><h1 style=\"font-size:26px;margin:6px 0\">Make your profile yours</h1><p style=\"opacity:.9;max-width:520px\">Decorations, nameplates, frames and profile effects from the full catalog. Everything is free in this demo.</p><div class=\"ccx-row\"><button class=\"btn\" style=\"background:#fff;color:#111\" type=\"button\" data-act=\"shop-tab\" data-id=\"browse\">Browse the collection</button><button class=\"btn\" style=\"background:rgba(0,0,0,.25);color:#fff\" type=\"button\" data-act=\"shop-tab\" data-id=\"orbs\">Orbs Shop</button></div></div>".to_string();
+    let counts = [
+        ("deco", collect_shop("deco").len()),
+        ("nameplate", collect_shop("nameplate").len()),
+        ("frame", collect_shop("frame").len()),
+        ("profileEffect", collect_shop("profileEffect").len()),
+    ];
     h.push_str("<div class=\"ccx-row\" style=\"margin-bottom:16px\">");
     for (t, n) in counts {
-        h.push_str(&format!("<span class=\"ccx-pill\">{}: {} items</span>", t, n));
+        h.push_str(&format!(
+            "<span class=\"ccx-pill\">{}: {} items</span>",
+            t, n
+        ));
     }
     h.push_str(&format!("<span class=\"ccx-grow\"></span><span class=\"ccx-muted\">{} items in the full catalog</span></div>", counts.iter().map(|(_, n)| n).sum::<usize>()));
-    for (label, itype, seed) in [("Decorations", "deco", 3), ("Nameplates", "nameplate", 0), ("Frames", "frame", 0), ("Profile Effects", "profileEffect", 0)] {
+    for (label, itype, seed) in [
+        ("Decorations", "deco", 3),
+        ("Nameplates", "nameplate", 0),
+        ("Frames", "frame", 0),
+        ("Profile Effects", "profileEffect", 0),
+    ] {
         let items = collect_shop(itype);
         let picked: Vec<&ShopItem> = if itype == "deco" {
-            let prefs = ["img_angel", "img_aurora", "img_autumn_crown", "img_cherry_blossom", "img_crystal"];
-            let mut v: Vec<&ShopItem> = items.iter().filter(|i| prefs.contains(&i.id.as_str())).collect();
-            if v.is_empty() { v = items.iter().take(6).collect(); }
+            let prefs = [
+                "img_angel",
+                "img_aurora",
+                "img_autumn_crown",
+                "img_cherry_blossom",
+                "img_crystal",
+            ];
+            let mut v: Vec<&ShopItem> = items
+                .iter()
+                .filter(|i| prefs.contains(&i.id.as_str()))
+                .collect();
+            if v.is_empty() {
+                v = items.iter().take(6).collect();
+            }
             v
         } else {
             items.iter().take(seed.max(6)).collect()
         };
-        let cards: String = picked.iter().map(|it| shop_card(app, it.itype, &it.id, &it.name)).collect();
+        let cards: String = picked
+            .iter()
+            .map(|it| shop_card(app, it.itype, &it.id, &it.name))
+            .collect();
         h.push_str(&format!("<div class=\"ccx-row\" style=\"margin:14px 0 8px\"><h2 style=\"font-size:17px;color:var(--header);margin:0;flex:1\">{label}</h2><button class=\"btn link sm\" type=\"button\" data-act=\"shop-type\" data-id=\"{itype}\">See all →</button></div><div class=\"ccx-grid\">{cards}</div>"));
     }
     h
 }
 
 fn shop_browse(app: &App) -> String {
-    let types = [("", "All"), ("deco", "Decorations"), ("nameplate", "Nameplates"), ("frame", "Frames"), ("profileEffect", "Profile Effects")];
+    let types = [
+        ("", "All"),
+        ("deco", "Decorations"),
+        ("nameplate", "Nameplates"),
+        ("frame", "Frames"),
+        ("profileEffect", "Profile Effects"),
+    ];
     let mut h = String::from("<div class=\"ccx-row\" style=\"margin-bottom:10px\"><h1 style=\"font-size:22px;color:var(--header);flex:1\">Browse the Shop</h1></div><div class=\"ccx-row\" style=\"margin-bottom:12px\">");
     for (k, label) in types {
         h.push_str(&format!("<button class=\"ccx-chip{}\" type=\"button\" data-act=\"shop-type\" data-id=\"{}\">{}</button>", if app.shop_type == k { " on" } else { "" }, k, label));
@@ -946,7 +1347,10 @@ fn shop_browse(app: &App) -> String {
     for k in ["deco", "nameplate", "frame", "profileEffect"] {
         if app.shop_type.is_empty() || app.shop_type == k {
             for it in collect_shop(k) {
-                if !ql.is_empty() && !it.name.to_lowercase().contains(&ql) && !it.id.to_lowercase().contains(&ql) {
+                if !ql.is_empty()
+                    && !it.name.to_lowercase().contains(&ql)
+                    && !it.id.to_lowercase().contains(&ql)
+                {
                     continue;
                 }
                 all.push(it);
@@ -954,9 +1358,17 @@ fn shop_browse(app: &App) -> String {
         }
     }
     let per = 12usize;
-    let pages = (all.len() + per - 1) / per;
+    let pages = all.len().div_ceil(per);
     let page = app.shop_page.min(pages.saturating_sub(1));
-    h.push_str(&format!("<div class=\"ccx-muted\" style=\"margin-bottom:8px\">{} items{}</div>", all.len(), if pages > 1 { format!(" · page {}/{}", page + 1, pages) } else { String::new() }));
+    h.push_str(&format!(
+        "<div class=\"ccx-muted\" style=\"margin-bottom:8px\">{} items{}</div>",
+        all.len(),
+        if pages > 1 {
+            format!(" · page {}/{}", page + 1, pages)
+        } else {
+            String::new()
+        }
+    ));
     h.push_str("<div class=\"ccx-grid\">");
     for it in all.iter().skip(page * per).take(per) {
         h.push_str(&shop_card(app, it.itype, &it.id, &it.name));
@@ -970,7 +1382,12 @@ fn shop_browse(app: &App) -> String {
 
 fn shop_orbs(app: &App) -> String {
     let orbs = quest_orbs(app);
-    let packs = [("Starter Pack", "150 Orbs", "🔮", 150), ("Cozy Pack", "500 Orbs", "🌙", 500), ("Galaxy Pack", "1,200 Orbs", "🌌", 1200), ("Crab Bundle", "2,500 Orbs", "🦀", 2500)];
+    let packs = [
+        ("Starter Pack", "150 Orbs", "🔮", 150),
+        ("Cozy Pack", "500 Orbs", "🌙", 500),
+        ("Galaxy Pack", "1,200 Orbs", "🌌", 1200),
+        ("Crab Bundle", "2,500 Orbs", "🦀", 2500),
+    ];
     let mut h = format!("<h1 style=\"font-size:22px;color:var(--header);margin-bottom:6px\">Orbs Shop</h1><p class=\"ccx-muted\" style=\"margin-bottom:14px\">You have <b class=\"ccx-pink\">{} Orbs</b>. Orbs are earned in Quests. Everything in the Shop is free in this demo.</p><div class=\"ccx-grid\">", orbs);
     for (name, amt, em, _n) in packs {
         h.push_str(&format!("<div class=\"ccx-card\" style=\"align-items:center;text-align:center;padding:18px\"><span style=\"font-size:44px\">{em}</span><b style=\"color:var(--header)\">{name}</b><span class=\"ccx-muted\">{amt} · Demo only</span><button class=\"btn grey sm\" type=\"button\" data-act=\"toast\" data-msg=\"Orbs packs are not for sale. Everything is free in this demo!\" data-icon=\"🔮\">View Pack</button></div>"));
@@ -980,7 +1397,14 @@ fn shop_orbs(app: &App) -> String {
 }
 
 fn shop_games(app: &App) -> String {
-    let games = [("⛏️", "Minecraft", "Blocks, builds and friends"), ("🎯", "Valorant", "Tactical shooter bundle"), ("🦖", "ARK", "Survival pack"), ("🏙️", "Zenless Zone Zero", "New Eridu style collab"), ("🧱", "Roblox", "Creator bundle"), ("🐸", "Celeste", "Strawberry pack")];
+    let games = [
+        ("⛏️", "Minecraft", "Blocks, builds and friends"),
+        ("🎯", "Valorant", "Tactical shooter bundle"),
+        ("🦖", "ARK", "Survival pack"),
+        ("🏙️", "Zenless Zone Zero", "New Eridu style collab"),
+        ("🧱", "Roblox", "Creator bundle"),
+        ("🐸", "Celeste", "Strawberry pack"),
+    ];
     let mut h = String::from("<h1 style=\"font-size:22px;color:var(--header);margin-bottom:6px\">Game Shops</h1><p class=\"ccx-muted\" style=\"margin-bottom:14px\">Promotions from games. Demo only — items equip for free in the Browse tab.</p><div class=\"ccx-grid\">");
     for (em, name, desc) in games {
         h.push_str(&format!("<div class=\"ccx-card\" style=\"align-items:center;text-align:center;padding:18px\"><span style=\"font-size:40px\">{em}</span><b style=\"color:var(--header)\">{name}</b><span class=\"ccx-muted\">{desc}</span><button class=\"btn brand sm\" type=\"button\" data-act=\"shop-game\" data-id=\"{}\">Open Shop</button></div>", esc(name)));
@@ -1013,8 +1437,13 @@ fn shop_wishlist_html(app: &App) -> String {
 
 // ---- Profile Studio: helpers ----
 
-const STUDIO_NAME_COLORS: &[&str] = &["#ffffff", "#3ba55d", "#3b82f6", "#8b5cf6", "#eb459e", "#ed4245", "#f0b232", "#f0743e"];
-pub const STUDIO_COLOR_PALETTE: &[&str] = &["#3b82f6", "#23a55a", "#f0b232", "#eb459e", "#ed4245", "#8b5cf6", "#f0743e", "#17a2b8", "#a3e635", "#6b7280"];
+const STUDIO_NAME_COLORS: &[&str] = &[
+    "#ffffff", "#3ba55d", "#3b82f6", "#8b5cf6", "#eb459e", "#ed4245", "#f0b232", "#f0743e",
+];
+pub const STUDIO_COLOR_PALETTE: &[&str] = &[
+    "#3b82f6", "#23a55a", "#f0b232", "#eb459e", "#ed4245", "#8b5cf6", "#f0743e", "#17a2b8",
+    "#a3e635", "#6b7280",
+];
 pub const STUDIO_THEME_PRESETS: &[(&str, &str, &str)] = &[
     ("Indigo Bloom", "#1e3a8a", "#be185d"),
     ("Violet Dusk", "#312e81", "#7c3aed"),
@@ -1056,12 +1485,19 @@ const STUDIO_WISH_ART: &[(&str, &str, &str)] = &[
 ];
 
 fn pfield(app: &App, key: &str, default: &str) -> String {
-    app.state.config["profile"].get(key).and_then(|v| v.as_str()).unwrap_or(default).to_string()
+    app.state.config["profile"]
+        .get(key)
+        .and_then(|v| v.as_str())
+        .unwrap_or(default)
+        .to_string()
 }
 
 fn banner_bg(banner: &str, img: &str) -> String {
     if img.starts_with("data:image/") {
-        format!("background-image:url({});background-size:cover;background-position:center;", esc(img))
+        format!(
+            "background-image:url({});background-size:cover;background-position:center;",
+            esc(img)
+        )
     } else {
         format!("background:{};", esc(banner))
     }
@@ -1078,7 +1514,12 @@ fn game_meta(name: &str) -> (&'static str, &'static str) {
 
 fn st_gtile(name: &str) -> String {
     let (e, c) = game_meta(name);
-    format!(r#"<span class="st-gtile" style="--gc:{}" title="{}"><span class="emoji">{}</span></span>"#, esc(c), esc(name), e)
+    format!(
+        r#"<span class="st-gtile" style="--gc:{}" title="{}"><span class="emoji">{}</span></span>"#,
+        esc(c),
+        esc(name),
+        e
+    )
 }
 
 fn st_dtile(id: &str, size: u32) -> String {
@@ -1092,21 +1533,45 @@ fn st_dtile(id: &str, size: u32) -> String {
             );
         }
     }
-    let em = data::arr("DECORATIONS").into_iter().find(|x| x.get(0).and_then(|v| v.as_str()) == Some(id)).and_then(|x| x.get(2).and_then(|v| v.as_str()).map(String::from)).unwrap_or_default();
+    let em = data::arr("DECORATIONS")
+        .into_iter()
+        .find(|x| x.get(0).and_then(|v| v.as_str()) == Some(id))
+        .and_then(|x| x.get(2).and_then(|v| v.as_str()).map(String::from))
+        .unwrap_or_default();
     format!(
         r#"<span class="st-dtile"><span class="avatar" style="--s:{size}px;--av:#5865f2"><span class="face">P</span></span>{}</span>"#,
-        if em.is_empty() { String::new() } else { format!(r#"<span class="deco deco-{}"><i class="emoji">{}</i></span>"#, esc(id), em) }
+        if em.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<span class="deco deco-{}"><i class="emoji">{}</i></span>"#,
+                esc(id),
+                em
+            )
+        }
     )
 }
 
 fn st_np_parts(id: &str) -> (String, String) {
     if let Some(a) = data::map_entry("NAMEPLATE_ASSETS", id) {
         if let Some(img) = a.get("img").and_then(|v| v.as_str()) {
-            return (format!(" np np-anim np-{}", esc(id)), format!(r#"<img class="np-img" src="{}" alt="" aria-hidden="true">"#, esc(img)));
+            return (
+                format!(" np np-anim np-{}", esc(id)),
+                format!(
+                    r#"<img class="np-img" src="{}" alt="" aria-hidden="true">"#,
+                    esc(img)
+                ),
+            );
         }
         let src = a.get("src").and_then(|v| v.as_str()).unwrap_or("");
         if !src.is_empty() {
-            return (format!(" np np-anim np-{}", esc(id)), format!(r#"<video class="np-video" src="{}" autoplay loop muted playsinline aria-hidden="true"></video>"#, esc(src)));
+            return (
+                format!(" np np-anim np-{}", esc(id)),
+                format!(
+                    r#"<video class="np-video" src="{}" autoplay loop muted playsinline aria-hidden="true"></video>"#,
+                    esc(src)
+                ),
+            );
         }
     }
     (format!(" np np-{}", esc(id)), String::new())
@@ -1115,16 +1580,35 @@ fn st_np_parts(id: &str) -> (String, String) {
 fn st_np_demo(id: &str, label: &str) -> String {
     let (cls, video) = st_np_parts(id);
     if video.is_empty() {
-        format!(r#"<span class="np-demo{}"><span>{}</span></span>"#, cls, esc(label))
+        format!(
+            r#"<span class="np-demo{}"><span>{}</span></span>"#,
+            cls,
+            esc(label)
+        )
     } else {
-        format!(r#"<span class="np-demo{}">{}<span>{}</span></span>"#, cls, video, esc(label))
+        format!(
+            r#"<span class="np-demo{}">{}<span>{}</span></span>"#,
+            cls,
+            video,
+            esc(label)
+        )
     }
 }
 
 fn st_ns_html(app: &App) -> String {
     let (cls, style) = name_style(app, "you");
-    let name = app.get_user("you").get("name").and_then(|v| v.as_str()).unwrap_or("You").to_string();
-    format!(r#"<span class="{}" style="{}">{}</span>"#, cls.trim(), style, esc(&name))
+    let name = app
+        .get_user("you")
+        .get("name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("You")
+        .to_string();
+    format!(
+        r#"<span class="{}" style="{}">{}</span>"#,
+        cls.trim(),
+        style,
+        esc(&name)
+    )
 }
 
 /// Profile card for the Studio center and picker previews: no live actions or tab stops.
@@ -1139,7 +1623,11 @@ fn static_card(app: &App) -> String {
 // ============================================================================
 
 pub fn studio_html(app: &App) -> String {
-    let rail = if app.studio_nitro { st_rail_nitro(app) } else { st_rail_normal(app) };
+    let rail = if app.studio_nitro {
+        st_rail_nitro(app)
+    } else {
+        st_rail_normal(app)
+    };
     let nitro_bar = if app.studio_nitro {
         r#"<div class="st-nitro-bar"><span class="st-nitro-orb">🔮</span><span>You're previewing what your profile could look like with Nitro</span><span class="grow"></span><button class="btn grey sm" type="button" data-act="studio-exit-nitro">Exit Preview</button><button class="btn sm st-nitro-cta" type="button" data-act="studio-get-nitro">Get Nitro</button></div>"#.to_string()
     } else {
@@ -1182,7 +1670,11 @@ fn st_rail_normal(app: &App) -> String {
     let plus = data::icon_w("plus", 12);
     let ns = st_ns_html(app);
     let av = avatar_html(app, "you", 44, false, true);
-    let np_tile = if np_id != "none" && !np_id.is_empty() { st_np_demo(&np_id, name) } else { r#"<span class="st-np-empty"><span></span></span>"#.to_string() };
+    let np_tile = if np_id != "none" && !np_id.is_empty() {
+        st_np_demo(&np_id, name)
+    } else {
+        r#"<span class="st-np-empty"><span></span></span>"#.to_string()
+    };
     let deco_tile = if deco == "none" || deco.is_empty() {
         r#"<span class="st-dtile"><span class="avatar" style="--s:40px;--av:#5865f2"><span class="face">+</span></span></span>"#.to_string()
     } else {
@@ -1201,11 +1693,27 @@ fn st_rail_normal(app: &App) -> String {
         cosmetic_art("frame", &frame)
     };
     let st = studio_data(app);
-    let games: Vec<String> = st.get("games").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+    let games: Vec<String> = st
+        .get("games")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
     let game_tiles: String = games.iter().take(4).map(|g| st_gtile(g)).collect();
     let badges = app.my_badges();
     let badge_tiles: String = badges.iter().take(3).map(|b| badge_img(b, 26)).collect();
-    let nconns = st.get("connections").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0) + st.get("extraConns").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
+    let nconns = st
+        .get("connections")
+        .and_then(|v| v.as_array())
+        .map(|a| a.len())
+        .unwrap_or(0)
+        + st.get("extraConns")
+            .and_then(|v| v.as_array())
+            .map(|a| a.len())
+            .unwrap_or(0);
     format!(
         r#"<div class="st-rail-title"><span>Main Profile</span>{chev}</div>
         <div class="st-rail-scroll">
@@ -1299,24 +1807,59 @@ fn st_widgets_html(app: &App) -> String {
         r#"<button class="st-tab{on}" type="button" data-act="studio-wtab" data-id="{k}">{l}</button>"#,
         on = if app.studio_wtab == *k { " on" } else { "" }, k = k, l = l
     )).collect();
-    let pname = app.get_user("you").get("name").and_then(|v| v.as_str()).unwrap_or("You").to_string();
+    let pname = app
+        .get_user("you")
+        .get("name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("You")
+        .to_string();
     let status = render::status_label(&app.user_status("you"));
     let act_txt = render::activity_text(app, "you");
     let st = studio_data(app);
-    let games: Vec<String> = st.get("games").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
-    let wish_items: Vec<String> = st.get("wishlist").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
-    let suggested: Vec<String> = st.get("wishlistSuggested").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+    let games: Vec<String> = st
+        .get("games")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    let wish_items: Vec<String> = st
+        .get("wishlist")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    let suggested: Vec<String> = st
+        .get("wishlistSuggested")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
     let plus = data::icon_w("plus", 12);
     let wbody = match app.studio_wtab.as_str() {
         "activity" => format!(
             r#"<div class="st-wsec"><div class="st-wh"><span>Current activity</span></div><div class="st-wcard"><div class="st-wcard-top">{av}<div><b>{pname}</b><small>{act}</small></div></div><div class="st-wcard-line"><span>Status</span><b>{status}</b></div></div></div>"#,
             av = avatar_html(app, "you", 44, true, false),
             pname = esc(&pname),
-            act = esc(if act_txt.is_empty() { "No activity right now" } else { act_txt.as_str() }),
+            act = esc(if act_txt.is_empty() {
+                "No activity right now"
+            } else {
+                act_txt.as_str()
+            }),
             status = esc(status)
         ),
         "wishlist" => {
-            let mut h = String::from(r#"<div class="st-wsec"><div class="st-wh"><span>Wishlist</span></div><div class="stp-add-row"><input class="input" id="studioWishInput" placeholder="Add a wishlist item" maxlength="60"><button class="btn sm brand" type="button" data-act="studio-add-wish">Add</button></div>"#);
+            let mut h = String::from(
+                r#"<div class="st-wsec"><div class="st-wh"><span>Wishlist</span></div><div class="stp-add-row"><input class="input" id="studioWishInput" placeholder="Add a wishlist item" maxlength="60"><button class="btn sm brand" type="button" data-act="studio-add-wish">Add</button></div>"#,
+            );
             if wish_items.is_empty() {
                 h.push_str(r#"<div class="st-empty-w">Your wishlist is empty. Add items from the Shop or pick a suggestion below.</div>"#);
             }
@@ -1358,8 +1901,15 @@ fn st_widgets_html(app: &App) -> String {
             wish = wish_items.len(),
             ngames = games.len(),
             plus = plus,
-            game_tiles = games.iter().take(8).map(|g| st_gtile(g)).collect::<String>(),
-            collage = ["Zenless Zone Zero", "Valorant", "Minecraft"].iter().map(|n| st_gtile(n)).collect::<String>(),
+            game_tiles = games
+                .iter()
+                .take(8)
+                .map(|g| st_gtile(g))
+                .collect::<String>(),
+            collage = ["Zenless Zone Zero", "Valorant", "Minecraft"]
+                .iter()
+                .map(|n| st_gtile(n))
+                .collect::<String>(),
         ),
     };
     format!(
@@ -1382,7 +1932,8 @@ fn st_mini_preview(app: &App, kind: &str) -> String {
               <div class="st-mc-msg">{av}<div><div class="st-mc-head">{ns}<small>6:29 PM</small></div><p>here's a link <span class="st-mc-link">discord.com/accessibility</span></p></div></div>
               <div class="st-mc-react"><span>🎖️ 3</span><span>📺 1</span></div>
             </div>"#,
-            av = av, ns = ns
+            av = av,
+            ns = ns
         );
     }
     format!(
@@ -1393,7 +1944,9 @@ fn st_mini_preview(app: &App, kind: &str) -> String {
 }
 
 pub fn studio_picker_html(app: &App) -> String {
-    let Some(kind) = app.studio_pick.clone() else { return String::new() };
+    let Some(kind) = app.studio_pick.clone() else {
+        return String::new();
+    };
     let kind = kind.as_str();
     let title = match kind {
         "name" => "Change Display Name Style",
@@ -1422,7 +1975,11 @@ pub fn studio_picker_html(app: &App) -> String {
     let surprise = matches!(kind, "name" | "theme" | "games");
     let foot = format!(
         r#"{}<span class="grow"></span><button class="btn link" type="button" data-act="studio-pick-cancel">Cancel</button><button class="btn brand" type="button" data-act="studio-pick-apply">Apply</button>"#,
-        if surprise { r#"<button class="btn grey stp-surprise" type="button" data-act="studio-pick-surprise">🎲 Surprise Me</button>"# } else { "" }
+        if surprise {
+            r#"<button class="btn grey stp-surprise" type="button" data-act="studio-pick-surprise">🎲 Surprise Me</button>"#
+        } else {
+            ""
+        }
     );
     let note = if kind == "name" {
         r#"<p class="stp-note">Note: Display name colors and effects will not appear in servers that do not support them, or in messages from members who have not updated their Discord client.</p>"#
@@ -1454,8 +2011,14 @@ fn stp_name_body(app: &App) -> String {
     let effect = pfield(app, "nameEffect", "solid");
     let c1 = pfield(app, "nameC1", "#ffffff");
     let c2 = pfield(app, "nameC2", "#5865f2");
-    let pname = app.get_user("you").get("name").and_then(|v| v.as_str()).unwrap_or("You").to_string();
-    let mut h = String::from(r#"<div class="stp-sec-h">Choose Font</div><div class="stp-font-grid">"#);
+    let pname = app
+        .get_user("you")
+        .get("name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("You")
+        .to_string();
+    let mut h =
+        String::from(r#"<div class="stp-sec-h">Choose Font</div><div class="stp-font-grid">"#);
     for f in data::arr("NAME_FONTS") {
         let id = f.get(0).and_then(|v| v.as_str()).unwrap_or("default");
         let label = f.get(1).and_then(|v| v.as_str()).unwrap_or(id);
@@ -1467,7 +2030,10 @@ fn stp_name_body(app: &App) -> String {
     h.push_str(r#"</div><div class="stp-hint">As I think, the selected font only supports Latin characters.</div>"#);
     let (ns_cls, ns_style) = name_style(app, "you");
     let (lim_cls, lim_style) = if ns_cls.trim().is_empty() {
-        ("ns ns-f-default ns-x-gradient".to_string(), "--n1:#f0b232;--n2:#eb459e;".to_string())
+        (
+            "ns ns-f-default ns-x-gradient".to_string(),
+            "--n1:#f0b232;--n2:#eb459e;".to_string(),
+        )
     } else {
         (ns_cls.trim().to_string(), ns_style)
     };
@@ -1496,13 +2062,18 @@ fn stp_name_body(app: &App) -> String {
 }
 
 fn stp_theme_body(app: &App) -> String {
-    let theme_on = app.state.config["profile"].get("themeOn").and_then(|v| v.as_bool()).unwrap_or(false);
+    let theme_on = app.state.config["profile"]
+        .get("themeOn")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
     let tp = pfield(app, "themeP", "#1e3a8a");
     let ts = pfield(app, "themeS", "#be185d");
     let banner = pfield(app, "banner", "#3b4bd8");
     let banner_img = pfield(app, "bannerImg", "");
     let bbg = banner_bg(&banner, &banner_img);
-    let mut h = String::from(r#"<div class="stp-sec-h"><span>Choose a Theme</span></div><div class="stp-grid stp-grid-3">"#);
+    let mut h = String::from(
+        r#"<div class="stp-sec-h"><span>Choose a Theme</span></div><div class="stp-grid stp-grid-3">"#,
+    );
     h.push_str(&format!(
         r#"<button class="stp-tile stp-theme-tile stp-none{}" type="button" data-act="stp-pick" data-id="none"><span class="stp-none-art">∅</span><span class="stp-tile-name">Default</span></button>"#,
         if !theme_on { " on" } else { "" }
@@ -1528,7 +2099,13 @@ fn stp_theme_body(app: &App) -> String {
 
 fn stp_cosmetic_body(app: &App, kind: &str) -> String {
     let (itype, cfg_key, heading, card, none_art) = if kind == "effect" {
-        ("profileEffect", "profileEffect", "Your Effects", "stp-effectcard", "✨")
+        (
+            "profileEffect",
+            "profileEffect",
+            "Your Effects",
+            "stp-effectcard",
+            "✨",
+        )
     } else {
         ("frame", "frame", "Your Frames", "stp-framecard", "🖼️")
     };
@@ -1563,7 +2140,9 @@ fn stp_cosmetic_body(app: &App, kind: &str) -> String {
 
 fn stp_deco_body(app: &App) -> String {
     let cur = pfield(app, "decoration", "none");
-    let mut h = String::from(r#"<div class="stp-sec-h"><span>Your Decorations</span><button class="stp-link" type="button" data-act="shop">See What's in Shop</button></div><div class="stp-grid stp-grid-5">"#);
+    let mut h = String::from(
+        r#"<div class="stp-sec-h"><span>Your Decorations</span><button class="stp-link" type="button" data-act="shop">See What's in Shop</button></div><div class="stp-grid stp-grid-5">"#,
+    );
     h.push_str(&format!(
         r#"<button class="stp-tile stp-deco stp-none{}" type="button" data-act="stp-pick" data-id="none"><span class="stp-deco-art"><span class="stp-none-art">∅</span></span><span class="stp-tile-name">None</span></button>"#,
         if cur == "none" || cur.is_empty() { " on" } else { "" }
@@ -1585,8 +2164,15 @@ fn stp_deco_body(app: &App) -> String {
 
 fn stp_nameplate_body(app: &App) -> String {
     let cur = pfield(app, "nameplate", "none");
-    let pname = app.get_user("you").get("name").and_then(|v| v.as_str()).unwrap_or("You").to_string();
-    let mut h = String::from(r#"<div class="stp-sec-h"><span>Your Nameplates</span><button class="stp-link" type="button" data-act="shop">See What's in Shop</button></div><div class="stp-grid stp-grid-3">"#);
+    let pname = app
+        .get_user("you")
+        .get("name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("You")
+        .to_string();
+    let mut h = String::from(
+        r#"<div class="stp-sec-h"><span>Your Nameplates</span><button class="stp-link" type="button" data-act="shop">See What's in Shop</button></div><div class="stp-grid stp-grid-3">"#,
+    );
     h.push_str(&format!(
         r#"<button class="stp-tile stp-npcard stp-none{}" type="button" data-act="stp-pick" data-id="none"><span class="np-demo"><span class="st-none">None</span></span></button>"#,
         if cur == "none" || cur.is_empty() { " on" } else { "" }
@@ -1607,17 +2193,41 @@ fn stp_nameplate_body(app: &App) -> String {
 
 fn stp_games_body(app: &App) -> String {
     let st = studio_data(app);
-    let games: Vec<String> = st.get("games").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
-    let fav = st.get("favoriteGame").and_then(|v| v.as_str()).unwrap_or("").to_string();
-    let hours = st.get("streamingHours").and_then(|v| v.as_f64()).unwrap_or(0.0) as i64;
-    let played = st.get("gamesPlayed").and_then(|v| v.as_f64()).unwrap_or(0.0) as i64 + games.len() as i64;
-    let mut list: Vec<String> = STUDIO_GAME_LIST.iter().map(|(n, _, _)| n.to_string()).collect();
+    let games: Vec<String> = st
+        .get("games")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    let fav = st
+        .get("favoriteGame")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let hours = st
+        .get("streamingHours")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.0) as i64;
+    let played = st
+        .get("gamesPlayed")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.0) as i64
+        + games.len() as i64;
+    let mut list: Vec<String> = STUDIO_GAME_LIST
+        .iter()
+        .map(|(n, _, _)| n.to_string())
+        .collect();
     for g in &games {
         if !list.iter().any(|n| n.eq_ignore_ascii_case(g)) {
             list.push(g.clone());
         }
     }
-    let mut h = String::from(r#"<p class="stp-hint">Pick the games you play. They show in the Game Collection widget on your profile.</p><div class="stp-add-row"><input class="input" id="studioGameInput" placeholder="Add a game (e.g. Celeste)" maxlength="40"><button class="btn sm brand" type="button" data-act="studio-add-game">Add</button></div><div class="stp-grid stp-grid-5">"#);
+    let mut h = String::from(
+        r#"<p class="stp-hint">Pick the games you play. They show in the Game Collection widget on your profile.</p><div class="stp-add-row"><input class="input" id="studioGameInput" placeholder="Add a game (e.g. Celeste)" maxlength="40"><button class="btn sm brand" type="button" data-act="studio-add-game">Add</button></div><div class="stp-grid stp-grid-5">"#,
+    );
     for name in &list {
         let on = games.iter().any(|g| g.eq_ignore_ascii_case(name));
         h.push_str(&format!(
@@ -1632,7 +2242,6 @@ fn stp_games_body(app: &App) -> String {
     h
 }
 
-
 fn badge_family_tiers(family: &str) -> Option<(&'static str, &'static str, Vec<Value>)> {
     match family {
         "account-age" => Some(("Account Age", "years", data::arr("ACCOUNT_AGE_TIERS"))),
@@ -1645,7 +2254,13 @@ fn badge_family_tiers(family: &str) -> Option<(&'static str, &'static str, Vec<V
 }
 
 fn studio_badges(app: &App) -> String {
-    let families = [("account-age", "Account Age", "age"), ("streaming", "Streaming", "video"), ("game-variety", "Game Variety", "pad"), ("nitro", "Nitro", "rocket"), ("booster", "Server Booster", "boost")];
+    let families = [
+        ("account-age", "Account Age", "age"),
+        ("streaming", "Streaming", "video"),
+        ("game-variety", "Game Variety", "pad"),
+        ("nitro", "Nitro", "rocket"),
+        ("booster", "Server Booster", "boost"),
+    ];
     let mut h = String::from("<h3 style=\"color:var(--header);font-size:16px;margin-bottom:8px\">Badge Collections</h3><div class=\"ccx-row\" style=\"margin-bottom:12px\">");
     for (k, label, icon) in families {
         h.push_str(&format!("<button class=\"ccx-chip{}\" type=\"button\" data-act=\"studio-badge-family\" data-id=\"{}\">{} {}</button>", if app.studio_badge == k { " on" } else { "" }, k, data::icon_w(icon, 13), label));
@@ -1657,13 +2272,20 @@ fn studio_badges(app: &App) -> String {
         } else {
             let mut chosen_key: Option<String> = None;
             // Active showcase tier: first tier (or tier matching some playful requirement).
-            let showcase_idx = (app.my_badges().len() + if title == "Nitro" { 1 } else { 0 }).min(tiers.len() - 1);
+            let showcase_idx =
+                (app.my_badges().len() + if title == "Nitro" { 1 } else { 0 }).min(tiers.len() - 1);
             let showcase = &tiers[showcase_idx];
             let sname = showcase.get("name").and_then(|v| v.as_str()).unwrap_or("");
             let sart = showcase.get("art").and_then(|v| v.as_str()).unwrap_or("");
             let sdesc = showcase.get("desc").and_then(|v| v.as_str()).unwrap_or("");
-            let srar = showcase.get("rarity").and_then(|v| v.as_str()).unwrap_or("");
-            let req = showcase.get(req_key).and_then(|v| v.as_f64()).unwrap_or(0.0) as i64;
+            let srar = showcase
+                .get("rarity")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let req = showcase
+                .get(req_key)
+                .and_then(|v| v.as_f64())
+                .unwrap_or(0.0) as i64;
             h.push_str(&format!(
                 "<div class=\"ccx-badge-hero\" style=\"flex-direction:column;text-align:center\"><img src=\"{}\" alt=\"{}\" style=\"width:190px;height:120px;object-fit:contain\"><div><span class=\"ccx-rarity\">{title}</span><h3 style=\"font-size:20px;color:var(--header);margin:4px 0\">{}</h3><div class=\"ccx-muted\">{} {}{} {}</div></div></div>",
                 esc(sart), esc(sname), esc(&sname.to_uppercase()), req, req_key, if req == 1 { "" } else { "s" }, esc(&format!("· {srar}")),
@@ -1680,7 +2302,9 @@ fn studio_badges(app: &App) -> String {
                     esc(name), title, req, req_key, pill,
                     esc(art), esc(name), esc(name), req, req_key, if req == 1 { "" } else { "s" }, esc(pill)
                 ));
-                if i == showcase_idx { chosen_key = Some(name.to_string()); }
+                if i == showcase_idx {
+                    chosen_key = Some(name.to_string());
+                }
             }
             let _ = chosen_key;
             h.push_str("</div>");
@@ -1697,7 +2321,10 @@ fn studio_badges(app: &App) -> String {
         h.push_str("</div>");
     }
     let cats = data::arr("BADGE_CATS");
-    let all_count = data::value("BADGES").as_object().map(|o| o.len()).unwrap_or(0);
+    let all_count = data::value("BADGES")
+        .as_object()
+        .map(|o| o.len())
+        .unwrap_or(0);
     h.push_str(&format!("<div class=\"ccx-row\" style=\"margin-bottom:8px\"><input class=\"ccx-input\" id=\"badgeSearch\" placeholder=\"Search {} badges\" value=\"\" style=\"flex:1\"><button class=\"btn grey sm\" type=\"button\" data-act=\"badge-search\">Search</button></div>", all_count));
     h.push_str("<div class=\"ccx-row\" style=\"margin-bottom:8px;max-height:78px;overflow:auto\">");
     h.push_str(&format!("<button class=\"ccx-chip{}\" type=\"button\" data-act=\"badge-cat\" data-id=\"all\">All {}</button>", if app.badges_cat == "all" { " on" } else { "" }, all_count));
@@ -1710,12 +2337,21 @@ fn studio_badges(app: &App) -> String {
     let q = app.badges_query.to_lowercase();
     let badges = data::value("BADGES");
     if let Some(obj) = badges.as_object() {
-        let mut items: Vec<(&String, &Value)> = obj.iter().filter(|(_, v)| {
-            let cat = v.get("cat").and_then(|c| c.as_str()).unwrap_or("profile");
-            let name = v.get("name").and_then(|c| c.as_str()).unwrap_or("");
-            (app.badges_cat == "all" || app.badges_cat == cat) && (q.is_empty() || name.to_lowercase().contains(&q))
-        }).collect();
-        items.sort_by_key(|(_, v)| v.get("name").and_then(|c| c.as_str()).unwrap_or("").to_string());
+        let mut items: Vec<(&String, &Value)> = obj
+            .iter()
+            .filter(|(_, v)| {
+                let cat = v.get("cat").and_then(|c| c.as_str()).unwrap_or("profile");
+                let name = v.get("name").and_then(|c| c.as_str()).unwrap_or("");
+                (app.badges_cat == "all" || app.badges_cat == cat)
+                    && (q.is_empty() || name.to_lowercase().contains(&q))
+            })
+            .collect();
+        items.sort_by_key(|(_, v)| {
+            v.get("name")
+                .and_then(|c| c.as_str())
+                .unwrap_or("")
+                .to_string()
+        });
         if items.is_empty() {
             h.push_str("<p class=\"ccx-muted\">No badges match.</p>");
         }
@@ -1741,7 +2377,11 @@ fn studio_connections(app: &App) -> String {
     let st = studio_data(app);
     let mut h = String::from("<h3 style=\"color:var(--header);font-size:16px;margin-bottom:8px\">Connections</h3><p class=\"ccx-muted\" style=\"font-size:12px;margin-bottom:10px\">Shown on your profile card. These are labels only; no accounts are linked.</p>");
     for key in ["connections", "extraConns"] {
-        let list = st.get(key).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        let list = st
+            .get(key)
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default();
         for c in &list {
             let service = c.get("service").and_then(|v| v.as_str()).unwrap_or("");
             let handle = c.get("handle").and_then(|v| v.as_str()).unwrap_or("");
@@ -1764,32 +2404,174 @@ fn studio_connections(app: &App) -> String {
 // ============================================================================
 
 const DISCOVER_SERVERS: &[(&str, &str, &str, &str, &str, &str)] = &[
-    ("gaming", "Geometry Dash", "🟨", "Share levels, play challenges and talk with creators.", "gaming", "128k"),
-    ("gaming", "ARC Raiders", "🛰️", "Squad up, share strategies and follow game updates.", "gaming", "96k"),
-    ("gaming", "Lunar Client", "🌙", "The community server for Minecraft players.", "gaming", "210k"),
-    ("gaming", "Zenless Zone Zero", "🏙️", "News, team building and fan art.", "gaming", "340k"),
-    ("music", "Lofi Lounge", "☕", "Chill beats to study, work and relax to.", "music", "72k"),
-    ("music", "Synthwave Cafe", "🌆", "Retro synths, outrun and late night vibes.", "music", "45k"),
-    ("music", "K-Pop Central", "✨", "Chat about your favorite groups and releases.", "music", "88k"),
-    ("music", "osu!", "🥁", "Beatmaps, tournaments and chat.", "music", "150k"),
-    ("entertainment", "Movie Night", "🍿", "Watch parties every Friday and fan theories.", "entertainment", "61k"),
-    ("entertainment", "Anime Lounge", "🌸", "Seasonal anime discussion and recommendations.", "entertainment", "130k"),
-    ("scitech", "Rustaceans", "🦀", "Rust programming help, crates and show-and-tell.", "scitech", "92k"),
-    ("scitech", "WebAssembly Hub", "⚙️", "WASM news, tooling and demos.", "scitech", "38k"),
-    ("scitech", "Homelab", "🖥️", "Self-hosting, servers and networking.", "scitech", "77k"),
-    ("education", "Study Together", "📚", "Focus rooms, Pomodoro timers and notes.", "education", "54k"),
-    ("education", "Math & Physics", "📐", "Homework help and interesting problems.", "education", "31k"),
-    ("student", "Campus Life", "🏫", "Find classmates and study buddies.", "student", "26k"),
+    (
+        "gaming",
+        "Geometry Dash",
+        "🟨",
+        "Share levels, play challenges and talk with creators.",
+        "gaming",
+        "128k",
+    ),
+    (
+        "gaming",
+        "ARC Raiders",
+        "🛰️",
+        "Squad up, share strategies and follow game updates.",
+        "gaming",
+        "96k",
+    ),
+    (
+        "gaming",
+        "Lunar Client",
+        "🌙",
+        "The community server for Minecraft players.",
+        "gaming",
+        "210k",
+    ),
+    (
+        "gaming",
+        "Zenless Zone Zero",
+        "🏙️",
+        "News, team building and fan art.",
+        "gaming",
+        "340k",
+    ),
+    (
+        "music",
+        "Lofi Lounge",
+        "☕",
+        "Chill beats to study, work and relax to.",
+        "music",
+        "72k",
+    ),
+    (
+        "music",
+        "Synthwave Cafe",
+        "🌆",
+        "Retro synths, outrun and late night vibes.",
+        "music",
+        "45k",
+    ),
+    (
+        "music",
+        "K-Pop Central",
+        "✨",
+        "Chat about your favorite groups and releases.",
+        "music",
+        "88k",
+    ),
+    (
+        "music",
+        "osu!",
+        "🥁",
+        "Beatmaps, tournaments and chat.",
+        "music",
+        "150k",
+    ),
+    (
+        "entertainment",
+        "Movie Night",
+        "🍿",
+        "Watch parties every Friday and fan theories.",
+        "entertainment",
+        "61k",
+    ),
+    (
+        "entertainment",
+        "Anime Lounge",
+        "🌸",
+        "Seasonal anime discussion and recommendations.",
+        "entertainment",
+        "130k",
+    ),
+    (
+        "scitech",
+        "Rustaceans",
+        "🦀",
+        "Rust programming help, crates and show-and-tell.",
+        "scitech",
+        "92k",
+    ),
+    (
+        "scitech",
+        "WebAssembly Hub",
+        "⚙️",
+        "WASM news, tooling and demos.",
+        "scitech",
+        "38k",
+    ),
+    (
+        "scitech",
+        "Homelab",
+        "🖥️",
+        "Self-hosting, servers and networking.",
+        "scitech",
+        "77k",
+    ),
+    (
+        "education",
+        "Study Together",
+        "📚",
+        "Focus rooms, Pomodoro timers and notes.",
+        "education",
+        "54k",
+    ),
+    (
+        "education",
+        "Math & Physics",
+        "📐",
+        "Homework help and interesting problems.",
+        "education",
+        "31k",
+    ),
+    (
+        "student",
+        "Campus Life",
+        "🏫",
+        "Find classmates and study buddies.",
+        "student",
+        "26k",
+    ),
 ];
 const DISCOVER_APPS: &[(&str, &str, &str, &str)] = &[
-    ("Watch Together", "📺", "Watch YouTube videos together, in sync.", "Activity"),
-    ("Poker Night", "🃏", "Friendly Texas Hold'em with your server.", "Game"),
+    (
+        "Watch Together",
+        "📺",
+        "Watch YouTube videos together, in sync.",
+        "Activity",
+    ),
+    (
+        "Poker Night",
+        "🃏",
+        "Friendly Texas Hold'em with your server.",
+        "Game",
+    ),
     ("Sketch Heads", "🎨", "Draw and guess with friends.", "Game"),
-    ("Chess in the Park", "♟️", "Play chess with spectators.", "Game"),
-    ("Gartic Phone", "📞", "The telephone game with drawings.", "Game"),
-    ("Wordle Together", "🟩", "Guess the word with your server.", "Game"),
+    (
+        "Chess in the Park",
+        "♟️",
+        "Play chess with spectators.",
+        "Game",
+    ),
+    (
+        "Gartic Phone",
+        "📞",
+        "The telephone game with drawings.",
+        "Game",
+    ),
+    (
+        "Wordle Together",
+        "🟩",
+        "Guess the word with your server.",
+        "Game",
+    ),
     ("Fishing Frenzy", "🎣", "Cast, catch and compete.", "Game"),
-    ("Rust Playground", "🦀", "Run Rust and WASM snippets in chat.", "Utility"),
+    (
+        "Rust Playground",
+        "🦀",
+        "Run Rust and WASM snippets in chat.",
+        "Utility",
+    ),
 ];
 
 pub fn discover_description(cat: &str, name: &str) -> String {
@@ -1816,7 +2598,11 @@ pub fn quest_reward(id: &str) -> i64 {
 }
 
 pub fn discover_html(app: &App) -> String {
-    let tabs = [("servers", "Servers", "compass"), ("apps", "Apps", "apps"), ("quests", "Quests", "star")];
+    let tabs = [
+        ("servers", "Servers", "compass"),
+        ("apps", "Apps", "apps"),
+        ("quests", "Quests", "star"),
+    ];
     let side: String = tabs.iter().map(|(k, l, ic)| format!("<button class=\"ccx-nav-btn{}\" type=\"button\" data-act=\"discover-tab\" data-id=\"{}\">{}<span>{}</span></button>", if app.discover_tab == *k { " on" } else { "" }, k, data::icon_w(ic, 18), l)).collect();
     let body = match app.discover_tab.as_str() {
         "apps" => discover_apps(app),
@@ -1834,10 +2620,19 @@ fn discover_servers(app: &App) -> String {
     let mut h = format!("<div class=\"ccx-row\" style=\"margin-bottom:14px\"><div class=\"ccx-grow\"><h1 style=\"font-size:23px;color:var(--header);margin:0\">Find your community</h1><span class=\"ccx-muted\">From gaming to music, study groups and open source.</span></div><input class=\"ccx-input\" id=\"discoverSearch\" placeholder=\"Search servers\" value=\"{}\" style=\"max-width:220px\"><button class=\"btn brand sm\" type=\"button\" data-act=\"discover-search\">Search</button></div>", esc(&app.discover_query));
     let cats: Vec<(&str, &str)> = vec![("all", "All")];
     let _ = cats;
-    let list: Vec<_> = DISCOVER_SERVERS.iter().filter(|(_, name, _, desc, _, _)| ql.is_empty() || name.to_lowercase().contains(&ql) || desc.to_lowercase().contains(&ql)).collect();
+    let list: Vec<_> = DISCOVER_SERVERS
+        .iter()
+        .filter(|(_, name, _, desc, _, _)| {
+            ql.is_empty() || name.to_lowercase().contains(&ql) || desc.to_lowercase().contains(&ql)
+        })
+        .collect();
     h.push_str("<div class=\"ccx-grid\" style=\"grid-template-columns:repeat(auto-fill,minmax(280px,1fr))\">");
     for (cat, name, emoji, desc, _, members) in &list {
-        let sid = format!("disc-{}", name.to_lowercase().replace(|c: char| !c.is_ascii_alphanumeric(), "-"));
+        let sid = format!(
+            "disc-{}",
+            name.to_lowercase()
+                .replace(|c: char| !c.is_ascii_alphanumeric(), "-")
+        );
         let exists = app.state.server(&sid).is_some();
         h.push_str(&format!(
             "<div class=\"ccx-card\" style=\"padding:14px\"><div class=\"ccx-row\" style=\"align-items:flex-start\"><span style=\"width:44px;height:44px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-size:22px;flex:0 0 44px\">{emoji}</span><div class=\"ccx-grow\" style=\"min-width:0\"><b style=\"color:var(--header);font-size:15px;display:block\">{name}</b><span class=\"ccx-muted\" style=\"font-size:12px\">{} · {} members</span></div></div><p class=\"ccx-muted\" style=\"min-height:38px\">{desc}</p><div class=\"ccx-row\"><span class=\"ccx-pill\">{}</span><span class=\"ccx-grow\"></span><button class=\"btn {} sm\" type=\"button\" data-act=\"{}\" data-id=\"{}\" data-cat=\"{}\" data-name=\"{}\" data-emoji=\"{}\">{}</button></div></div>",
@@ -1886,7 +2681,7 @@ fn fmt_num(n: i64) -> String {
     let s = n.unsigned_abs().to_string();
     let mut out = String::new();
     for (i, ch) in s.chars().enumerate() {
-        if i > 0 && (s.len() - i) % 3 == 0 {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
             out.push(',');
         }
         out.push(ch);
@@ -1903,7 +2698,11 @@ fn orb_svg() -> &'static str {
 }
 
 fn pending_in_count(app: &App) -> usize {
-    app.state.pending.iter().filter(|p| p.get("dir").and_then(|v| v.as_str()) == Some("in")).count()
+    app.state
+        .pending
+        .iter()
+        .filter(|p| p.get("dir").and_then(|v| v.as_str()) == Some("in"))
+        .count()
 }
 
 fn page_tb(icon: &str, title: &str, close_label: &str) -> String {
@@ -1934,7 +2733,11 @@ fn page_side(active: &str, items: &[(&str, &str, &str, &str)]) -> String {
 }
 
 fn hub_side(active: &str, pending_in: usize) -> String {
-    let badge = if pending_in > 0 { format!(r#"<span class="badge">{pending_in}</span>"#) } else { String::new() };
+    let badge = if pending_in > 0 {
+        format!(r#"<span class="badge">{pending_in}</span>"#)
+    } else {
+        String::new()
+    };
     let new_tag = r#"<span class="hub-new">NEW</span>"#;
     let b = |k: &str, icon: &str, label: &str, act: &str, tail: &str| {
         format!(
@@ -1970,7 +2773,10 @@ fn hub_frame(tb: String, side: String, tabs: String, body: String, scroll_id: &s
 // ---- What's New page ----
 
 pub fn news_html(_app: &App) -> String {
-    let version = data::value("APP_VERSION").as_str().unwrap_or("2.8").to_string();
+    let version = data::value("APP_VERSION")
+        .as_str()
+        .unwrap_or("2.8")
+        .to_string();
     let entries = data::arr("CHANGELOG");
     let latest = entries.first().cloned().unwrap_or(Value::Null);
     let older: Vec<Value> = entries.iter().skip(1).cloned().collect();
@@ -2004,7 +2810,13 @@ pub fn news_html(_app: &App) -> String {
         ],
     );
     let tabs = r#"<button class="hub-tab on" type="button">What's New</button><span class="grow"></span><button class="btn grey sm" type="button" data-act="close-layer">Close</button>"#.to_string();
-    hub_frame(page_tb("megaphone", "What's New", "Close What's New"), side, tabs, body, "hubScroll")
+    hub_frame(
+        page_tb("megaphone", "What's New", "Close What's New"),
+        side,
+        tabs,
+        body,
+        "hubScroll",
+    )
 }
 
 fn news_entry_html(e: &Value) -> String {
@@ -2012,7 +2824,12 @@ fn news_entry_html(e: &Value) -> String {
     let v = e.get("version").and_then(|x| x.as_str()).unwrap_or("");
     let date = e.get("date").and_then(|x| x.as_str()).unwrap_or("");
     let mut secs = String::new();
-    for (key, label) in [("added", "Added"), ("changed", "Changed"), ("removed", "Removed"), ("fixed", "Fixed")] {
+    for (key, label) in [
+        ("added", "Added"),
+        ("changed", "Changed"),
+        ("removed", "Removed"),
+        ("fixed", "Fixed"),
+    ] {
         if let Some(items) = e.get(key).and_then(|x| x.as_array()) {
             if items.is_empty() {
                 continue;
@@ -2028,7 +2845,11 @@ fn news_entry_html(e: &Value) -> String {
             ));
         }
     }
-    let date_txt = if date.is_empty() { String::new() } else { format!(" · {}", esc(date)) };
+    let date_txt = if date.is_empty() {
+        String::new()
+    } else {
+        format!(" · {}", esc(date))
+    };
     format!(
         r#"<div class="embed wn-card" style="--ec:var(--accent);max-width:none"><div class="e-main"><div class="e-title">{}</div><div class="wn-meta">Version {}{}</div>{}</div><span></span></div>"#,
         esc(title),
@@ -2039,22 +2860,139 @@ fn news_entry_html(e: &Value) -> String {
 }
 
 pub fn quest_orbs(app: &App) -> i64 {
-    app.state.extra.get("quests").and_then(|q| q.get("orbs")).and_then(|v| v.as_i64()).unwrap_or(430)
+    app.state
+        .extra
+        .get("quests")
+        .and_then(|q| q.get("orbs"))
+        .and_then(|v| v.as_i64())
+        .unwrap_or(430)
 }
 
 fn quests_list(app: &App) -> Vec<Value> {
-    let accepted: Vec<String> = app.state.extra.get("quests").and_then(|q| q.get("accepted")).and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
-    let done: Vec<String> = app.state.extra.get("quests").and_then(|q| q.get("done")).and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+    let accepted: Vec<String> = app
+        .state
+        .extra
+        .get("quests")
+        .and_then(|q| q.get("accepted"))
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    let done: Vec<String> = app
+        .state
+        .extra
+        .get("quests")
+        .and_then(|q| q.get("done"))
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
     let base = [
-        ("aniimo", "ANIIMO", "🌀", "ANIIMO SEASON 2 QUEST", "Play ANIIMO for 30 minutes and claim 700 Orbs plus an exclusive avatar decoration.", "Play Now", "PC", 700, "#7c3aed"),
-        ("ark", "ARK: Survival Ascended", "🦖", "ARK: SURVIVAL ASCENDED QUEST", "Tame a creature and survive a night in ARK to earn 450 Orbs.", "Play Now", "PC", 450, "#d97706"),
-        ("royal", "Royal Kingdom", "👑", "ROYAL KINGDOM PUZZLE QUEST", "Clear 15 levels in Royal Kingdom to claim 350 Orbs.", "Install", "Mobile", 350, "#ec4899"),
-        ("exoplanet", "Audible's Exoplanet", "🪐", "EXOPLANET VIDEO QUEST", "Watch a 3 minute preview of Exoplanet to earn 500 Orbs.", "Watch Video", "Web", 500, "#f59e0b"),
-        ("nintendo", "Power Up Your Play", "🎮", "POWER UP YOUR PLAY QUEST", "Play any Nintendo Switch game for 45 minutes to claim 600 Orbs.", "Play Now", "Console", 600, "#ef4444"),
-        ("dune", "Dune: Part Three", "🏜️", "DUNE: PART THREE VIDEO QUEST", "Watch two Dune: Part Three trailers to earn 550 Orbs.", "Watch Video", "Web", 550, "#eab308"),
-        ("ironman", "Marvel's Iron Man", "🦾", "MARVEL'S IRON MAN VIDEO QUEST", "Watch the Iron Man gameplay reveal and claim 800 Orbs.", "Watch Video", "Web", 800, "#f97316"),
-        ("zenless", "Zenless Zone Zero", "🏙️", "ZENLESS ZONE ZERO QUEST", "Complete a daily commission in Zenless Zone Zero for 400 Orbs.", "Play Now", "PC", 400, "#84cc16"),
-        ("roblox", "Roblox", "🧱", "ROBLOX CREATOR QUEST", "Play any Roblox experience for 20 minutes to claim 300 Orbs.", "Play Now", "PC", 300, "#b91c1c"),
+        (
+            "aniimo",
+            "ANIIMO",
+            "🌀",
+            "ANIIMO SEASON 2 QUEST",
+            "Play ANIIMO for 30 minutes and claim 700 Orbs plus an exclusive avatar decoration.",
+            "Play Now",
+            "PC",
+            700,
+            "#7c3aed",
+        ),
+        (
+            "ark",
+            "ARK: Survival Ascended",
+            "🦖",
+            "ARK: SURVIVAL ASCENDED QUEST",
+            "Tame a creature and survive a night in ARK to earn 450 Orbs.",
+            "Play Now",
+            "PC",
+            450,
+            "#d97706",
+        ),
+        (
+            "royal",
+            "Royal Kingdom",
+            "👑",
+            "ROYAL KINGDOM PUZZLE QUEST",
+            "Clear 15 levels in Royal Kingdom to claim 350 Orbs.",
+            "Install",
+            "Mobile",
+            350,
+            "#ec4899",
+        ),
+        (
+            "exoplanet",
+            "Audible's Exoplanet",
+            "🪐",
+            "EXOPLANET VIDEO QUEST",
+            "Watch a 3 minute preview of Exoplanet to earn 500 Orbs.",
+            "Watch Video",
+            "Web",
+            500,
+            "#f59e0b",
+        ),
+        (
+            "nintendo",
+            "Power Up Your Play",
+            "🎮",
+            "POWER UP YOUR PLAY QUEST",
+            "Play any Nintendo Switch game for 45 minutes to claim 600 Orbs.",
+            "Play Now",
+            "Console",
+            600,
+            "#ef4444",
+        ),
+        (
+            "dune",
+            "Dune: Part Three",
+            "🏜️",
+            "DUNE: PART THREE VIDEO QUEST",
+            "Watch two Dune: Part Three trailers to earn 550 Orbs.",
+            "Watch Video",
+            "Web",
+            550,
+            "#eab308",
+        ),
+        (
+            "ironman",
+            "Marvel's Iron Man",
+            "🦾",
+            "MARVEL'S IRON MAN VIDEO QUEST",
+            "Watch the Iron Man gameplay reveal and claim 800 Orbs.",
+            "Watch Video",
+            "Web",
+            800,
+            "#f97316",
+        ),
+        (
+            "zenless",
+            "Zenless Zone Zero",
+            "🏙️",
+            "ZENLESS ZONE ZERO QUEST",
+            "Complete a daily commission in Zenless Zone Zero for 400 Orbs.",
+            "Play Now",
+            "PC",
+            400,
+            "#84cc16",
+        ),
+        (
+            "roblox",
+            "Roblox",
+            "🧱",
+            "ROBLOX CREATOR QUEST",
+            "Play any Roblox experience for 20 minutes to claim 300 Orbs.",
+            "Play Now",
+            "PC",
+            300,
+            "#b91c1c",
+        ),
     ];
     base.iter().map(|(id, name, emoji, title, desc, action, platform, orbs, color)| json!({
         "id": id, "name": name, "emoji": emoji, "title": title, "desc": desc, "action": action, "platform": platform, "orbs": orbs, "color": color,
@@ -2070,7 +3008,10 @@ fn quest_card(q: &Value) -> String {
     let emoji = q.get("emoji").and_then(|v| v.as_str()).unwrap_or("🎮");
     let title = q.get("title").and_then(|v| v.as_str()).unwrap_or("");
     let desc = q.get("desc").and_then(|v| v.as_str()).unwrap_or("");
-    let action = q.get("action").and_then(|v| v.as_str()).unwrap_or("Play Now");
+    let action = q
+        .get("action")
+        .and_then(|v| v.as_str())
+        .unwrap_or("Play Now");
     let platform = q.get("platform").and_then(|v| v.as_str()).unwrap_or("");
     let orbs = q.get("orbs").and_then(|v| v.as_i64()).unwrap_or(0);
     let color = q.get("color").and_then(|v| v.as_str()).unwrap_or("#5865f2");
@@ -2090,7 +3031,8 @@ fn quest_card(q: &Value) -> String {
             esc(id)
         )
     };
-    let play_msg = format!("{action} is a demo in ChudCord Classic. Accept the quest, then claim your Orbs.");
+    let play_msg =
+        format!("{action} is a demo in ChudCord Classic. Accept the quest, then claim your Orbs.");
     format!(
         r#"<article class="quest-card{acc}"><div class="quest-art" style="--q1:{color};--q2:#111827"><span class="quest-emoji">{emoji}</span><span class="quest-game">{name}</span><span class="quest-ends">Ends 12/31</span><span class="quest-orb-mark">{orb}</span></div><div class="quest-body"><div class="quest-pub"><span class="quest-pub-ic">{emoji}</span><span class="quest-pub-name">{platform} · {action}</span></div><div class="quest-reward"><span class="quest-reward-ic">{orb}</span><div><b>{orbs} Orbs</b><small>{sub}</small></div><span class="quest-reward-deco">🎨</span></div><h3 class="quest-title">{title}</h3><p class="quest-desc">{desc}</p><div class="quest-foot">{accept}<button class="quest-play" type="button" data-act="toast" data-icon="🎮" data-msg="{play_msg}">{action}</button></div></div></article>"#,
         acc = if accepted || done { " accepted" } else { "" },
@@ -2122,8 +3064,15 @@ fn quests_body(app: &App) -> String {
 
 pub fn quests_html(app: &App) -> String {
     let list = quests_list(app);
-    let done_n = list.iter().filter(|q| q.get("done").and_then(|v| v.as_bool()).unwrap_or(false)).count();
-    let tab = if app.quests_tab == "claimed" { "claimed" } else { "all" };
+    let done_n = list
+        .iter()
+        .filter(|q| q.get("done").and_then(|v| v.as_bool()).unwrap_or(false))
+        .count();
+    let tab = if app.quests_tab == "claimed" {
+        "claimed"
+    } else {
+        "all"
+    };
     let orb = orb_svg();
     let orbs = fmt_num(quest_orbs(app));
     let tabs = format!(
@@ -2135,7 +3084,11 @@ pub fn quests_html(app: &App) -> String {
         orbs = orbs,
     );
     let body = if tab == "claimed" {
-        let done: Vec<Value> = list.iter().filter(|q| q.get("done").and_then(|v| v.as_bool()).unwrap_or(false)).cloned().collect();
+        let done: Vec<Value> = list
+            .iter()
+            .filter(|q| q.get("done").and_then(|v| v.as_bool()).unwrap_or(false))
+            .cloned()
+            .collect();
         if done.is_empty() {
             format!(
                 r#"<div class="quest-empty"><div class="quest-empty-art"><span class="qe-orb" style="color:#a78bfa;width:52px;height:52px">{orb}</span></div><h2>You haven't completed any Quests yet!</h2><p>Accept a Quest and play games to earn Orbs for the Shop.</p><button class="btn" type="button" data-act="quest-tab" data-id="all">See all Quests</button></div>"#,
@@ -2143,11 +3096,21 @@ pub fn quests_html(app: &App) -> String {
             )
         } else {
             let cards: String = done.iter().map(quest_card).collect();
-            format!(r#"<h2 class="quest-h" style="margin-bottom:12px">Claimed Quests</h2><div class="quest-grid">{}</div>"#, cards)
+            format!(
+                r#"<h2 class="quest-h" style="margin-bottom:12px">Claimed Quests</h2><div class="quest-grid">{}</div>"#,
+                cards
+            )
         }
     } else {
-        let avail: Vec<Value> = list.iter().filter(|q| !q.get("done").and_then(|v| v.as_bool()).unwrap_or(false)).cloned().collect();
-        let earn: i64 = avail.iter().filter_map(|q| q.get("orbs").and_then(|v| v.as_i64())).sum();
+        let avail: Vec<Value> = list
+            .iter()
+            .filter(|q| !q.get("done").and_then(|v| v.as_bool()).unwrap_or(false))
+            .cloned()
+            .collect();
+        let earn: i64 = avail
+            .iter()
+            .filter_map(|q| q.get("orbs").and_then(|v| v.as_i64()))
+            .sum();
         let cards: String = avail.iter().map(quest_card).collect();
         format!(
             r#"<div class="quest-head"><h2 class="quest-h">Available Quests</h2><span class="grow"></span><span class="quest-filter">{orb} {earn} Orbs to earn</span></div><div class="quest-grid">{cards}</div>"#,
@@ -2181,10 +3144,29 @@ fn nitro_plan_grid(app: &App) -> String {
     let basic_price = if y { "$29.99" } else { "$2.99" };
     let full_price = if y { "$99.99" } else { "$9.99" };
     let per = if y { "per year" } else { "per month" };
-    let basic = ["Profile theme", "Avatar decorations & nameplates", "Custom emoji everywhere", "Bigger uploads", "Custom app icons"];
-    let full = ["Everything in Nitro Basic", "2 Server Boosts included", "Animated avatar & profile banner", "Profile effects, frames & name styles", "HD streaming & 500 MB uploads", "Access to all Nitro collectibles"];
-    let basic_li: String = basic.iter().map(|p| format!("<li>{} {}</li>", check, esc(p))).collect();
-    let full_li: String = full.iter().map(|p| format!("<li>{} {}</li>", check, esc(p))).collect();
+    let basic = [
+        "Profile theme",
+        "Avatar decorations & nameplates",
+        "Custom emoji everywhere",
+        "Bigger uploads",
+        "Custom app icons",
+    ];
+    let full = [
+        "Everything in Nitro Basic",
+        "2 Server Boosts included",
+        "Animated avatar & profile banner",
+        "Profile effects, frames & name styles",
+        "HD streaming & 500 MB uploads",
+        "Access to all Nitro collectibles",
+    ];
+    let basic_li: String = basic
+        .iter()
+        .map(|p| format!("<li>{} {}</li>", check, esc(p)))
+        .collect();
+    let full_li: String = full
+        .iter()
+        .map(|p| format!("<li>{} {}</li>", check, esc(p)))
+        .collect();
     format!(
         r#"<div class="nitro-plan-grid"><article class="nitro-plan basic"><header><span class="np-badge">Basic</span><h3>Nitro Basic</h3><p>For showing off your style with a few extra perks.</p></header><div class="np-price"><b>{basic_price}</b><span>{per}</span></div><ul>{basic_li}</ul><button class="btn grey full" type="button" data-act="toast" data-icon="💎" data-msg="Nitro Basic is a demo in ChudCord Classic. No payment is collected.">Subscribe</button></article><article class="nitro-plan fullplan"><header><span class="np-badge np-nitro">Nitro</span><h3>Nitro</h3><p>The full experience with every way to stand out.</p></header><div class="np-price"><b>{full_price}</b><span>{per}</span></div><ul>{full_li}</ul><button class="btn full st-nitro-cta2" type="button" data-act="toast" data-icon="💎" data-msg="Nitro is a demo in ChudCord Classic. No payment is collected.">Subscribe</button></article></div>"#,
         basic_price = basic_price,
@@ -2223,11 +3205,18 @@ fn nitro_table() -> String {
 }
 
 pub fn gift_tiers() -> [(&'static str, &'static str, &'static str, &'static str); 3] {
-    [("1", "1 Month", "$4.99", "🎁"), ("3", "3 Months", "$13.99", "💝"), ("12", "1 Year", "$49.99", "💎")]
+    [
+        ("1", "1 Month", "$4.99", "🎁"),
+        ("3", "3 Months", "$13.99", "💝"),
+        ("12", "1 Year", "$49.99", "💎"),
+    ]
 }
 
 pub fn gift_tier(id: &str) -> (&'static str, &'static str, &'static str, &'static str) {
-    gift_tiers().into_iter().find(|t| t.0 == id).unwrap_or(("1", "1 Month", "$4.99", "🎁"))
+    gift_tiers()
+        .into_iter()
+        .find(|t| t.0 == id)
+        .unwrap_or(("1", "1 Month", "$4.99", "🎁"))
 }
 
 fn nitro_gift_cards() -> String {
@@ -2251,7 +3240,10 @@ fn gift_row(g: &Value) -> String {
     let note_html = if note.is_empty() {
         String::new()
     } else {
-        format!(r#"<span class="ccx-muted" style="font-size:12px">“{}”</span>"#, esc(note))
+        format!(
+            r#"<span class="ccx-muted" style="font-size:12px">“{}”</span>"#,
+            esc(note)
+        )
     };
     format!(
         r#"<div class="ccx-card" style="flex-direction:row;align-items:center;gap:10px;padding:10px 12px"><span style="font-size:22px;flex:0 0 auto">{emoji}</span><div class="ccx-gift-info"><b>To {name} · Nitro {label} <span class="ccx-muted" style="font-weight:400">({price})</span></b>{note_html}</div><span class="ccx-muted" style="font-size:11px;flex:0 0 auto">{when}</span></div>"#,
@@ -2266,14 +3258,24 @@ fn gift_row(g: &Value) -> String {
 
 fn gifts_sent_html(app: &App) -> String {
     let st = studio_data(app);
-    let arr = st.get("gifts").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let arr = st
+        .get("gifts")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
     if arr.is_empty() {
         return String::new();
     }
-    let total = st.get("giftingSent").and_then(|v| v.as_u64()).unwrap_or(arr.len() as u64);
+    let total = st
+        .get("giftingSent")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(arr.len() as u64);
     let rows: String = arr.iter().rev().take(6).map(gift_row).collect();
     let more = if total > 6 {
-        format!(" Showing the latest 6 of {}. Manage all gifts in Settings > Gift Inventory.", total)
+        format!(
+            " Showing the latest 6 of {}. Manage all gifts in Settings > Gift Inventory.",
+            total
+        )
     } else {
         String::new()
     };
@@ -2287,7 +3289,10 @@ fn gifts_sent_html(app: &App) -> String {
 
 fn nitro_home_body(app: &App) -> String {
     let st = studio_data(app);
-    let since = st.get("nitroSince").and_then(|v| v.as_str()).unwrap_or("2026-08-07");
+    let since = st
+        .get("nitroSince")
+        .and_then(|v| v.as_str())
+        .unwrap_or("2026-08-07");
     let gift_ic = data::icon_w("gift", 16);
     format!(
         r#"<section class="nitro-hero"><div class="nh-copy"><span class="nh-kicker">NITRO</span><h2>Give the gift of Nitro</h2><p>Make someone's day with a gift subscription. They get animated avatars, profile themes, bigger uploads, 2 Server Boosts and more.</p><div class="nh-acts"><button class="btn" type="button" data-act="nitro-gift">{gift_ic} Gift Nitro</button><button class="btn grey" type="button" data-act="nitro-tab" data-id="compare">Compare plans</button></div></div><div class="nh-art"><span class="nh-orb o1">🔮</span><span class="nh-orb o2">🎁</span><span class="nh-orb o3">💎</span><span class="nh-shine"></span></div></section><section class="nitro-section" id="nitroPlans"><div class="nitro-plans-head"><div><span class="nh-kicker">CHOOSE YOUR PLAN</span><h2>Pick the Nitro that fits you</h2></div>{bill}</div>{plans}</section><section class="nitro-section" id="nitroCompare"><h2 class="hub-h1">Compare plans</h2>{table}</section><section class="nitro-section nitro-gift-sec"><div class="nitro-gift-copy"><h2>Give the gift of Nitro</h2><p>Nitro makes a great gift for friends, servers and communities. Pick a length, add a note and send it their way.</p><button class="btn" type="button" data-act="nitro-gift">Send a Gift</button></div><div class="nitro-gift-cards">{cards}</div></section>{sent}<p class="hub-fineprint">Demo Nitro member since <b>{since}</b>. Nitro is shown for demonstration only. ChudCord never asks for payment, and no purchase is ever made.</p><div class="ccx-row" style="justify-content:center;margin-top:12px"><button class="btn grey sm" type="button" data-act="studio">Open Profile Studio</button><button class="btn grey sm" type="button" data-act="shop">Open Shop</button><button class="btn grey sm" type="button" data-act="boost">Server Boosts</button></div>"#,
@@ -2328,8 +3333,17 @@ fn nitro_new_body() -> String {
 
 fn nitro_best_body(app: &App) -> String {
     let mut cards = String::new();
-    for (itype, n) in [("profileEffect", 2usize), ("frame", 2), ("nameplate", 2), ("deco", 2)] {
-        for it in collect_shop(itype).into_iter().filter(|i| i.id != "none").take(n) {
+    for (itype, n) in [
+        ("profileEffect", 2usize),
+        ("frame", 2),
+        ("nameplate", 2),
+        ("deco", 2),
+    ] {
+        for it in collect_shop(itype)
+            .into_iter()
+            .filter(|i| i.id != "none")
+            .take(n)
+        {
             let name = cosmetic_name(itype, &it.id);
             cards.push_str(&shop_card(app, itype, &it.id, &name));
         }
@@ -2341,7 +3355,13 @@ fn nitro_best_body(app: &App) -> String {
 }
 
 pub fn nitro_html(app: &App) -> String {
-    let tabs_def = [("home", "Home"), ("new", "What's New"), ("best", "Best of Nitro"), ("plans", "Plans"), ("compare", "Compare")];
+    let tabs_def = [
+        ("home", "Home"),
+        ("new", "What's New"),
+        ("best", "Best of Nitro"),
+        ("plans", "Plans"),
+        ("compare", "Compare"),
+    ];
     let mut tabs: String = tabs_def
         .iter()
         .map(|(k, l)| {
@@ -2403,10 +3423,19 @@ fn event_card(ev: &Value) -> String {
     let loc = ev.get("loc").and_then(|v| v.as_str()).unwrap_or("");
     let start = ev.get("start").and_then(|v| v.as_f64()).unwrap_or(0.0);
     let live = ev.get("live").and_then(|v| v.as_bool()).unwrap_or(false);
-    let attendees = ev.get("attendees").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let attendees = ev
+        .get("attendees")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
     let interested = attendees.iter().any(|a| a.as_str() == Some("you"));
-    let ends = ev.get("end").and_then(|v| v.as_f64()).unwrap_or(start + 3600000.0);
-    let colors = ["#5865f2", "#7c3aed", "#0ea5e9", "#ec4899", "#f59e0b", "#23a55a"];
+    let ends = ev
+        .get("end")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(start + 3600000.0);
+    let colors = [
+        "#5865f2", "#7c3aed", "#0ea5e9", "#ec4899", "#f59e0b", "#23a55a",
+    ];
     let hsum: usize = eid.bytes().map(|b| b as usize).sum();
     let color = colors[hsum % colors.len()];
     let cal = data::icon_w("calendar", 16);
@@ -2415,7 +3444,10 @@ fn event_card(ev: &Value) -> String {
     let desc_html = if desc.trim().is_empty() {
         String::new()
     } else {
-        format!(r#"<div class="ev-desc md">{}</div>"#, data::markdown(desc.trim(), &[], false))
+        format!(
+            r#"<div class="ev-desc md">{}</div>"#,
+            data::markdown(desc.trim(), &[], false)
+        )
     };
     let live_btns = if live {
         format!(
@@ -2433,9 +3465,17 @@ fn event_card(ev: &Value) -> String {
         color = color,
         live_cls = if live { " live" } else { "" },
         cal = cal,
-        when = esc(&format!("{} – {}", data::fmt_stamp(start, true), data::fmt_clock(ends, true))),
+        when = esc(&format!(
+            "{} – {}",
+            data::fmt_stamp(start, true),
+            data::fmt_clock(ends, true)
+        )),
         rel = esc(&event_rel(start, live)),
-        live_tag = if live { r#"<span class="ev-live">LIVE</span>"# } else { "" },
+        live_tag = if live {
+            r#"<span class="ev-live">LIVE</span>"#
+        } else {
+            ""
+        },
         title = esc(title),
         desc_html = desc_html,
         pin = pin,
@@ -2444,21 +3484,44 @@ fn event_card(ev: &Value) -> String {
         n = attendees.len(),
         rsvp_cls = if interested { "grey" } else { "brand" },
         id = esc(eid),
-        rsvp_label = if interested { "Interested ✓" } else { "Interested" },
+        rsvp_label = if interested {
+            "Interested ✓"
+        } else {
+            "Interested"
+        },
         live_btns = live_btns,
     )
 }
 
 pub fn events_html(app: &App) -> String {
-    let Some(sid) = app.active_server.clone() else { return String::new() };
-    let srv_name = app.state.server(&sid).and_then(|s| s.get("name")).and_then(|v| v.as_str()).unwrap_or("Server").to_string();
+    let Some(sid) = app.active_server.clone() else {
+        return String::new();
+    };
+    let srv_name = app
+        .state
+        .server(&sid)
+        .and_then(|s| s.get("name"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("Server")
+        .to_string();
     let mut events = render::server_events(app, &sid);
     events.sort_by(|a, b| {
-        a.get("start").and_then(|v| v.as_f64()).unwrap_or(0.0).partial_cmp(&b.get("start").and_then(|v| v.as_f64()).unwrap_or(0.0)).unwrap_or(std::cmp::Ordering::Equal)
+        a.get("start")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.0)
+            .partial_cmp(&b.get("start").and_then(|v| v.as_f64()).unwrap_or(0.0))
+            .unwrap_or(std::cmp::Ordering::Equal)
     });
     let total = events.len();
-    let live_n = events.iter().filter(|e| e.get("live").and_then(|v| v.as_bool()).unwrap_or(false)).count();
-    let tab = if app.events_tab == "live" { "live" } else { "all" };
+    let live_n = events
+        .iter()
+        .filter(|e| e.get("live").and_then(|v| v.as_bool()).unwrap_or(false))
+        .count();
+    let tab = if app.events_tab == "live" {
+        "live"
+    } else {
+        "all"
+    };
     let plus = data::icon_w("plus", 14);
     let tabs = format!(
         r#"<button class="shop-tab{on_all}" type="button" data-act="events-tab" data-id="all">All Events ({total})</button><button class="shop-tab{on_live}" type="button" data-act="events-tab" data-id="live">Live ({live_n})</button><span class="grow"></span><span class="ccx-muted ellip" style="font-size:12px;margin-right:8px;max-width:220px">{srv}</span><button class="btn brand sm" type="button" data-act="new-event">{plus} New Event</button>"#,
@@ -2470,16 +3533,30 @@ pub fn events_html(app: &App) -> String {
         plus = plus,
     );
     let shown: Vec<Value> = if tab == "live" {
-        events.iter().filter(|e| e.get("live").and_then(|v| v.as_bool()).unwrap_or(false)).cloned().collect()
+        events
+            .iter()
+            .filter(|e| e.get("live").and_then(|v| v.as_bool()).unwrap_or(false))
+            .cloned()
+            .collect()
     } else {
         events.clone()
     };
-    let mut body = String::from(r#"<div class="ccx-card" style="background:linear-gradient(135deg,#1d4ed8,#7c3aed);color:#fff;margin-bottom:14px"><b style="font-size:16px">Server events bring everyone together</b><p style="opacity:.9;font-size:13px;margin-top:4px">Schedule a talk, game night or watch party. Mark yourself interested, start the event as Live, and join its voice channel.</p></div>"#);
+    let mut body = String::from(
+        r#"<div class="ccx-card" style="background:linear-gradient(135deg,#1d4ed8,#7c3aed);color:#fff;margin-bottom:14px"><b style="font-size:16px">Server events bring everyone together</b><p style="opacity:.9;font-size:13px;margin-top:4px">Schedule a talk, game night or watch party. Mark yourself interested, start the event as Live, and join its voice channel.</p></div>"#,
+    );
     if shown.is_empty() {
         let (emoji, title, text) = if tab == "live" {
-            ("🔴", "No live events right now", "Start an event as Live to see it here.")
+            (
+                "🔴",
+                "No live events right now",
+                "Start an event as Live to see it here.",
+            )
         } else {
-            ("📅", "No events scheduled yet", "Click New Event to plan the first one.")
+            (
+                "📅",
+                "No events scheduled yet",
+                "Click New Event to plan the first one.",
+            )
         };
         body.push_str(&format!(
             r#"<div class="ccx-empty"><span class="emoji">{}</span><b>{}</b><span class="ccx-muted">{}</span><button class="btn brand sm" type="button" data-act="new-event" style="margin-top:8px">{} New Event</button></div>"#,
@@ -2515,27 +3592,83 @@ pub fn events_html(app: &App) -> String {
 // ---- Server Boosts page ----
 
 pub fn boost_html(app: &App) -> String {
-    let Some(s) = app.cur_server_ref() else { return String::new() };
+    let Some(s) = app.cur_server_ref() else {
+        return String::new();
+    };
     let sid = app.active_server.clone().unwrap_or_default();
-    let name = s.get("name").and_then(|v| v.as_str()).unwrap_or("Server").to_string();
+    let name = s
+        .get("name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("Server")
+        .to_string();
     let boosts = s.get("boosts").and_then(|v| v.as_u64()).unwrap_or(0);
-    let level = if boosts >= 14 { 3 } else if boosts >= 7 { 2 } else if boosts >= 2 { 1 } else { 0 };
+    let level = if boosts >= 14 {
+        3
+    } else if boosts >= 7 {
+        2
+    } else if boosts >= 2 {
+        1
+    } else {
+        0
+    };
     let avail = boost_available(app, &sid);
     let total = boosts + avail;
     let levels: [(u64, u64, &str, [&str; 4]); 3] = [
-        (1, 2, "Level 1", ["50 emoji slots", "15 stickers", "128 kbps audio", "Animated server icon"]),
-        (2, 7, "Level 2", ["100 emoji slots", "30 stickers", "256 kbps audio", "Custom server banner"]),
-        (3, 14, "Level 3", ["250 emoji slots", "60 stickers", "384 kbps audio", "Vanity invite URL"]),
+        (
+            1,
+            2,
+            "Level 1",
+            [
+                "50 emoji slots",
+                "15 stickers",
+                "128 kbps audio",
+                "Animated server icon",
+            ],
+        ),
+        (
+            2,
+            7,
+            "Level 2",
+            [
+                "100 emoji slots",
+                "30 stickers",
+                "256 kbps audio",
+                "Custom server banner",
+            ],
+        ),
+        (
+            3,
+            14,
+            "Level 3",
+            [
+                "250 emoji slots",
+                "60 stickers",
+                "384 kbps audio",
+                "Vanity invite URL",
+            ],
+        ),
     ];
     let mut cards = String::new();
     for (lvl, need, title, perks) in levels {
-        let prev = if lvl == 1 { 0 } else if lvl == 2 { 2 } else { 7 };
-        let pct = (((boosts.saturating_sub(prev)) as f64 / (need - prev) as f64) * 100.0).round().clamp(0.0, 100.0) as u64;
+        let prev = if lvl == 1 {
+            0
+        } else if lvl == 2 {
+            2
+        } else {
+            7
+        };
+        let pct = (((boosts.saturating_sub(prev)) as f64 / (need - prev) as f64) * 100.0)
+            .round()
+            .clamp(0.0, 100.0) as u64;
         let active = level >= lvl;
         let mut lis = String::new();
         for (i, p) in perks.iter().enumerate() {
             let em = ["😀", "🖼️", "🔊", "✨"][i % 4];
-            lis.push_str(&format!(r#"<li><span class="bs-pi">{}</span><span>{}</span></li>"#, em, esc(p)));
+            lis.push_str(&format!(
+                r#"<li><span class="bs-pi">{}</span><span>{}</span></li>"#,
+                em,
+                esc(p)
+            ));
         }
         lis.push_str(r#"<li class="more">...and more!</li>"#);
         let bico = data::icon_w("boost", 16);
@@ -2567,7 +3700,11 @@ pub fn boost_html(app: &App) -> String {
         ));
     }
     let perks = boost_additional_html(boosts);
-    let (next_need, next_lvl): (u64, u64) = if level == 0 { (2, 1) } else if level == 1 { (7, 2) } else if level == 2 { (14, 3) } else { (14, 3) };
+    let (next_need, next_lvl): (u64, u64) = match level {
+        0 => (2, 1),
+        1 => (7, 2),
+        _ => (14, 3),
+    };
     let notice = if level < 3 {
         let remain = next_need.saturating_sub(boosts);
         format!(
@@ -2579,15 +3716,28 @@ pub fn boost_html(app: &App) -> String {
     } else {
         r#"<div class="bs-notice ok"><span class="bs-nw">✓</span><b>All levels unlocked!</b><p>This server has reached Level 3 and keeps all Level 1, 2 and 3 perks.</p></div>"#.to_string()
     };
-    let log = s.get("boostLog").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let log = s
+        .get("boostLog")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
     let mut log_html = String::new();
     if log.is_empty() {
-        log_html.push_str(r#"<p class="bs-empty">No boosts yet. Boost this server to start the list.</p>"#);
+        log_html.push_str(
+            r#"<p class="bs-empty">No boosts yet. Boost this server to start the list.</p>"#,
+        );
     } else {
         for entry in log.iter().rev().take(8) {
-            let text = entry.get("text").and_then(|v| v.as_str()).unwrap_or("Boost applied.");
+            let text = entry
+                .get("text")
+                .and_then(|v| v.as_str())
+                .unwrap_or("Boost applied.");
             let at = entry.get("at").and_then(|v| v.as_f64()).unwrap_or(0.0);
-            let lvl = entry.get("level").and_then(|v| v.as_u64()).unwrap_or(1).clamp(1, 3);
+            let lvl = entry
+                .get("level")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(1)
+                .clamp(1, 3);
             log_html.push_str(&format!(
                 r#"<div class="bs-log-row"><span class="bs-log-ico">{}</span><span class="bs-log-t"><b>{}</b><small>{}</small></span></div>"#,
                 boost_icon(lvl, 18),
@@ -2619,10 +3769,31 @@ pub fn boost_html(app: &App) -> String {
 pub const TAG_BOOST_NEED: u64 = 3;
 
 /// Additional Perks: (id, name, boosts needed, cost label, description, art kind).
-pub const BOOST_PERKS: [(&'static str, &'static str, u64, &'static str, &'static str, &'static str); 3] = [
-    ("tag", "Server Tag", TAG_BOOST_NEED, "3 Boosts", "Let your members represent your server everywhere on Discord.", "tags"),
-    ("packs", "Server Tag Badge Packs", TAG_BOOST_NEED, "2+ Boosts", "Stand out with special, themed badge packs for your Server Tag.", "packs"),
-    ("role-styles", "Enhanced Role Styles", TAG_BOOST_NEED, "3 Boosts", "Make certain roles stand out with animated, vibrant gradients.", "styles"),
+pub const BOOST_PERKS: [(&str, &str, u64, &str, &str, &str); 3] = [
+    (
+        "tag",
+        "Server Tag",
+        TAG_BOOST_NEED,
+        "3 Boosts",
+        "Let your members represent your server everywhere on Discord.",
+        "tags",
+    ),
+    (
+        "packs",
+        "Server Tag Badge Packs",
+        TAG_BOOST_NEED,
+        "2+ Boosts",
+        "Stand out with special, themed badge packs for your Server Tag.",
+        "packs",
+    ),
+    (
+        "role-styles",
+        "Enhanced Role Styles",
+        TAG_BOOST_NEED,
+        "3 Boosts",
+        "Make certain roles stand out with animated, vibrant gradients.",
+        "styles",
+    ),
 ];
 
 pub fn is_tag_badge(id: &str) -> bool {
@@ -2643,7 +3814,11 @@ pub fn tag_pill_html(tag: &str, icon: &str) -> String {
             .map(|src| format!(r#"<img src="{}" alt="">"#, esc(&src)))
             .unwrap_or_default()
     };
-    format!(r#"<span class="srv-tagpill">{}{}</span>"#, icon_html, esc(tag))
+    format!(
+        r#"<span class="srv-tagpill">{}{}</span>"#,
+        icon_html,
+        esc(tag)
+    )
 }
 
 fn boost_additional_html(boosts: u64) -> String {
@@ -2651,9 +3826,13 @@ fn boost_additional_html(boosts: u64) -> String {
     for (id, name, need, cost_label, desc, art) in BOOST_PERKS {
         let unlocked = boosts >= need;
         let art_html = match art {
-            "tags" => r#"<span class="bs-pill blue"><span class="emoji">🛡️</span>POLR</span><span class="bs-pill pink"><span class="emoji">💖</span>GGEZ</span>"#,
+            "tags" => {
+                r#"<span class="bs-pill blue"><span class="emoji">🛡️</span>POLR</span><span class="bs-pill pink"><span class="emoji">💖</span>GGEZ</span>"#
+            }
             "packs" => r#"<span class="bs-pill dark"><span class="emoji">🐶</span>BORK</span>"#,
-            _ => r#"<span class="bs-wumpus"><span class="emoji">🐋</span></span><span class="bs-wumpus-txt">Wumpus</span>"#,
+            _ => {
+                r#"<span class="bs-wumpus"><span class="emoji">🐋</span></span><span class="bs-wumpus-txt">Wumpus</span>"#
+            }
         };
         out.push_str(&format!(
             r#"<div class="bs-add{on}"><div class="bs-add-art {art}">{art_html}</div><h4>{name}</h4><p>{desc}</p><div class="bs-foot">{ico}<span>{cost_label}</span><button class="btn sm {btn}" type="button" data-act="perk-open" data-id="{id}">{label}</button></div></div>"#,
@@ -2673,16 +3852,34 @@ fn boost_additional_html(boosts: u64) -> String {
 }
 
 fn boost_available(app: &App, sid: &str) -> u64 {
-    app.state.extra.get("boostAvail").and_then(|v| v.get(sid)).and_then(|v| v.as_u64()).unwrap_or_else(|| {
-        app.state.server(sid).and_then(|s| s.get("boostAvail")).and_then(|v| v.as_u64()).unwrap_or(2)
-    })
+    app.state
+        .extra
+        .get("boostAvail")
+        .and_then(|v| v.get(sid))
+        .and_then(|v| v.as_u64())
+        .unwrap_or_else(|| {
+            app.state
+                .server(sid)
+                .and_then(|s| s.get("boostAvail"))
+                .and_then(|v| v.as_u64())
+                .unwrap_or(2)
+        })
 }
 
 fn boost_icon(level: u64, size: u32) -> String {
     // Reuse booster tier art when present, else a simple emoji orb.
     let tiers = data::arr("BOOSTER_TIERS");
-    let idx = match level { 0 => 0, 1 => 1, 2 => 3, _ => tiers.len().saturating_sub(1) };
-    if let Some(art) = tiers.get(idx).and_then(|t| t.get("art")).and_then(|v| v.as_str()) {
+    let idx = match level {
+        0 => 0,
+        1 => 1,
+        2 => 3,
+        _ => tiers.len().saturating_sub(1),
+    };
+    if let Some(art) = tiers
+        .get(idx)
+        .and_then(|t| t.get("art"))
+        .and_then(|v| v.as_str())
+    {
         if !art.is_empty() {
             return format!("<img src=\"{}\" alt=\"\" style=\"width:{size}px;height:{size}px;object-fit:contain\">", esc(art));
         }
@@ -2703,7 +3900,21 @@ pub fn server_settings_html(app: &App) -> String {
     if s.is_null() {
         return String::new();
     }
-    let tabs = [("overview", "Overview", "gear"), ("roles", "Roles", "shield"), ("tag", "Server Tag", "bookmark"), ("channels", "Channels", "hash"), ("members", "Members", "users"), ("invites", "Invites", "invite"), ("automod", "AutoMod", "rules"), ("safety", "Safety & Access", "lock"), ("onboarding", "Onboarding", "book"), ("insights", "Server Insights", "poll"), ("webpage", "Server Web Page", "globe"), ("emojis", "Emoji & Sounds", "smile"), ("apps", "Apps & Templates", "apps")];
+    let tabs = [
+        ("overview", "Overview", "gear"),
+        ("roles", "Roles", "shield"),
+        ("tag", "Server Tag", "bookmark"),
+        ("channels", "Channels", "hash"),
+        ("members", "Members", "users"),
+        ("invites", "Invites", "invite"),
+        ("automod", "AutoMod", "rules"),
+        ("safety", "Safety & Access", "lock"),
+        ("onboarding", "Onboarding", "book"),
+        ("insights", "Server Insights", "poll"),
+        ("webpage", "Server Web Page", "globe"),
+        ("emojis", "Emoji & Sounds", "smile"),
+        ("apps", "Apps & Templates", "apps"),
+    ];
     let nav: String = tabs.iter().map(|(k, l, ic)| format!(
         r#"<button class="set-item{on}" type="button" data-act="server-set-tab" data-id="{k}">{ico}<span>{label}</span></button>"#,
         on = if app.server_settings_tab == *k { " on" } else { "" }, k = k, ico = data::icon_w(ic, 18), label = l
@@ -2744,9 +3955,17 @@ fn ss_overview(app: &App, s: &Value) -> String {
     let icon = s.get("icon").and_then(|v| v.as_str()).unwrap_or("");
     let desc = s.get("description").and_then(|v| v.as_str()).unwrap_or("");
     let color = s.get("color").and_then(|v| v.as_str()).unwrap_or("#5865f2");
-    let mut h = ss_title("Server Overview", "Change how this server looks and how its system messages work.");
+    let mut h = ss_title(
+        "Server Overview",
+        "Change how this server looks and how its system messages work.",
+    );
     h.push_str(&format!("<div class=\"ccx-row\" style=\"align-items:flex-start;margin-bottom:10px\"><div style=\"width:74px;height:74px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-size:34px;overflow:hidden;flex:0 0 74px\">{}</div><div class=\"ccx-grow\">", super::state::State::server_icon(s)));
-    h.push_str(&text_field("Server Icon (emoji or image URL)", "ss.icon", icon, 300));
+    h.push_str(&text_field(
+        "Server Icon (emoji or image URL)",
+        "ss.icon",
+        icon,
+        300,
+    ));
     h.push_str(&text_field("Server Name", "ss.name", name, 100));
     h.push_str("</div></div>");
     h.push_str(&format!("<div class=\"ccx-field\"><label>Description</label><textarea class=\"ccx-input\" id=\"ssDesc\">{}</textarea></div>", esc(desc)));
@@ -2754,10 +3973,20 @@ fn ss_overview(app: &App, s: &Value) -> String {
     let sys = s.get("sysChannel").and_then(|v| v.as_str()).unwrap_or("");
     h.push_str("<div class=\"ccx-field\"><label>System Messages Channel</label><select class=\"ccx-input\" id=\"ssSysChannel\">");
     if let Some(cats) = s.get("categories").and_then(|c| c.as_array()) {
-        for ch in cats.iter().flat_map(|c| c.get("channels").and_then(|x| x.as_array()).into_iter().flatten()) {
+        for ch in cats.iter().flat_map(|c| {
+            c.get("channels")
+                .and_then(|x| x.as_array())
+                .into_iter()
+                .flatten()
+        }) {
             let id = ch.get("id").and_then(|v| v.as_str()).unwrap_or("");
             let cname = ch.get("name").and_then(|v| v.as_str()).unwrap_or(id);
-            h.push_str(&format!("<option value=\"{}\"{}># {}</option>", esc(id), if id == sys { " selected" } else { "" }, esc(cname)));
+            h.push_str(&format!(
+                "<option value=\"{}\"{}># {}</option>",
+                esc(id),
+                if id == sys { " selected" } else { "" },
+                esc(cname)
+            ));
         }
     }
     h.push_str("</select></div>");
@@ -2773,25 +4002,36 @@ fn ss_roles(app: &App, s: &Value) -> String {
     let sid = app.active_server.clone().unwrap_or_default();
     let mut h = ss_title("Roles", "Roles group members and give them colors. Drag order is not needed; the highest position wins.");
     h.push_str("<div class=\"ccx-row\" style=\"margin-bottom:12px\"><button class=\"btn brand\" type=\"button\" data-act=\"new-role\">Create Role</button><span class=\"ccx-muted\">Default @everyone role cannot be deleted.</span></div>");
-    let mut roles = s.get("roles").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let mut roles = s
+        .get("roles")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
     roles.sort_by_key(|r| -(r.get("pos").and_then(|v| v.as_i64()).unwrap_or(0)));
-    let members = s.get("members").and_then(|m| m.as_array()).cloned().unwrap_or_default();
+    let members = s
+        .get("members")
+        .and_then(|m| m.as_array())
+        .cloned()
+        .unwrap_or_default();
     for r in &roles {
         let rid = r.get("id").and_then(|v| v.as_str()).unwrap_or("");
         let name = r.get("name").and_then(|v| v.as_str()).unwrap_or("");
         let color = r.get("color").and_then(|v| v.as_str()).unwrap_or("#99aab5");
         let hoist = r.get("hoist").and_then(|v| v.as_bool()).unwrap_or(false);
-        let count = members.iter().filter(|m| {
-            m.as_str()
-                .map(|mid| {
-                    s.get("memberRoles")
-                        .and_then(|mr| mr.get(mid))
-                        .and_then(|a| a.as_array())
-                        .map(|a| a.iter().any(|x| x.as_str() == Some(rid)))
-                        .unwrap_or(false)
-                })
-                .unwrap_or(false)
-        }).count();
+        let count = members
+            .iter()
+            .filter(|m| {
+                m.as_str()
+                    .map(|mid| {
+                        s.get("memberRoles")
+                            .and_then(|mr| mr.get(mid))
+                            .and_then(|a| a.as_array())
+                            .map(|a| a.iter().any(|x| x.as_str() == Some(rid)))
+                            .unwrap_or(false)
+                    })
+                    .unwrap_or(false)
+            })
+            .count();
         h.push_str(&format!(
             "<div class=\"ccx-list-row\"><span class=\"ccx-role-dot\" style=\"background:{}\"></span><span class=\"ccx-grow\"><b style=\"color:var(--header)\">{}</b><div class=\"ccx-muted\">{} member{} · {}</div></span><button class=\"btn grey sm\" type=\"button\" data-act=\"edit-role\" data-id=\"{}\">Edit</button><button class=\"btn danger sm\" type=\"button\" data-act=\"delete-role\" data-id=\"{}\">Delete</button></div>",
             esc(color), esc(name), count, if count == 1 { "" } else { "s" }, if hoist { "Shown separately" } else { "Not hoisted" }, esc(rid), esc(rid)
@@ -2809,7 +4049,11 @@ fn ss_tag(_app: &App, s: &Value) -> String {
     let name = s.get("name").and_then(|v| v.as_str()).unwrap_or("Server");
     let tag = s.get("tag").and_then(|v| v.as_str()).unwrap_or("");
     let tag_icon_raw = s.get("tagIcon").and_then(|v| v.as_str()).unwrap_or("");
-    let tag_icon = if tag_icon_raw.is_empty() || is_tag_badge(tag_icon_raw) { tag_icon_raw } else { "" };
+    let tag_icon = if tag_icon_raw.is_empty() || is_tag_badge(tag_icon_raw) {
+        tag_icon_raw
+    } else {
+        ""
+    };
     let mut h = ss_title("Server Tag", "Let your members represent your server everywhere on Discord. Your server tag shows next to the server name, and your members can show it on their profile.");
     if !unlocked {
         h.push_str(&format!(
@@ -2836,7 +4080,15 @@ fn ss_tag(_app: &App, s: &Value) -> String {
         dis = dis,
     ));
     if let Some(obj) = data::value("BADGES").as_object() {
-        let mut keys: Vec<&String> = obj.keys().filter(|k| obj.get(*k).and_then(|v| v.get("cat")).and_then(|v| v.as_str()) == Some("tag")).collect();
+        let mut keys: Vec<&String> = obj
+            .keys()
+            .filter(|k| {
+                obj.get(*k)
+                    .and_then(|v| v.get("cat"))
+                    .and_then(|v| v.as_str())
+                    == Some("tag")
+            })
+            .collect();
         keys.sort();
         for k in keys {
             let b = &obj[k];
@@ -2862,12 +4114,18 @@ fn ss_tag(_app: &App, s: &Value) -> String {
 }
 
 fn ss_channels(app: &App, s: &Value) -> String {
-    let mut h = ss_title("Channels", "Create, edit, move and delete channels and categories.");
+    let mut h = ss_title(
+        "Channels",
+        "Create, edit, move and delete channels and categories.",
+    );
     h.push_str(&"<div class=\"ccx-row\" style=\"margin-bottom:12px\"><button class=\"btn brand\" type=\"button\" data-act=\"new-channel\" data-id=\"\">Create Channel</button><button class=\"btn grey\" type=\"button\" data-act=\"new-category\">Create Category</button><button class=\"btn grey\" type=\"button\" data-act=\"new-thread\" data-id=\"{}\">New Forum Post</button></div>".replace("{}", &esc(app.active_channel.as_deref().unwrap_or(""))));
     if let Some(cats) = s.get("categories").and_then(|c| c.as_array()) {
         for cat in cats {
             let cid = cat.get("id").and_then(|v| v.as_str()).unwrap_or("");
-            let cname = cat.get("name").and_then(|v| v.as_str()).unwrap_or("Category");
+            let cname = cat
+                .get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or("Category");
             h.push_str(&format!("<div class=\"ccx-row\" style=\"margin:14px 0 6px\"><b style=\"color:var(--header);flex:1\">📁 {}</b><button class=\"btn grey sm\" type=\"button\" data-act=\"new-channel\" data-id=\"{}\">+ Channel</button><button class=\"btn danger sm\" type=\"button\" data-act=\"delete-category\" data-id=\"{}\">Delete Category</button></div>", esc(cname), esc(cid), esc(cid)));
             if let Some(chs) = cat.get("channels").and_then(|c| c.as_array()) {
                 for ch in chs {
@@ -2890,19 +4148,55 @@ fn ss_channels(app: &App, s: &Value) -> String {
 
 fn ss_members(app: &App, s: &Value) -> String {
     let sid = app.active_server.clone().unwrap_or_default();
-    let members = s.get("members").and_then(|m| m.as_array()).cloned().unwrap_or_default();
-    let roles = s.get("roles").and_then(|r| r.as_array()).cloned().unwrap_or_default();
-    let mut h = ss_title("Members", &format!("{} members in this server. Assign roles, set nicknames, time out or remove members.", members.len()));
+    let members = s
+        .get("members")
+        .and_then(|m| m.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let roles = s
+        .get("roles")
+        .and_then(|r| r.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let mut h = ss_title(
+        "Members",
+        &format!(
+            "{} members in this server. Assign roles, set nicknames, time out or remove members.",
+            members.len()
+        ),
+    );
     for m in &members {
         let uid = m.as_str().unwrap_or("");
-        let mine: Vec<String> = s.get("memberRoles").and_then(|mr| mr.get(uid)).and_then(|a| a.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+        let mine: Vec<String> = s
+            .get("memberRoles")
+            .and_then(|mr| mr.get(uid))
+            .and_then(|a| a.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default();
         let mut role_html = String::new();
         for rid in &mine {
-            if let Some(r) = roles.iter().find(|r| r.get("id").and_then(|v| v.as_str()) == Some(rid.as_str())) {
-                role_html.push_str(&format!("<span class=\"ccx-tag\" style=\"background:{}\">{}</span>", esc(r.get("color").and_then(|v| v.as_str()).unwrap_or("#5865f2")), esc(r.get("name").and_then(|v| v.as_str()).unwrap_or(rid))));
+            if let Some(r) = roles
+                .iter()
+                .find(|r| r.get("id").and_then(|v| v.as_str()) == Some(rid.as_str()))
+            {
+                role_html.push_str(&format!(
+                    "<span class=\"ccx-tag\" style=\"background:{}\">{}</span>",
+                    esc(r.get("color").and_then(|v| v.as_str()).unwrap_or("#5865f2")),
+                    esc(r.get("name").and_then(|v| v.as_str()).unwrap_or(rid))
+                ));
             }
         }
-        let nick = app.state.extra.get("nicknames").and_then(|n| n.get(format!("{sid}:{uid}"))).and_then(|v| v.as_str()).unwrap_or("");
+        let nick = app
+            .state
+            .extra
+            .get("nicknames")
+            .and_then(|n| n.get(format!("{sid}:{uid}")))
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
         h.push_str(&format!(
             "<div class=\"ccx-list-row\">{}<span class=\"ccx-grow\"><b style=\"color:var(--header)\">{} {}</b><span class=\"ccx-muted\"> @{}</span><div class=\"ccx-row\" style=\"margin-top:3px\">{}</div></span><div class=\"ccx-row\"><button class=\"btn grey sm\" type=\"button\" data-act=\"member-roles\" data-id=\"{}\">Roles</button><button class=\"btn grey sm\" type=\"button\" data-act=\"member-nick\" data-id=\"{}\">Nickname</button><button class=\"btn grey sm\" type=\"button\" data-act=\"member-timeout\" data-id=\"{}\">Timeout</button><button class=\"btn danger sm\" type=\"button\" data-act=\"member-kick\" data-id=\"{}\">Kick</button><button class=\"btn danger sm\" type=\"button\" data-act=\"member-ban\" data-id=\"{}\">Ban</button></div></div>",
             avatar_html(app, uid, 36, true, true), esc(&app.user_name(uid)),
@@ -2910,7 +4204,11 @@ fn ss_members(app: &App, s: &Value) -> String {
             esc(uid), esc(uid), esc(uid), esc(uid), esc(uid)
         ));
     }
-    let bans = s.get("bans").and_then(|b| b.as_array()).cloned().unwrap_or_default();
+    let bans = s
+        .get("bans")
+        .and_then(|b| b.as_array())
+        .cloned()
+        .unwrap_or_default();
     if !bans.is_empty() {
         h.push_str("<h2 style=\"color:var(--header);font-size:16px;margin:16px 0 8px\">Bans</h2>");
         for b in bans {
@@ -2923,25 +4221,51 @@ fn ss_members(app: &App, s: &Value) -> String {
 
 fn ss_automod(_app: &App, s: &Value) -> String {
     let am = s.get("automod").cloned().unwrap_or(json!({}));
-    let mut h = ss_title("AutoMod", "Block messages that contain words or patterns your server does not allow.");
+    let mut h = ss_title(
+        "AutoMod",
+        "Block messages that contain words or patterns your server does not allow.",
+    );
     let enabled = am.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false);
-    h.push_str(&setting_row("AutoMod", "Check every new message against the rules below before it is posted.", switcher(enabled, "ss-automod-toggle", "")));
-    let words = am.get("words").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join("\n")).unwrap_or_default();
+    h.push_str(&setting_row(
+        "AutoMod",
+        "Check every new message against the rules below before it is posted.",
+        switcher(enabled, "ss-automod-toggle", ""),
+    ));
+    let words = am
+        .get("words")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str())
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .unwrap_or_default();
     h.push_str(&format!("<div class=\"ccx-field\"><label>Blocked Words (one per line)</label><textarea class=\"ccx-input\" id=\"ssAutoWords\" style=\"min-height:100px\">{}</textarea></div>", esc(&words)));
     h.push_str(&format!("<div class=\"ccx-field\"><label>Blocked Links (one domain per line)</label><textarea class=\"ccx-input\" id=\"ssAutoLinks\" style=\"min-height:70px\">{}</textarea></div>", esc(am.get("links").and_then(|v| v.as_str()).unwrap_or(""))));
     h.push_str(&format!("<div class=\"ccx-field\"><label>Exempt Channels / Roles / Users (comma separated)</label><input class=\"ccx-input\" id=\"ssAutoExempt\" value=\"{}\"></div>", esc(am.get("exempt").and_then(|v| v.as_str()).unwrap_or(""))));
     h.push_str(&format!("<div class=\"ccx-field\"><label>Alert Channel</label><select class=\"ccx-input\" id=\"ssAutoAlert\"><option value=\"\">None</option>{}</select></div>", channel_options(s, am.get("alert").and_then(|v| v.as_str()).unwrap_or(""))));
-    h.push_str(&format!("<div class=\"ccx-row\"><button class=\"btn brand\" type=\"button\" data-act=\"ss-save-automod\">Save AutoMod</button><span class=\"ccx-muted\">Violations are blocked only for the sender (ephemeral notice) when online.</span></div>"));
+    h.push_str("<div class=\"ccx-row\"><button class=\"btn brand\" type=\"button\" data-act=\"ss-save-automod\">Save AutoMod</button><span class=\"ccx-muted\">Violations are blocked only for the sender (ephemeral notice) when online.</span></div>");
     h
 }
 
 fn channel_options(s: &Value, selected: &str) -> String {
     let mut out = String::new();
     if let Some(cats) = s.get("categories").and_then(|c| c.as_array()) {
-        for ch in cats.iter().flat_map(|c| c.get("channels").and_then(|x| x.as_array()).into_iter().flatten()) {
+        for ch in cats.iter().flat_map(|c| {
+            c.get("channels")
+                .and_then(|x| x.as_array())
+                .into_iter()
+                .flatten()
+        }) {
             let id = ch.get("id").and_then(|v| v.as_str()).unwrap_or("");
             let n = ch.get("name").and_then(|v| v.as_str()).unwrap_or(id);
-            out.push_str(&format!("<option value=\"{}\"{}># {}</option>", esc(id), if id == selected { " selected" } else { "" }, esc(n)));
+            out.push_str(&format!(
+                "<option value=\"{}\"{}># {}</option>",
+                esc(id),
+                if id == selected { " selected" } else { "" },
+                esc(n)
+            ));
         }
     }
     out
@@ -2949,46 +4273,124 @@ fn channel_options(s: &Value, selected: &str) -> String {
 
 fn ss_safety(app: &App, s: &Value) -> String {
     let _ = app;
-    let flags = |key: &str, name: &str| s.get(key).and_then(|o| o.get(name)).and_then(|v| v.as_bool()).unwrap_or(false);
-    let mut h = ss_title("Safety & Access", "Control who can join this server and how members behave.");
+    let flags = |key: &str, name: &str| {
+        s.get(key)
+            .and_then(|o| o.get(name))
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+    };
+    let mut h = ss_title(
+        "Safety & Access",
+        "Control who can join this server and how members behave.",
+    );
     for (key, name, title, desc) in [
-        ("safety", "raid", "Raid Protection", "Alert when many accounts join at once."),
-        ("safety", "mentionSpam", "Mention Spam Protection", "Block messages that mention too many people."),
-        ("safety", "explicit", "Explicit Media Filter", "Scan attachments for explicit content (demo setting)."),
-        ("safety", "dmScan", "DM Scan", "Warn members about suspicious DMs (demo setting)."),
-        ("access", "inviteOnly", "Invite Only", "Only people with an invite can join."),
-        ("access", "approve", "Membership Approval", "New members must be approved by a moderator."),
+        (
+            "safety",
+            "raid",
+            "Raid Protection",
+            "Alert when many accounts join at once.",
+        ),
+        (
+            "safety",
+            "mentionSpam",
+            "Mention Spam Protection",
+            "Block messages that mention too many people.",
+        ),
+        (
+            "safety",
+            "explicit",
+            "Explicit Media Filter",
+            "Scan attachments for explicit content (demo setting).",
+        ),
+        (
+            "safety",
+            "dmScan",
+            "DM Scan",
+            "Warn members about suspicious DMs (demo setting).",
+        ),
+        (
+            "access",
+            "inviteOnly",
+            "Invite Only",
+            "Only people with an invite can join.",
+        ),
+        (
+            "access",
+            "approve",
+            "Membership Approval",
+            "New members must be approved by a moderator.",
+        ),
     ] {
-        h.push_str(&setting_row(title, desc, switcher(flags(key, name), "ss-flag-toggle", &format!("data-key=\"{key}\" data-name=\"{name}\""))));
+        h.push_str(&setting_row(
+            title,
+            desc,
+            switcher(
+                flags(key, name),
+                "ss-flag-toggle",
+                &format!("data-key=\"{key}\" data-name=\"{name}\""),
+            ),
+        ));
     }
-    let onboarding = s.get("onboarding").and_then(|v| v.as_bool()).unwrap_or(true);
-    h.push_str(&setting_row("Onboarding", "Show a welcome checklist to new members.", switcher(onboarding, "ss-onboarding-toggle", "")));
+    let onboarding = s
+        .get("onboarding")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
+    h.push_str(&setting_row(
+        "Onboarding",
+        "Show a welcome checklist to new members.",
+        switcher(onboarding, "ss-onboarding-toggle", ""),
+    ));
     let web = s.get("webPage").and_then(|v| v.as_bool()).unwrap_or(false);
-    h.push_str(&setting_row("Public Server Page", "Publish a simple read-only info page for this server.", switcher(web, "ss-webpage-toggle", "")));
+    h.push_str(&setting_row(
+        "Public Server Page",
+        "Publish a simple read-only info page for this server.",
+        switcher(web, "ss-webpage-toggle", ""),
+    ));
     h.push_str("<p class=\"ccx-muted\" style=\"margin-top:8px\">Safety settings are saved with the server and sync when you are online.</p>");
     h
 }
 
 fn ss_emojis(app: &App, s: &Value) -> String {
     let _ = app;
-    let mut h = ss_title("Emoji, Stickers & Sounds", "Custom emoji can be used in messages with :name:.");
+    let mut h = ss_title(
+        "Emoji, Stickers & Sounds",
+        "Custom emoji can be used in messages with :name:.",
+    );
     h.push_str("<h2 style=\"color:var(--header);font-size:15px;margin-bottom:6px\">Emoji</h2><div class=\"ccx-mini-grid\" style=\"margin-bottom:8px\">");
-    let emojis = s.get("emojis").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-    if emojis.is_empty() { h.push_str("<span class=\"ccx-muted\">No custom emoji yet.</span>"); }
+    let emojis = s
+        .get("emojis")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    if emojis.is_empty() {
+        h.push_str("<span class=\"ccx-muted\">No custom emoji yet.</span>");
+    }
     for e in &emojis {
         h.push_str(&format!("<div class=\"ccx-card\" style=\"align-items:center;padding:8px\"><span style=\"font-size:28px\">{}</span><span class=\"ccx-muted\">:{name}:</span><button class=\"btn danger sm\" type=\"button\" data-act=\"ss-remove-emoji\" data-id=\"{name}\">Remove</button></div>", esc(e.get("emoji").and_then(|v| v.as_str()).unwrap_or("")), name = esc(e.get("name").and_then(|v| v.as_str()).unwrap_or(""))));
     }
     h.push_str("</div><div class=\"ccx-inline-form\"><input class=\"ccx-input\" id=\"ssEmojiName\" placeholder=\"emoji name (letters)\" style=\"max-width:180px\"><input class=\"ccx-input\" id=\"ssEmojiChar\" placeholder=\"😀\" style=\"max-width:90px\"><button class=\"btn brand sm\" type=\"button\" data-act=\"ss-add-emoji\">Add Emoji</button></div>");
-    let stickers = s.get("stickers").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let stickers = s
+        .get("stickers")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
     h.push_str("<h2 style=\"color:var(--header);font-size:15px;margin:14px 0 6px\">Stickers</h2><div class=\"ccx-row\">");
-    if stickers.is_empty() { h.push_str("<span class=\"ccx-muted\">No custom stickers yet.</span>"); }
+    if stickers.is_empty() {
+        h.push_str("<span class=\"ccx-muted\">No custom stickers yet.</span>");
+    }
     for st in &stickers {
         h.push_str(&format!("<button class=\"ccx-chip\" type=\"button\" data-act=\"ss-remove-sticker\" data-id=\"{}\">{} :{}: ✕</button>", esc(st.get("name").and_then(|v| v.as_str()).unwrap_or("")), esc(st.get("emoji").and_then(|v| v.as_str()).unwrap_or("")), esc(st.get("name").and_then(|v| v.as_str()).unwrap_or(""))));
     }
     h.push_str("</div><div class=\"ccx-inline-form\" style=\"margin-top:8px\"><input class=\"ccx-input\" id=\"ssStickerName\" placeholder=\"sticker name\" style=\"max-width:180px\"><input class=\"ccx-input\" id=\"ssStickerChar\" placeholder=\"🦀\" style=\"max-width:90px\"><button class=\"btn brand sm\" type=\"button\" data-act=\"ss-add-sticker\">Add Sticker</button></div>");
-    let sounds = s.get("sounds").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let sounds = s
+        .get("sounds")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
     h.push_str("<h2 style=\"color:var(--header);font-size:15px;margin:14px 0 6px\">Soundboard</h2><div class=\"ccx-stack\" style=\"gap:4px\">");
-    if sounds.is_empty() { h.push_str("<span class=\"ccx-muted\">No sounds yet.</span>"); }
+    if sounds.is_empty() {
+        h.push_str("<span class=\"ccx-muted\">No sounds yet.</span>");
+    }
     for snd in &sounds {
         let n = snd.get("name").and_then(|v| v.as_str()).unwrap_or("");
         h.push_str(&format!("<div class=\"ccx-list-row\"><span style=\"font-size:18px\">{}</span><span class=\"ccx-grow\">{}</span><span class=\"ccx-pill\">{}</span><button class=\"btn grey sm\" type=\"button\" data-act=\"play-sound\" data-id=\"{}\">Play</button><button class=\"btn danger sm\" type=\"button\" data-act=\"ss-remove-sound\" data-id=\"{}\">Remove</button></div>", esc(snd.get("emoji").and_then(|v| v.as_str()).unwrap_or("🔊")), esc(n), esc(snd.get("kind").and_then(|v| v.as_str()).unwrap_or("ping")), esc(snd.get("kind").and_then(|v| v.as_str()).unwrap_or("ping")), esc(n)));
@@ -2999,8 +4401,19 @@ fn ss_emojis(app: &App, s: &Value) -> String {
 
 fn ss_apps(app: &App, s: &Value) -> String {
     let sid = app.active_server.clone().unwrap_or_default();
-    let apps_enabled: Vec<String> = s.get("apps").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
-    let mut h = ss_title("Apps, Templates & Webhooks", "Server apps, reusable templates and webhook endpoints.");
+    let apps_enabled: Vec<String> = s
+        .get("apps")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut h = ss_title(
+        "Apps, Templates & Webhooks",
+        "Server apps, reusable templates and webhook endpoints.",
+    );
     h.push_str("<h2 style=\"color:var(--header);font-size:15px;margin-bottom:6px\">Server Apps</h2><div class=\"ccx-row\">");
     for (i, (_name, emoji, _desc, _kind)) in DISCOVER_APPS.iter().enumerate() {
         let app_name = DISCOVER_APPS[i].0;
@@ -3010,7 +4423,14 @@ fn ss_apps(app: &App, s: &Value) -> String {
     h.push_str("</div>");
     // Webhooks
     h.push_str("<h2 style=\"color:var(--header);font-size:15px;margin:16px 0 6px\">Webhooks</h2>");
-    let hooks = app.state.extra.get("webhooks").and_then(|w| w.get(&sid)).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+    let hooks = app
+        .state
+        .extra
+        .get("webhooks")
+        .and_then(|w| w.get(&sid))
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
     if hooks.is_empty() {
         h.push_str("<p class=\"ccx-muted\" style=\"font-size:13px\">No webhooks yet. Webhooks are a local demo label.</p>");
     }
@@ -3020,16 +4440,31 @@ fn ss_apps(app: &App, s: &Value) -> String {
     h.push_str("<div class=\"ccx-inline-form\" style=\"margin-top:8px\"><input class=\"ccx-input\" id=\"ssHookName\" placeholder=\"Webhook name\" style=\"max-width:180px\"><select class=\"ccx-input\" id=\"ssHookChannel\" style=\"max-width:200px\">");
     // channel list
     if let Some(cats) = s.get("categories").and_then(|c| c.as_array()) {
-        for ch in cats.iter().flat_map(|c| c.get("channels").and_then(|x| x.as_array()).into_iter().flatten()) {
+        for ch in cats.iter().flat_map(|c| {
+            c.get("channels")
+                .and_then(|x| x.as_array())
+                .into_iter()
+                .flatten()
+        }) {
             let id = ch.get("id").and_then(|v| v.as_str()).unwrap_or("");
             let n = ch.get("name").and_then(|v| v.as_str()).unwrap_or(id);
-            h.push_str(&format!("<option value=\"{}\"># {}</option>", esc(id), esc(n)));
+            h.push_str(&format!(
+                "<option value=\"{}\"># {}</option>",
+                esc(id),
+                esc(n)
+            ));
         }
     }
     h.push_str("</select><button class=\"btn brand sm\" type=\"button\" data-act=\"ss-add-webhook\">Create Webhook</button></div>");
     // Templates
     h.push_str(&format!("<h2 style=\"color:var(--header);font-size:15px;margin:16px 0 6px\">Server Templates</h2><div class=\"ccx-row\" style=\"margin-bottom:8px\"><button class=\"btn brand sm\" type=\"button\" data-act=\"ss-create-template\">Create Template from {}</button><span class=\"ccx-muted\">Templates copy channels, roles and settings (not messages).</span></div>", esc(s.get("name").and_then(|v| v.as_str()).unwrap_or("Server"))));
-    let templates = app.state.extra.get("templates").and_then(|t| t.as_object()).cloned().unwrap_or_default();
+    let templates = app
+        .state
+        .extra
+        .get("templates")
+        .and_then(|t| t.as_object())
+        .cloned()
+        .unwrap_or_default();
     if templates.is_empty() {
         h.push_str("<p class=\"ccx-muted\" style=\"font-size:13px\">No templates saved yet.</p>");
     }
@@ -3061,14 +4496,34 @@ fn ss_slug(name: &str) -> String {
 fn ss_invites(app: &App, s: &Value) -> String {
     let sid = app.active_server.clone().unwrap_or_default();
     let name = s.get("name").and_then(|v| v.as_str()).unwrap_or("Server");
-    let code = s.get("invite").and_then(|v| v.as_str()).filter(|c| !c.is_empty()).map(String::from).unwrap_or_else(|| sid.clone());
-    let origin = web_sys::window().and_then(|w| w.location().origin().ok()).unwrap_or_default();
-    let path = web_sys::window().and_then(|w| w.location().pathname().ok()).unwrap_or_else(|| "/classic.html".into());
+    let code = s
+        .get("invite")
+        .and_then(|v| v.as_str())
+        .filter(|c| !c.is_empty())
+        .map(String::from)
+        .unwrap_or_else(|| sid.clone());
+    let origin = web_sys::window()
+        .and_then(|w| w.location().origin().ok())
+        .unwrap_or_default();
+    let path = web_sys::window()
+        .and_then(|w| w.location().pathname().ok())
+        .unwrap_or_else(|| "/classic.html".into());
     let link = format!("{origin}{path}#invite/{code}");
     let boosts = s.get("boosts").and_then(|v| v.as_u64()).unwrap_or(0);
-    let level = if boosts >= 14 { 3 } else if boosts >= 7 { 2 } else if boosts >= 2 { 1 } else { 0 };
+    let level = if boosts >= 14 {
+        3
+    } else if boosts >= 7 {
+        2
+    } else if boosts >= 2 {
+        1
+    } else {
+        0
+    };
     let slug = format!("chudcord.gg/{}", ss_slug(name));
-    let mut h = ss_title("Invites", "Share this server with friends. Everyone with the link can join.");
+    let mut h = ss_title(
+        "Invites",
+        "Share this server with friends. Everyone with the link can join.",
+    );
     h.push_str(&format!(
         "<h3 style=\"color:var(--header);font-size:15px;margin-bottom:6px\">Server Invite Link</h3><div class=\"ccx-row\" style=\"margin-bottom:6px\"><input class=\"ccx-input\" id=\"inviteUrl\" readonly value=\"{}\" style=\"flex:1;min-width:0\"><button class=\"btn brand sm\" type=\"button\" data-act=\"copy-invite\">Copy</button><button class=\"btn grey sm\" type=\"button\" data-act=\"invite-reset\" data-id=\"{}\">Reset Code</button></div><p class=\"ccx-muted\" style=\"font-size:12px;margin-bottom:18px\">Invite code: <code class=\"ccx-code\">{}</code>. Resetting the code makes the old link stop working.</p>",
         esc(&link), esc(&sid), esc(&code)
@@ -3086,11 +4541,19 @@ fn ss_invites(app: &App, s: &Value) -> String {
             left, if left == 1 { "" } else { "s" }, boosts, if boosts == 1 { "" } else { "s" }
         ));
     }
-    let members = s.get("members").and_then(|m| m.as_array()).cloned().unwrap_or_default();
+    let members = s
+        .get("members")
+        .and_then(|m| m.as_array())
+        .cloned()
+        .unwrap_or_default();
     h.push_str(&format!("<h3 style=\"color:var(--header);font-size:15px;margin-bottom:6px\">Members ({} pre-filled)</h3><div class=\"ccx-row\">", members.len()));
     for m in members.iter().take(12) {
         if let Some(uid) = m.as_str() {
-            h.push_str(&format!("<span class=\"ccx-pill\">{}{}</span>", avatar_html(app, uid, 18, false, false), esc(&app.user_name(uid))));
+            h.push_str(&format!(
+                "<span class=\"ccx-pill\">{}{}</span>",
+                avatar_html(app, uid, 18, false, false),
+                esc(&app.user_name(uid))
+            ));
         }
     }
     h.push_str("</div>");
@@ -3099,15 +4562,33 @@ fn ss_invites(app: &App, s: &Value) -> String {
 
 fn ss_onboarding(app: &App, s: &Value) -> String {
     let _ = app;
-    let on = s.get("onboarding").and_then(|v| v.as_bool()).unwrap_or(true);
-    let mut h = ss_title("Onboarding", "Welcome new members with a Server Guide checklist.");
-    h.push_str(&setting_row("Server Guide Onboarding", "Show a welcome checklist with to-dos to new members.", switcher(on, "ss-onboarding-toggle", "")));
-    h.push_str("<h3 style=\"color:var(--header);font-size:15px;margin:16px 0 6px\">Server Rules</h3>");
-    let rules = s.get("rules").and_then(|r| r.as_array()).cloned().unwrap_or_default();
+    let on = s
+        .get("onboarding")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
+    let mut h = ss_title(
+        "Onboarding",
+        "Welcome new members with a Server Guide checklist.",
+    );
+    h.push_str(&setting_row(
+        "Server Guide Onboarding",
+        "Show a welcome checklist with to-dos to new members.",
+        switcher(on, "ss-onboarding-toggle", ""),
+    ));
+    h.push_str(
+        "<h3 style=\"color:var(--header);font-size:15px;margin:16px 0 6px\">Server Rules</h3>",
+    );
+    let rules = s
+        .get("rules")
+        .and_then(|r| r.as_array())
+        .cloned()
+        .unwrap_or_default();
     if rules.is_empty() {
         h.push_str("<p class=\"ccx-muted\" style=\"font-size:13px;margin-bottom:10px\">No rules set yet.</p>");
     } else {
-        h.push_str("<ol style=\"margin:0 0 12px 20px;font-size:14px;line-height:1.6;color:var(--text)\">");
+        h.push_str(
+            "<ol style=\"margin:0 0 12px 20px;font-size:14px;line-height:1.6;color:var(--text)\">",
+        );
         for r in &rules {
             if let Some(t) = r.as_str() {
                 h.push_str(&format!("<li>{}</li>", esc(t)));
@@ -3117,10 +4598,22 @@ fn ss_onboarding(app: &App, s: &Value) -> String {
     }
     h.push_str("<h3 style=\"color:var(--header);font-size:15px;margin:14px 0 6px\">Guide To-Dos</h3><div class=\"ccx-card\"><div class=\"ccx-stack\" style=\"gap:6px\">");
     for (n, title, sub) in [
-        ("1", "Create your first channel", "Text channels are where conversations happen."),
+        (
+            "1",
+            "Create your first channel",
+            "Text channels are where conversations happen.",
+        ),
         ("2", "Say hello", "Send a message in any text channel."),
-        ("3", "Personalize your profile", "Add a bio, avatar, name style or decoration."),
-        ("4", "Invite your friends", "Servers are better with people in them."),
+        (
+            "3",
+            "Personalize your profile",
+            "Add a bio, avatar, name style or decoration.",
+        ),
+        (
+            "4",
+            "Invite your friends",
+            "Servers are better with people in them.",
+        ),
     ] {
         h.push_str(&format!("<div class=\"ccx-row\"><span class=\"ccx-pill\">{n}</span><span class=\"ccx-grow\"><b style=\"color:var(--header)\">{}</b><span class=\"ccx-muted\" style=\"display:block;font-size:12px\">{}</span></span></div>", esc(title), esc(sub)));
     }
@@ -3131,8 +4624,16 @@ fn ss_onboarding(app: &App, s: &Value) -> String {
 
 fn ss_insights(app: &App, s: &Value) -> String {
     _ = app;
-    let members = s.get("members").and_then(|m| m.as_array()).map(|a| a.len()).unwrap_or(0);
-    let roles = s.get("roles").and_then(|r| r.as_array()).map(|a| a.len()).unwrap_or(0);
+    let members = s
+        .get("members")
+        .and_then(|m| m.as_array())
+        .map(|a| a.len())
+        .unwrap_or(0);
+    let roles = s
+        .get("roles")
+        .and_then(|r| r.as_array())
+        .map(|a| a.len())
+        .unwrap_or(0);
     let boosts = s.get("boosts").and_then(|v| v.as_u64()).unwrap_or(0);
     let mut text_ch = 0usize;
     let mut voice_ch = 0usize;
@@ -3140,7 +4641,12 @@ fn ss_insights(app: &App, s: &Value) -> String {
     let mut msgs_total = 0usize;
     let mut top = (String::from("None"), 0usize);
     if let Some(cats) = s.get("categories").and_then(|c| c.as_array()) {
-        for ch in cats.iter().flat_map(|c| c.get("channels").and_then(|x| x.as_array()).into_iter().flatten()) {
+        for ch in cats.iter().flat_map(|c| {
+            c.get("channels")
+                .and_then(|x| x.as_array())
+                .into_iter()
+                .flatten()
+        }) {
             let ct = ch.get("type").and_then(|v| v.as_str()).unwrap_or("text");
             match ct {
                 "voice" | "stage" => voice_ch += 1,
@@ -3148,8 +4654,18 @@ fn ss_insights(app: &App, s: &Value) -> String {
                 _ => text_ch += 1,
             }
             let id = ch.get("id").and_then(|v| v.as_str()).unwrap_or("");
-            let name = ch.get("name").and_then(|v| v.as_str()).unwrap_or(id).to_string();
-            let n = app.state.messages.get(id).and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
+            let name = ch
+                .get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or(id)
+                .to_string();
+            let n = app
+                .state
+                .messages
+                .get(id)
+                .and_then(|v| v.as_array())
+                .map(|a| a.len())
+                .unwrap_or(0);
             msgs_total += n;
             if n > top.1 {
                 top = (name, n);
@@ -3159,7 +4675,12 @@ fn ss_insights(app: &App, s: &Value) -> String {
     let created = s.get("createdAt").and_then(|v| v.as_f64()).unwrap_or(0.0);
     let created_txt = if created > 0.0 {
         let d = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(created));
-        format!("{:04}-{:02}-{:02}", d.get_full_year(), d.get_month() + 1, d.get_date())
+        format!(
+            "{:04}-{:02}-{:02}",
+            d.get_full_year(),
+            d.get_month() + 1,
+            d.get_date()
+        )
     } else {
         "Unknown".into()
     };
@@ -3173,7 +4694,10 @@ fn ss_insights(app: &App, s: &Value) -> String {
         ("Boosts", boosts.to_string(), "boost"),
         ("Created", created_txt, "calendar"),
     ];
-    let mut h = ss_title("Server Insights", "A quick look at how this server is set up. Counts come from your local data.");
+    let mut h = ss_title(
+        "Server Insights",
+        "A quick look at how this server is set up. Counts come from your local data.",
+    );
     h.push_str("<div class=\"ccx-grid\" style=\"grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px\">");
     for (label, value, icon) in cards {
         h.push_str(&format!("<div class=\"ccx-card\"><div class=\"ccx-row\"><span style=\"color:var(--muted)\">{}</span><span class=\"ccx-grow ccx-muted\">{}</span></div><b style=\"color:var(--header);font-size:22px\">{}</b></div>", data::icon_w(icon, 18), esc(label), esc(&value)));
@@ -3189,9 +4713,20 @@ fn ss_webpage(app: &App, s: &Value) -> String {
     let name = s.get("name").and_then(|v| v.as_str()).unwrap_or("Server");
     let desc = s.get("description").and_then(|v| v.as_str()).unwrap_or("");
     let code = s.get("invite").and_then(|v| v.as_str()).unwrap_or("");
-    let members = s.get("members").and_then(|m| m.as_array()).map(|a| a.len()).unwrap_or(0);
-    let mut h = ss_title("Server Web Page", "Publish a simple read-only info page for this server.");
-    h.push_str(&setting_row("Public Server Page", "Publish a simple read-only info page for this server.", switcher(on, "ss-webpage-toggle", "")));
+    let members = s
+        .get("members")
+        .and_then(|m| m.as_array())
+        .map(|a| a.len())
+        .unwrap_or(0);
+    let mut h = ss_title(
+        "Server Web Page",
+        "Publish a simple read-only info page for this server.",
+    );
+    h.push_str(&setting_row(
+        "Public Server Page",
+        "Publish a simple read-only info page for this server.",
+        switcher(on, "ss-webpage-toggle", ""),
+    ));
     h.push_str("<h3 style=\"color:var(--header);font-size:15px;margin:18px 0 8px\">Preview</h3>");
     h.push_str(&format!(
         "<div class=\"ccx-card\" style=\"max-width:520px;gap:10px;opacity:{}\"><div class=\"ccx-row\"><span style=\"width:56px;height:56px;border-radius:14px;background:var(--accent);display:grid;place-items:center;font-size:26px;overflow:hidden;flex:0 0 56px\">{}</span><div class=\"ccx-grow\"><b style=\"color:var(--header);font-size:18px\">{}</b><div class=\"ccx-muted\">{} member{} · invite code <code class=\"ccx-code\">{}</code></div></div><span class=\"ccx-pill\">{}</span></div><div class=\"ccx-muted\" style=\"font-size:14px\">{}</div><div class=\"ccx-row\"><button class=\"btn brand sm\" type=\"button\" data-act=\"invite\">Open Invite</button><button class=\"btn grey sm\" type=\"button\" data-act=\"guide\">Server Guide</button></div></div>",
@@ -3214,14 +4749,53 @@ fn ss_webpage(app: &App, s: &Value) -> String {
 
 pub fn rich_profile_html(app: &App, id: &str) -> String {
     let u = app.get_user(id);
-    let uname = u.get("username").and_then(|v| v.as_str()).unwrap_or(id).to_string();
-    let tab = if app.profile_tab.is_empty() { "board".to_string() } else { app.profile_tab.clone() };
+    let uname = u
+        .get("username")
+        .and_then(|v| v.as_str())
+        .unwrap_or(id)
+        .to_string();
+    let tab = if app.profile_tab.is_empty() {
+        "board".to_string()
+    } else {
+        app.profile_tab.clone()
+    };
     let st = studio_data(app);
-    let games: Vec<String> = st.get("games").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
-    let wishlist: Vec<String> = st.get("wishlist").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
-    let suggested: Vec<String> = st.get("wishlistSuggested").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
-    let fav = st.get("favoriteGame").and_then(|v| v.as_str()).unwrap_or("").to_string();
-    let hours = st.get("streamingHours").and_then(|v| v.as_f64()).unwrap_or(0.0) as i64;
+    let games: Vec<String> = st
+        .get("games")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    let wishlist: Vec<String> = st
+        .get("wishlist")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    let suggested: Vec<String> = st
+        .get("wishlistSuggested")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    let fav = st
+        .get("favoriteGame")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let hours = st
+        .get("streamingHours")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.0) as i64;
     let played = st.get("gamesPlayed").and_then(|v| v.as_i64()).unwrap_or(0);
 
     let body = match tab.as_str() {
@@ -3231,10 +4805,17 @@ pub fn rich_profile_html(app: &App, id: &str) -> String {
             if !act.is_empty() {
                 b.push_str(&format!("<div class=\"ccx-section\"><h4>Right Now</h4><div style=\"font-size:14px\">🎮 {}</div></div>", esc(&act)));
             }
-            b.push_str("<div class=\"ccx-section\"><h4>Game Collection</h4><div class=\"rp-tile\">");
+            b.push_str(
+                "<div class=\"ccx-section\"><h4>Game Collection</h4><div class=\"rp-tile\">",
+            );
             let emo = ["🎯", "🛠️", "🕹️", "🧱", "🐸", "🦖", "🏙️", "⛏️"];
             for (i, g) in games.iter().enumerate() {
-                b.push_str(&format!("<span style=\"--h:{}\" title=\"{}\">{}</span>", (i * 47 + 200) % 360, esc(g), emo[i % emo.len()]));
+                b.push_str(&format!(
+                    "<span style=\"--h:{}\" title=\"{}\">{}</span>",
+                    (i * 47 + 200) % 360,
+                    esc(g),
+                    emo[i % emo.len()]
+                ));
             }
             b.push_str("</div>");
             if games.is_empty() {
@@ -3255,11 +4836,21 @@ pub fn rich_profile_html(app: &App, id: &str) -> String {
         }
         "wishlist" => {
             let owned = id == "you" && !wishlist.is_empty();
-            let items: Vec<String> = if owned { wishlist.clone() } else { suggested.clone() };
-            let mut b = String::from("<div class=\"ccx-section\"><h4>Wishlist</h4><div class=\"rp-tile\">");
+            let items: Vec<String> = if owned {
+                wishlist.clone()
+            } else {
+                suggested.clone()
+            };
+            let mut b =
+                String::from("<div class=\"ccx-section\"><h4>Wishlist</h4><div class=\"rp-tile\">");
             let emo = ["🎁", "🌙", "🏮", "🕹️", "💎", "🌸", "☀️", "🔥"];
             for (i, w) in items.iter().take(8).enumerate() {
-                b.push_str(&format!("<span style=\"--h:{}\" title=\"{}\">{}</span>", (i * 41 + 280) % 360, esc(w), emo[i % emo.len()]));
+                b.push_str(&format!(
+                    "<span style=\"--h:{}\" title=\"{}\">{}</span>",
+                    (i * 41 + 280) % 360,
+                    esc(w),
+                    emo[i % emo.len()]
+                ));
             }
             b.push_str("</div><div class=\"ccx-row\" style=\"margin-top:8px;flex-wrap:wrap\">");
             for w in items.iter().take(8) {
@@ -3274,20 +4865,41 @@ pub fn rich_profile_html(app: &App, id: &str) -> String {
         _ => {
             let mut b = String::new();
             let bio = u.get("bio").and_then(|v| v.as_str()).unwrap_or("");
-            if let Some(note) = app.state.notes.get(id).and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+            if let Some(note) = app
+                .state
+                .notes
+                .get(id)
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.is_empty())
+            {
                 b.push_str(&format!("<div class=\"ccx-section\"><h4>Note</h4><div style=\"font-size:13px\">{}</div></div>", esc(note)));
             }
             b.push_str(&format!("<div class=\"ccx-section\"><h4>About Me</h4><div style=\"font-size:14px;line-height:1.45\">{}</div></div>", if bio.is_empty() { "<span class=\"ccx-muted\">No bio yet.</span>".to_string() } else { esc(bio) }));
             b.push_str(&profile_roles_html(app, id));
             b.push_str(&profile_connections_html(app, id));
-            let badges = u.get("badges").and_then(|v| v.as_array()).cloned().unwrap_or_default();
-            let badge_html: String = badges.iter().filter_map(|x| x.as_str()).map(|bid| badge_img(bid, 26)).filter(|s| !s.is_empty()).collect();
+            let badges = u
+                .get("badges")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            let badge_html: String = badges
+                .iter()
+                .filter_map(|x| x.as_str())
+                .map(|bid| badge_img(bid, 26))
+                .filter(|s| !s.is_empty())
+                .collect();
             b.push_str(&format!("<div class=\"ccx-section\"><h4>Badges</h4><div class=\"ccx-badges big\">{}</div></div>", if badge_html.is_empty() { "<span class=\"ccx-muted\">No badges selected yet.</span>".to_string() } else { badge_html }));
             b
         }
     };
 
-    let mut friend_ids: Vec<String> = app.state.friends.iter().filter(|f| f.as_str() != id && f.as_str() != "you").cloned().collect();
+    let mut friend_ids: Vec<String> = app
+        .state
+        .friends
+        .iter()
+        .filter(|f| f.as_str() != id && f.as_str() != "you")
+        .cloned()
+        .collect();
     friend_ids.truncate(3);
     let friends_html: String = if friend_ids.is_empty() {
         "<p class=\"ccx-muted\" style=\"font-size:12px\">No mutual friends yet.</p>".to_string()
@@ -3298,9 +4910,18 @@ pub fn rich_profile_html(app: &App, id: &str) -> String {
         )).collect()
     };
 
-    let shared: Vec<Value> = app.state.servers.iter().filter(|s| {
-        s.get("members").and_then(|m| m.as_array()).map(|a| a.iter().any(|x| x.as_str() == Some(id))).unwrap_or(false)
-    }).cloned().collect();
+    let shared: Vec<Value> = app
+        .state
+        .servers
+        .iter()
+        .filter(|s| {
+            s.get("members")
+                .and_then(|m| m.as_array())
+                .map(|a| a.iter().any(|x| x.as_str() == Some(id)))
+                .unwrap_or(false)
+        })
+        .cloned()
+        .collect();
     let servers_html: String = if shared.is_empty() {
         "<p class=\"ccx-muted\" style=\"font-size:12px\">No mutual servers yet.</p>".to_string()
     } else {
@@ -3318,23 +4939,43 @@ pub fn rich_profile_html(app: &App, id: &str) -> String {
 
     let card = profile_card_ex(app, id, false, false);
     let (left_open, wrap_style) = match render::frame_pb(app, id) {
-        Some(pb) => ("<div class=\"prof-full-left\" style=\"padding:42px 30px 20px\">".to_string(), format!(" style=\"padding:0 0 {}px\"", pb + 10.0)),
+        Some(pb) => (
+            "<div class=\"prof-full-left\" style=\"padding:42px 30px 20px\">".to_string(),
+            format!(" style=\"padding:0 0 {}px\"", pb + 10.0),
+        ),
         None => ("<div class=\"prof-full-left\">".to_string(), String::new()),
     };
     let tabs_html = format!(
         r#"<div class="rp-tabs"><button type="button" class="rp-tab{}" data-act="rp-tab" data-id="board">Board</button><button type="button" class="rp-tab{}" data-act="rp-tab" data-id="activity">Activity</button><button type="button" class="rp-tab{}" data-act="rp-tab" data-id="wishlist">Wishlist</button><span class="grow"></span><button class="ico-btn" type="button" data-act="close-layer" aria-label="Close">{}</button></div>"#,
-        if tab == "board" { " on" } else { "" }, if tab == "activity" { " on" } else { "" }, if tab == "wishlist" { " on" } else { "" }, data::icon_w("x", 18)
+        if tab == "board" { " on" } else { "" },
+        if tab == "activity" { " on" } else { "" },
+        if tab == "wishlist" { " on" } else { "" },
+        data::icon_w("x", 18)
     );
     let foot = if id == "you" {
-        format!(r#"<div class="rp-foot"><button class="btn brand sm" type="button" data-act="studio">Edit Profile</button><span class="ccx-muted">@{}</span></div>"#, esc(&uname))
+        format!(
+            r#"<div class="rp-foot"><button class="btn brand sm" type="button" data-act="studio">Edit Profile</button><span class="ccx-muted">@{}</span></div>"#,
+            esc(&uname)
+        )
     } else {
-        format!(r#"<div class="rp-foot"><button class="btn brand sm" type="button" data-act="open-dm" data-id="{}">Message</button><span class="ccx-muted">@{}</span></div>"#, esc(id), esc(&uname))
+        format!(
+            r#"<div class="rp-foot"><button class="btn brand sm" type="button" data-act="open-dm" data-id="{}">Message</button><span class="ccx-muted">@{}</span></div>"#,
+            esc(id),
+            esc(&uname)
+        )
     };
     format!(
         r#"<div class="ccx-backdrop" data-act="close-layer" style="align-items:center;justify-content:center"><div class="prof-full" data-act="noop">{left_open}<div class="prof-full-cardwrap"{wrap_style}>{card}</div></div><div class="prof-full-right">{tabs_html}<div class="rp-scroll"><div class="rp-body" id="rpBody">{body}</div><div class="rp-mutual-sec"><h4>{} Mutual Friend{}</h4>{}</div><div class="rp-mutual-sec"><h4>{} Mutual Server{}</h4>{}</div></div>{}</div></div></div>"#,
-        friend_ids.len(), if friend_ids.len() == 1 { "" } else { "s" }, friends_html,
-        shared.len().min(4), if shared.len().min(4) == 1 { "" } else { "s" }, servers_html,
-        foot, left_open = left_open, wrap_style = wrap_style, card = card
+        friend_ids.len(),
+        if friend_ids.len() == 1 { "" } else { "s" },
+        friends_html,
+        shared.len().min(4),
+        if shared.len().min(4) == 1 { "" } else { "s" },
+        servers_html,
+        foot,
+        left_open = left_open,
+        wrap_style = wrap_style,
+        card = card
     )
 }
 
@@ -3342,11 +4983,24 @@ pub fn rich_profile_html(app: &App, id: &str) -> String {
 // Composer app launcher and Server Guide
 // ============================================================================
 
+type AppLauncherSection<'a> = (&'a str, &'a [(&'a str, &'a str, &'a str)]);
+
 pub fn app_launcher_body(app: &App) -> String {
     let q = app.apps_query.trim().to_lowercase();
-    let sections: [(&str, &[(&str, &str, &str)]); 3] = [
-        ("Recents", &[("Discord", "🎮", "#5865f2"), ("Wordle", "🟩", "#538d4e")]),
-        ("Promoted", &[("Wordle", "🟩", "#538d4e"), ("Magic Garden", "🌱", "#2f7d4f"), ("Farm Merge Valley", "🚜", "#8a5a2b"), ("YouTube", "▶️", "#ff0000")]),
+    let sections: [AppLauncherSection; 3] = [
+        (
+            "Recents",
+            &[("Discord", "🎮", "#5865f2"), ("Wordle", "🟩", "#538d4e")],
+        ),
+        (
+            "Promoted",
+            &[
+                ("Wordle", "🟩", "#538d4e"),
+                ("Magic Garden", "🌱", "#2f7d4f"),
+                ("Farm Merge Valley", "🚜", "#8a5a2b"),
+                ("YouTube", "▶️", "#ff0000"),
+            ],
+        ),
         ("Puzzle Games", &[("Daily Word Wheel", "🎡", "#6d28d9")]),
     ];
     let mut out = String::new();
@@ -3362,7 +5016,11 @@ pub fn app_launcher_body(app: &App) -> String {
             ));
         }
         if !sec.is_empty() {
-            out.push_str(&format!(r#"<div class="al-sec"><div class="al-h">{}</div>{}</div>"#, esc(title), sec));
+            out.push_str(&format!(
+                r#"<div class="al-sec"><div class="al-h">{}</div>{}</div>"#,
+                esc(title),
+                sec
+            ));
         }
     }
     if out.is_empty() {
@@ -3372,26 +5030,61 @@ pub fn app_launcher_body(app: &App) -> String {
 }
 
 pub fn server_guide_body(app: &App) -> String {
-    let Some(srv) = app.cur_server_ref() else { return String::new() };
-    let name = srv.get("name").and_then(|v| v.as_str()).unwrap_or("Server").to_string();
-    let desc = srv.get("description").and_then(|v| v.as_str()).unwrap_or("").to_string();
-    let color = srv.get("color").and_then(|v| v.as_str()).unwrap_or("#5865f2").to_string();
+    let Some(srv) = app.cur_server_ref() else {
+        return String::new();
+    };
+    let name = srv
+        .get("name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("Server")
+        .to_string();
+    let desc = srv
+        .get("description")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let color = srv
+        .get("color")
+        .and_then(|v| v.as_str())
+        .unwrap_or("#5865f2")
+        .to_string();
     let icon = super::state::State::server_icon(srv);
     let mut text_chs: Vec<(String, String, String)> = Vec::new();
     let mut first_cat = String::new();
     if let Some(cats) = srv.get("categories").and_then(|c| c.as_array()) {
         for cat in cats {
-            let cid = cat.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let cid = cat
+                .get("id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
             if first_cat.is_empty() {
                 first_cat = cid.clone();
             }
-            for ch in cat.get("channels").and_then(|c| c.as_array()).into_iter().flatten() {
+            for ch in cat
+                .get("channels")
+                .and_then(|c| c.as_array())
+                .into_iter()
+                .flatten()
+            {
                 let ct = ch.get("type").and_then(|v| v.as_str()).unwrap_or("text");
                 if ct == "text" || ct == "announcement" || ct == "forum" {
-                    let id = ch.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                    let id = ch
+                        .get("id")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
                     if !id.is_empty() {
-                        let cname = ch.get("name").and_then(|v| v.as_str()).unwrap_or(&id).to_string();
-                        let topic = ch.get("topic").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                        let cname = ch
+                            .get("name")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or(&id)
+                            .to_string();
+                        let topic = ch
+                            .get("topic")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string();
                         text_chs.push((id, cname, topic));
                     }
                 }
@@ -3399,34 +5092,108 @@ pub fn server_guide_body(app: &App) -> String {
         }
     }
     let has_text = !text_chs.is_empty();
-    let said = text_chs.iter().any(|(id, _, _)| app.state.msgs(id).iter().any(|m| {
-        let a = m.get("authorId").or_else(|| m.get("author_id")).and_then(|v| v.as_str()) == Some("you");
-        a && !m.get("sys").and_then(|v| v.as_bool()).unwrap_or(false)
-    }));
+    let said = text_chs.iter().any(|(id, _, _)| {
+        app.state.msgs(id).iter().any(|m| {
+            let a = m
+                .get("authorId")
+                .or_else(|| m.get("author_id"))
+                .and_then(|v| v.as_str())
+                == Some("you");
+            a && !m.get("sys").and_then(|v| v.as_bool()).unwrap_or(false)
+        })
+    });
     let p = &app.state.config["profile"];
-    let default_bio = data::value("DEFAULT_CONFIG").get("profile").and_then(|x| x.get("bio")).and_then(|v| v.as_str()).unwrap_or("").to_string();
-    let styled = p.get("avatarImg").and_then(|v| v.as_str()).map(|s| !s.is_empty()).unwrap_or(false)
-        || p.get("decoration").and_then(|v| v.as_str()).map(|s| !s.is_empty() && s != "none").unwrap_or(false)
-        || p.get("nameplate").and_then(|v| v.as_str()).map(|s| !s.is_empty() && s != "none").unwrap_or(false)
-        || p.get("nameEffect").and_then(|v| v.as_str()).map(|s| !s.is_empty() && s != "solid").unwrap_or(false)
-        || p.get("bio").and_then(|v| v.as_str()).map(|s| !s.is_empty() && s != default_bio).unwrap_or(false);
-    let invited = srv.get("guide").and_then(|g| g.get("invited")).and_then(|v| v.as_bool()).unwrap_or(false);
+    let default_bio = data::value("DEFAULT_CONFIG")
+        .get("profile")
+        .and_then(|x| x.get("bio"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let styled = p
+        .get("avatarImg")
+        .and_then(|v| v.as_str())
+        .map(|s| !s.is_empty())
+        .unwrap_or(false)
+        || p.get("decoration")
+            .and_then(|v| v.as_str())
+            .map(|s| !s.is_empty() && s != "none")
+            .unwrap_or(false)
+        || p.get("nameplate")
+            .and_then(|v| v.as_str())
+            .map(|s| !s.is_empty() && s != "none")
+            .unwrap_or(false)
+        || p.get("nameEffect")
+            .and_then(|v| v.as_str())
+            .map(|s| !s.is_empty() && s != "solid")
+            .unwrap_or(false)
+        || p.get("bio")
+            .and_then(|v| v.as_str())
+            .map(|s| !s.is_empty() && s != default_bio)
+            .unwrap_or(false);
+    let invited = srv
+        .get("guide")
+        .and_then(|g| g.get("invited"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
     let todos: [(bool, &str, &str, &str, &str, String); 4] = [
-        (has_text, "Create your first channel", "Text channels are where conversations happen.", "new-channel", "Create", first_cat),
-        (said, "Say hello", "Send a message in any text channel.", "guide-hello", "Go", String::new()),
-        (styled, "Personalize your profile", "Add a bio, avatar, name style or decoration.", "guide-profile", "Open", String::new()),
-        (invited, "Invite your friends", "Servers are better with people in them.", "invite", "Invite", String::new()),
+        (
+            has_text,
+            "Create your first channel",
+            "Text channels are where conversations happen.",
+            "new-channel",
+            "Create",
+            first_cat,
+        ),
+        (
+            said,
+            "Say hello",
+            "Send a message in any text channel.",
+            "guide-hello",
+            "Go",
+            String::new(),
+        ),
+        (
+            styled,
+            "Personalize your profile",
+            "Add a bio, avatar, name style or decoration.",
+            "guide-profile",
+            "Open",
+            String::new(),
+        ),
+        (
+            invited,
+            "Invite your friends",
+            "Servers are better with people in them.",
+            "invite",
+            "Invite",
+            String::new(),
+        ),
     ];
     let done_n = todos.iter().filter(|t| t.0).count();
     let mut h = format!(
         r#"<div class="guide" style="padding:0;max-width:none"><div class="guide-hero" style="--gc:{}"><span class="guide-icon">{}</span><div><h2>Welcome to {}!</h2><p>{}</p><small>Use this guide to get the server ready for new members.</small></div></div>"#,
-        esc(&color), icon, esc(&name), if desc.is_empty() { "This server has no description yet. Add one in Server Overview.".to_string() } else { esc(&desc) }
+        esc(&color),
+        icon,
+        esc(&name),
+        if desc.is_empty() {
+            "This server has no description yet. Add one in Server Overview.".to_string()
+        } else {
+            esc(&desc)
+        }
     );
     h.push_str(&format!(r#"<h3 class="guide-h">New Member To-Dos <span>{} of {}</span></h3><div class="guide-bar"><span style="width:{}%"></span></div><div class="guide-todos">"#, done_n, todos.len(), done_n * 100 / todos.len().max(1)));
     for (done, title, sub, act, label, extra) in &todos {
-        let attrs = if act == &"new-channel" { format!(r#"data-id="{}""#, esc(extra)) } else { String::new() };
+        let attrs = if act == &"new-channel" {
+            format!(r#"data-id="{}""#, esc(extra))
+        } else {
+            String::new()
+        };
         let disabled = if *done { " disabled" } else { "" };
-        let mark = if *done { data::icon_w("check", 12) } else { String::new() };
+        let mark = if *done {
+            data::icon_w("check", 12)
+        } else {
+            String::new()
+        };
         h.push_str(&format!(
             r#"<div class="todo{}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--hover);border:1px solid var(--border)"><span style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:2px solid {};color:var(--green)">{}</span><div style="flex:1;min-width:0"><b style="color:var(--header);display:block">{}</b><small class="ccx-muted">{}</small></div><button class="btn{} sm" type="button" data-act="{}" {} aria-label="{}"{}>{}</button></div>"#,
             if *done { " done" } else { "" },

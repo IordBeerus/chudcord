@@ -208,7 +208,8 @@ impl App {
         if let Some(obj) = data::value("USERS").as_object() {
             for (k, v) in obj {
                 // Skip accounts that are no longer part of the app.
-                let skip = v.get("bot").and_then(|b| b.as_bool()).unwrap_or(false) || state::is_removed_user(k);
+                let skip = v.get("bot").and_then(|b| b.as_bool()).unwrap_or(false)
+                    || state::is_removed_user(k);
                 if !skip {
                     users.insert(k.clone(), v.clone());
                 }
@@ -293,14 +294,18 @@ impl App {
             hist_lock: false,
         };
         app.init_route();
-        app.history.push((app.active_server.clone(), app.active_channel.clone()));
+        app.history
+            .push((app.active_server.clone(), app.active_channel.clone()));
         app.hist_idx = 0;
         app.online.url = data::storage_get("chudcord-online-v1")
             .and_then(|s| serde_json::from_str::<Value>(&s).ok())
             .and_then(|v| v.get("url").and_then(|u| u.as_str()).map(String::from))
             .unwrap_or_else(|| {
                 let cfg = data::value("CFG");
-                cfg.get("server").and_then(|s| s.as_str()).unwrap_or("").to_string()
+                cfg.get("server")
+                    .and_then(|s| s.as_str())
+                    .unwrap_or("")
+                    .to_string()
             });
         if let Some(tok) = data::storage_get("chudcord-session") {
             if !tok.is_empty() {
@@ -373,7 +378,10 @@ impl App {
     }
 
     pub fn is_dm(&self) -> bool {
-        self.active_channel.as_deref().map(|c| c.starts_with("dm:")).unwrap_or(false)
+        self.active_channel
+            .as_deref()
+            .map(|c| c.starts_with("dm:"))
+            .unwrap_or(false)
     }
 
     pub fn current_channel(&self) -> Option<Value> {
@@ -457,24 +465,56 @@ impl App {
         if id == "you" {
             return self.state.cfg_str(&["profile", "name"]);
         }
-        self.get_user(id).get("name").and_then(|v| v.as_str()).unwrap_or(id).to_string()
+        self.get_user(id)
+            .get("name")
+            .and_then(|v| v.as_str())
+            .unwrap_or(id)
+            .to_string()
     }
 
     pub fn user_username(&self, id: &str) -> String {
-        self.get_user(id).get("username").and_then(|v| v.as_str()).unwrap_or(id).to_string()
+        self.get_user(id)
+            .get("username")
+            .and_then(|v| v.as_str())
+            .unwrap_or(id)
+            .to_string()
     }
 
     pub fn user_status(&self, id: &str) -> String {
-        self.get_user(id).get("status").and_then(|v| v.as_str()).unwrap_or("offline").to_string()
+        self.get_user(id)
+            .get("status")
+            .and_then(|v| v.as_str())
+            .unwrap_or("offline")
+            .to_string()
     }
 
     pub fn user_color(&self, id: &str) -> String {
-        self.get_user(id).get("color").and_then(|v| v.as_str()).unwrap_or("#5865f2").to_string()
+        self.get_user(id)
+            .get("color")
+            .and_then(|v| v.as_str())
+            .unwrap_or("#5865f2")
+            .to_string()
     }
 
     pub fn all_known_users(&self) -> Vec<(String, Value)> {
-        let mut out: Vec<(String, Value)> = self.users.iter().filter(|(k, _)| k.as_str() != "you").map(|(k, v)| (k.clone(), v.clone())).collect();
-        out.sort_by(|a, b| a.1.get("name").and_then(|v| v.as_str()).unwrap_or("").to_lowercase().cmp(&b.1.get("name").and_then(|v| v.as_str()).unwrap_or("").to_lowercase()));
+        let mut out: Vec<(String, Value)> = self
+            .users
+            .iter()
+            .filter(|(k, _)| k.as_str() != "you")
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        out.sort_by(|a, b| {
+            a.1.get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_lowercase()
+                .cmp(
+                    &b.1.get("name")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_lowercase(),
+                )
+        });
         out
     }
 
@@ -507,7 +547,9 @@ impl App {
         // (author id, text, message still exists)
         let mut due: Vec<(String, String, bool)> = Vec::new();
         for r in self.state.reminders.iter_mut() {
-            if r.get("done").and_then(|v| v.as_bool()).unwrap_or(false) || r.get("notified").and_then(|v| v.as_bool()).unwrap_or(false) {
+            if r.get("done").and_then(|v| v.as_bool()).unwrap_or(false)
+                || r.get("notified").and_then(|v| v.as_bool()).unwrap_or(false)
+            {
                 continue;
             }
             let due_at = r.get("due").and_then(|v| v.as_f64()).unwrap_or(0.0);
@@ -516,12 +558,40 @@ impl App {
             }
             r["notified"] = json!(true);
             changed = true;
-            let ch = r.get("ch").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let mid = r.get("mid").and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let msg = self.state.messages.get(&ch).and_then(|v| v.as_array()).and_then(|a| a.iter().find(|m| m.get("id").and_then(|v| v.as_str()) == Some(mid.as_str()))).cloned();
+            let ch = r
+                .get("ch")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let mid = r
+                .get("mid")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let msg = self
+                .state
+                .messages
+                .get(&ch)
+                .and_then(|v| v.as_array())
+                .and_then(|a| {
+                    a.iter()
+                        .find(|m| m.get("id").and_then(|v| v.as_str()) == Some(mid.as_str()))
+                })
+                .cloned();
             if let Some(m) = msg {
-                let author = m.get("authorId").or_else(|| m.get("author_id")).and_then(|v| v.as_str()).unwrap_or("you").to_string();
-                let text: String = m.get("text").and_then(|v| v.as_str()).unwrap_or("").chars().take(60).collect();
+                let author = m
+                    .get("authorId")
+                    .or_else(|| m.get("author_id"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("you")
+                    .to_string();
+                let text: String = m
+                    .get("text")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .chars()
+                    .take(60)
+                    .collect();
                 due.push((author, text, true));
             } else {
                 due.push((String::new(), String::new(), false));
@@ -531,7 +601,15 @@ impl App {
             self.state.save();
             for (author, text, found) in due {
                 let line = if found {
-                    format!("Reminder: {}: {}", self.user_name(&author), if text.is_empty() { "Attachment".to_string() } else { text })
+                    format!(
+                        "Reminder: {}: {}",
+                        self.user_name(&author),
+                        if text.is_empty() {
+                            "Attachment".to_string()
+                        } else {
+                            text
+                        }
+                    )
                 } else {
                     "Reminder: that message was deleted.".to_string()
                 };
@@ -555,7 +633,12 @@ impl App {
             return;
         }
         let cur = (self.active_server.clone(), self.active_channel.clone());
-        if self.history.get(self.hist_idx).map(|x| x == &cur).unwrap_or(false) {
+        if self
+            .history
+            .get(self.hist_idx)
+            .map(|x| x == &cur)
+            .unwrap_or(false)
+        {
             return;
         }
         self.history.truncate(self.hist_idx + 1);
@@ -577,11 +660,23 @@ impl App {
     /// If a channel was marked unread, show the "new messages" bar when it opens.
     pub fn take_unread_bar(&mut self, ch_id: &str) {
         if self.state.unread_count(ch_id) > 0 {
-            let info = self.state.extra.get("unreadInfo").and_then(|m| m.get(ch_id)).cloned();
+            let info = self
+                .state
+                .extra
+                .get("unreadInfo")
+                .and_then(|m| m.get(ch_id))
+                .cloned();
             if let Some(info) = info {
-                let n = info.get("n").and_then(|v| v.as_u64()).unwrap_or_else(|| self.state.unread_count(ch_id));
+                let n = info
+                    .get("n")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or_else(|| self.state.unread_count(ch_id));
                 let ts = info.get("ts").and_then(|v| v.as_f64()).unwrap_or(0.0);
-                let mid = info.get("mid").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let mid = info
+                    .get("mid")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
                 if n > 0 {
                     self.new_bar.insert(ch_id.to_string(), (n, ts, mid));
                 }
@@ -593,14 +688,22 @@ impl App {
     pub fn read_all(&mut self) {
         self.state.unread.clear();
         self.new_bar.clear();
-        if let Some(o) = self.state.extra.get_mut("unreadInfo").and_then(|v| v.as_object_mut()) {
+        if let Some(o) = self
+            .state
+            .extra
+            .get_mut("unreadInfo")
+            .and_then(|v| v.as_object_mut())
+        {
             o.clear();
         }
     }
 
     pub fn open_channel(&mut self, ch_id: &str) {
         self.side_open = false;
-        if let Some(body) = web_sys::window().and_then(|w| w.document()).and_then(|d| d.body()) {
+        if let Some(body) = web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.body())
+        {
             let _ = body.class_list().remove_1("members-drawer");
         }
         self.stop_voice_playback();
@@ -631,26 +734,33 @@ impl App {
             self.editing = None;
             self.uploads.clear();
             if let Some(ch) = self.state.channel(ch_id) {
-                let ctype = ch.get("type").and_then(|v| v.as_str()).unwrap_or("text").to_string();
-                if ctype == "voice" || ctype == "stage" {
-                    if self.voice.channel.as_deref() != Some(ch_id) {
-                        if self.voice.channel.is_some() || !self.voice.pending.is_empty() {
-                            // Moving to another call: stop any screen share or stream from the old one.
-                            data::call_js("ccCallScreen", &[JsValue::from_bool(false)]);
-                        }
-                        self.voice.channel = Some(ch_id.to_string());
-                        self.voice.joined_at = data::now_ms();
-                        self.voice.muted = false;
-                        self.voice.deaf = false;
-                        self.voice.video = false;
-                        self.voice.screen = false;
-                        self.voice.hand = false;
-                        self.voice.live = false;
-                        self.voice.pending.clear();
-                        self.voice.announce_mic = false;
-                        // Turn on the microphone for the new call.
-                        data::call_js("ccCallJoin", &[JsValue::from_bool(false), JsValue::from_bool(false)]);
+                let ctype = ch
+                    .get("type")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("text")
+                    .to_string();
+                if (ctype == "voice" || ctype == "stage")
+                    && self.voice.channel.as_deref() != Some(ch_id)
+                {
+                    if self.voice.channel.is_some() || !self.voice.pending.is_empty() {
+                        // Moving to another call: stop any screen share or stream from the old one.
+                        data::call_js("ccCallScreen", &[JsValue::from_bool(false)]);
                     }
+                    self.voice.channel = Some(ch_id.to_string());
+                    self.voice.joined_at = data::now_ms();
+                    self.voice.muted = false;
+                    self.voice.deaf = false;
+                    self.voice.video = false;
+                    self.voice.screen = false;
+                    self.voice.hand = false;
+                    self.voice.live = false;
+                    self.voice.pending.clear();
+                    self.voice.announce_mic = false;
+                    // Turn on the microphone for the new call.
+                    data::call_js(
+                        "ccCallJoin",
+                        &[JsValue::from_bool(false), JsValue::from_bool(false)],
+                    );
                 }
             }
             self.push_history();
@@ -670,21 +780,45 @@ impl App {
             return;
         }
         self.side_open = false;
-        if let Some(body) = web_sys::window().and_then(|w| w.document()).and_then(|d| d.body()) {
+        if let Some(body) = web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.body())
+        {
             let _ = body.class_list().remove_1("members-drawer");
         }
         self.stop_voice_playback();
         self.active_server = Some(sid.to_string());
         if let Some(ch) = self.state.active_channel_for(sid) {
-            let ch_type = self.state.channel(&ch).and_then(|c| c.get("type")).and_then(|v| v.as_str()).unwrap_or("text").to_string();
+            let ch_type = self
+                .state
+                .channel(&ch)
+                .and_then(|c| c.get("type"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("text")
+                .to_string();
             if ch_type == "voice" || ch_type == "stage" {
                 // Prefer the first text channel without leaving voice.
                 let first_text = self.state.server(sid).and_then(|s| {
-                    s.get("categories").and_then(|c| c.as_array()).and_then(|cats| {
-                        cats.iter().flat_map(|cat| cat.get("channels").and_then(|c| c.as_array()).into_iter().flatten())
-                            .find(|ch| !matches!(ch.get("type").and_then(|v| v.as_str()), Some("voice") | Some("stage")))
-                            .and_then(|ch| ch.get("id")).and_then(|v| v.as_str()).map(String::from)
-                    })
+                    s.get("categories")
+                        .and_then(|c| c.as_array())
+                        .and_then(|cats| {
+                            cats.iter()
+                                .flat_map(|cat| {
+                                    cat.get("channels")
+                                        .and_then(|c| c.as_array())
+                                        .into_iter()
+                                        .flatten()
+                                })
+                                .find(|ch| {
+                                    !matches!(
+                                        ch.get("type").and_then(|v| v.as_str()),
+                                        Some("voice") | Some("stage")
+                                    )
+                                })
+                                .and_then(|ch| ch.get("id"))
+                                .and_then(|v| v.as_str())
+                                .map(String::from)
+                        })
                 });
                 self.active_channel = first_text.or(Some(ch));
             } else {
@@ -705,7 +839,10 @@ impl App {
 
     pub fn open_home(&mut self) {
         self.side_open = false;
-        if let Some(body) = web_sys::window().and_then(|w| w.document()).and_then(|d| d.body()) {
+        if let Some(body) = web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.body())
+        {
             let _ = body.class_list().remove_1("members-drawer");
         }
         self.stop_voice_playback();
@@ -755,7 +892,9 @@ impl App {
     }
 
     pub fn cur_server_ref(&self) -> Option<&Value> {
-        self.active_server.as_deref().and_then(|s| self.state.server(s))
+        self.active_server
+            .as_deref()
+            .and_then(|s| self.state.server(s))
     }
 
     pub fn is_online_key(&self, key: &str) -> bool {
@@ -766,7 +905,16 @@ impl App {
             return self.online.users.contains(other);
         }
         self.online.remote_servers.contains(key)
-            || self.state.channel_server(key).map(|s| s.get("id").and_then(|v| v.as_str()).map(|id| self.online.remote_servers.contains(id)).unwrap_or(false)).unwrap_or(false)
+            || self
+                .state
+                .channel_server(key)
+                .map(|s| {
+                    s.get("id")
+                        .and_then(|v| v.as_str())
+                        .map(|id| self.online.remote_servers.contains(id))
+                        .unwrap_or(false)
+                })
+                .unwrap_or(false)
     }
 
     pub fn is_online_channel(&self, key: &str) -> bool {
@@ -779,11 +927,27 @@ impl App {
         if key.starts_with("th:") {
             return false;
         }
-        self.state.channel_server(key).map(|s| s.get("id").and_then(|v| v.as_str()).map(|id| self.online.remote_servers.contains(id)).unwrap_or(false)).unwrap_or(false)
+        self.state
+            .channel_server(key)
+            .map(|s| {
+                s.get("id")
+                    .and_then(|v| v.as_str())
+                    .map(|id| self.online.remote_servers.contains(id))
+                    .unwrap_or(false)
+            })
+            .unwrap_or(false)
     }
 
     pub fn my_badges(&self) -> Vec<String> {
-        self.state.cfg(&["profile", "badges"]).as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default()
+        self.state
+            .cfg(&["profile", "badges"])
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 }
 
@@ -807,11 +971,21 @@ pub fn boot_classic() {
     install_listeners();
     with_app(|app| {
         app.apply_theme();
-        let hash = web_sys::window().and_then(|w| w.location().hash().ok()).unwrap_or_default();
+        let hash = web_sys::window()
+            .and_then(|w| w.location().hash().ok())
+            .unwrap_or_default();
         if let Some(rest) = hash.split("invite/").nth(1) {
-            let code = rest.split(['?', '&', '/', '#']).next().unwrap_or("").trim().to_string();
+            let code = rest
+                .split(['?', '&', '/', '#'])
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_string();
             if !code.is_empty() {
-                app.modal = Some(Modal { kind: "join-server".into(), data: json!({"code": code}) });
+                app.modal = Some(Modal {
+                    kind: "join-server".into(),
+                    data: json!({"code": code}),
+                });
             }
         }
         app.render_all();
@@ -828,7 +1002,10 @@ pub fn boot_classic() {
         });
     });
     if let Some(win) = web_sys::window() {
-        let _ = win.set_interval_with_callback_and_timeout_and_arguments_0(tick.as_ref().unchecked_ref(), 5_000);
+        let _ = win.set_interval_with_callback_and_timeout_and_arguments_0(
+            tick.as_ref().unchecked_ref(),
+            5_000,
+        );
     }
     tick.forget();
 }
@@ -837,11 +1014,15 @@ impl App {
     pub fn apply_theme(&self) {
         let theme_name = self.state.cfg_str(&["appearance", "theme"]);
         let themes = data::value("THEMES");
-        let theme = themes.get(&theme_name).or_else(|| themes.get("dark")).cloned().unwrap_or(Value::Null);
+        let theme = themes
+            .get(&theme_name)
+            .or_else(|| themes.get("dark"))
+            .cloned()
+            .unwrap_or(Value::Null);
         if let Some(vars) = theme.get("vars").and_then(|v| v.as_object()) {
             if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
                 if let Some(root) = doc.document_element() {
-                    if let Some(el) = wasm_bindgen::JsCast::dyn_into::<web_sys::HtmlElement>(root).ok() {
+                    if let Ok(el) = wasm_bindgen::JsCast::dyn_into::<web_sys::HtmlElement>(root) {
                         let style = el.style();
                         let _ = style.remove_property("--accent");
                         for (k, val) in vars {
@@ -856,22 +1037,51 @@ impl App {
                         let fs = self.state.cfg_num(&["appearance", "fontSize"], 16.0);
                         let _ = style.set_property("--fs", &format!("{fs}px"));
                         let sat = self.state.cfg_num(&["appearance", "saturation"], 100.0);
-                        let _ = style.set_property("--sat", &format!("{:.2}", (sat / 100.0).clamp(0.0, 1.0)));
+                        let _ = style.set_property(
+                            "--sat",
+                            &format!("{:.2}", (sat / 100.0).clamp(0.0, 1.0)),
+                        );
                         if let Some(body) = doc.body() {
-                            let _ = body.class_list().toggle_with_force("desat", (sat - 100.0).abs() > 0.5);
-                            let _ = body.class_list().toggle_with_force("underline-links", self.state.cfg_bool(&["appearance", "underlineLinks"]));
-                            let _ = body.class_list().toggle_with_force("spoilers-always", self.state.cfg_str(&["chat", "spoilers"]) == "always");
-                            let _ = body.class_list().toggle_with_force("reduce-motion", self.state.cfg_bool(&["appearance", "reduceMotion"]));
+                            let _ = body
+                                .class_list()
+                                .toggle_with_force("desat", (sat - 100.0).abs() > 0.5);
+                            let _ = body.class_list().toggle_with_force(
+                                "underline-links",
+                                self.state.cfg_bool(&["appearance", "underlineLinks"]),
+                            );
+                            let _ = body.class_list().toggle_with_force(
+                                "spoilers-always",
+                                self.state.cfg_str(&["chat", "spoilers"]) == "always",
+                            );
+                            let _ = body.class_list().toggle_with_force(
+                                "reduce-motion",
+                                self.state.cfg_bool(&["appearance", "reduceMotion"]),
+                            );
                         }
-                        let _ = style.set_property("--density-pad", if self.state.cfg_str(&["appearance", "density"]) == "compact" { "2px" } else { "8px" });
-                        let _ = style.set_property("--group-gap", &format!("{}px", self.state.cfg_num(&["appearance", "groupGap"], 17.0)));
+                        let _ = style.set_property(
+                            "--density-pad",
+                            if self.state.cfg_str(&["appearance", "density"]) == "compact" {
+                                "2px"
+                            } else {
+                                "8px"
+                            },
+                        );
+                        let _ = style.set_property(
+                            "--group-gap",
+                            &format!(
+                                "{}px",
+                                self.state.cfg_num(&["appearance", "groupGap"], 17.0)
+                            ),
+                        );
                     }
                 }
             }
         }
         let mut css = self.state.cfg_str(&["quickCss"]);
         // Restrict QuickCSS a little: no script-capable constructs.
-        css = css.replace("@import", "/* @import blocked */").replace("</style", "&lt;/style");
+        css = css
+            .replace("@import", "/* @import blocked */")
+            .replace("</style", "&lt;/style");
         if let Some(el) = data::by_id("quickCss") {
             el.set_text_content(Some(&css));
         }
@@ -886,9 +1096,14 @@ fn install_listeners() {
     // click
     let click = Closure::<dyn FnMut(JsValue)>::new(move |ev: JsValue| {
         let ev: web_sys::Event = ev.unchecked_into();
-        let target = ev.target().and_then(|t| t.dyn_into::<web_sys::Element>().ok());
+        let target = ev
+            .target()
+            .and_then(|t| t.dyn_into::<web_sys::Element>().ok());
         let Some(target) = target else { return };
-        let shift = ev.dyn_ref::<web_sys::MouseEvent>().map(|m| m.shift_key()).unwrap_or(false);
+        let shift = ev
+            .dyn_ref::<web_sys::MouseEvent>()
+            .map(|m| m.shift_key())
+            .unwrap_or(false);
         with_app(|app| actions::on_click(app, target, shift, ev.dyn_ref::<web_sys::MouseEvent>()));
     });
     let _ = root.add_event_listener_with_callback("click", click.as_ref().unchecked_ref());
@@ -897,7 +1112,9 @@ fn install_listeners() {
     // contextmenu
     let ctx = Closure::<dyn FnMut(JsValue)>::new(move |ev: JsValue| {
         let ev: web_sys::Event = ev.unchecked_into();
-        let target = ev.target().and_then(|t| t.dyn_into::<web_sys::Element>().ok());
+        let target = ev
+            .target()
+            .and_then(|t| t.dyn_into::<web_sys::Element>().ok());
         if let Some(target) = target {
             let mouse = ev.dyn_ref::<web_sys::MouseEvent>();
             let x = mouse.map(|m| m.client_x() as f64).unwrap_or(120.0);
@@ -914,7 +1131,9 @@ fn install_listeners() {
     // input
     let input = Closure::<dyn FnMut(JsValue)>::new(move |ev: JsValue| {
         let ev: web_sys::Event = ev.unchecked_into();
-        let target = ev.target().and_then(|t| t.dyn_into::<web_sys::Element>().ok());
+        let target = ev
+            .target()
+            .and_then(|t| t.dyn_into::<web_sys::Element>().ok());
         if let Some(target) = target {
             with_app(|app| actions::on_input(app, target));
         }
@@ -925,7 +1144,9 @@ fn install_listeners() {
     // change (selects, checkboxes, files fallback)
     let change = Closure::<dyn FnMut(JsValue)>::new(move |ev: JsValue| {
         let ev: web_sys::Event = ev.unchecked_into();
-        let target = ev.target().and_then(|t| t.dyn_into::<web_sys::Element>().ok());
+        let target = ev
+            .target()
+            .and_then(|t| t.dyn_into::<web_sys::Element>().ok());
         if let Some(target) = target {
             with_app(|app| actions::on_change(app, target));
         }
@@ -946,7 +1167,7 @@ fn install_listeners() {
 
     // Formatting toolbar: show while text is selected in the composer.
     let sel = Closure::<dyn FnMut(JsValue)>::new(move |_ev: JsValue| {
-        with_app(|app| actions::update_format_bar(app));
+        with_app(actions::update_format_bar);
     });
     let _ = root.add_event_listener_with_callback("mouseup", sel.as_ref().unchecked_ref());
     let _ = root.add_event_listener_with_callback("keyup", sel.as_ref().unchecked_ref());
@@ -956,7 +1177,9 @@ fn install_listeners() {
     // Formatting toolbar buttons use mousedown so the text selection is kept.
     let fmt = Closure::<dyn FnMut(JsValue)>::new(move |ev: JsValue| {
         let ev: web_sys::Event = ev.unchecked_into();
-        let target = ev.target().and_then(|t| t.dyn_into::<web_sys::Element>().ok());
+        let target = ev
+            .target()
+            .and_then(|t| t.dyn_into::<web_sys::Element>().ok());
         if let Some(target) = target {
             if let Ok(Some(btn)) = target.closest("[data-fmt]") {
                 ev.prevent_default();
@@ -1004,8 +1227,14 @@ pub fn cc_voice_cb(payload: String) {
 pub fn cc_side_resize(width: f64, done: bool) {
     with_app(|app| {
         app.state.side_w = width.clamp(180.0, 440.0);
-        if let Some(root) = web_sys::window().and_then(|w| w.document()).and_then(|d| d.document_element()).and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok()) {
-            let _ = root.style().set_property("--side-w", &format!("{}px", app.state.side_w));
+        if let Some(root) = web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.document_element())
+            .and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok())
+        {
+            let _ = root
+                .style()
+                .set_property("--side-w", &format!("{}px", app.state.side_w));
         }
         if done {
             app.save();
@@ -1020,7 +1249,22 @@ pub fn classic_summary() -> String {
         format!(
             "servers={} channels={} users={} overlay={:?}",
             app.state.servers.len(),
-            app.state.servers.iter().map(|s| s.get("categories").and_then(|c| c.as_array()).map(|c| c.iter().map(|x| x.get("channels").and_then(|ch| ch.as_array()).map(|a| a.len()).unwrap_or(0)).sum::<usize>()).unwrap_or(0)).sum::<usize>(),
+            app.state
+                .servers
+                .iter()
+                .map(|s| s
+                    .get("categories")
+                    .and_then(|c| c.as_array())
+                    .map(|c| c
+                        .iter()
+                        .map(|x| x
+                            .get("channels")
+                            .and_then(|ch| ch.as_array())
+                            .map(|a| a.len())
+                            .unwrap_or(0))
+                        .sum::<usize>())
+                    .unwrap_or(0))
+                .sum::<usize>(),
             app.users.len(),
             app.overlay
         )

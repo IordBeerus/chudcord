@@ -55,17 +55,36 @@ fn overlay_html(app: &App, overlay: &Overlay) -> String {
 }
 
 fn invite_html(app: &App, sid: &str) -> String {
-    let Some(s) = app.state.server(sid) else { return String::new() };
+    let Some(s) = app.state.server(sid) else {
+        return String::new();
+    };
     let name = s.get("name").and_then(|v| v.as_str()).unwrap_or("Server");
-    let code = s.get("invite").and_then(|v| v.as_str()).filter(|c| !c.is_empty()).map(String::from).unwrap_or_else(|| sid.to_string());
-    let origin = web_sys::window().and_then(|w| w.location().origin().ok()).unwrap_or_default();
-    let path = web_sys::window().and_then(|w| w.location().pathname().ok()).unwrap_or_else(|| "/classic.html".into());
+    let code = s
+        .get("invite")
+        .and_then(|v| v.as_str())
+        .filter(|c| !c.is_empty())
+        .map(String::from)
+        .unwrap_or_else(|| sid.to_string());
+    let origin = web_sys::window()
+        .and_then(|w| w.location().origin().ok())
+        .unwrap_or_default();
+    let path = web_sys::window()
+        .and_then(|w| w.location().pathname().ok())
+        .unwrap_or_else(|| "/classic.html".into());
     let url = format!("{origin}{path}#invite/{code}");
-    let members = s.get("members").and_then(|m| m.as_array()).cloned().unwrap_or_default();
+    let members = s
+        .get("members")
+        .and_then(|m| m.as_array())
+        .cloned()
+        .unwrap_or_default();
     let mut mh = String::new();
     for m in members.iter().take(6) {
         if let Some(uid) = m.as_str() {
-            mh.push_str(&format!("<span class=\"ccx-pill\">{}{}</span>", avatar_html(app, uid, 18, false, false), esc(&app.user_name(uid))));
+            mh.push_str(&format!(
+                "<span class=\"ccx-pill\">{}{}</span>",
+                avatar_html(app, uid, 18, false, false),
+                esc(&app.user_name(uid))
+            ));
         }
     }
     format!(
@@ -76,14 +95,27 @@ fn invite_html(app: &App, sid: &str) -> String {
 
 fn pins_html(app: &App) -> String {
     let key = app.active_channel.clone().unwrap_or_default();
-    let list: Vec<Value> = app.state.msgs(&key).into_iter().filter(|m| m.get("pinned").and_then(|v| v.as_bool()).unwrap_or(false) && !m.get("deleted").and_then(|v| v.as_bool()).unwrap_or(false)).rev().collect();
+    let list: Vec<Value> = app
+        .state
+        .msgs(&key)
+        .into_iter()
+        .filter(|m| {
+            m.get("pinned").and_then(|v| v.as_bool()).unwrap_or(false)
+                && !m.get("deleted").and_then(|v| v.as_bool()).unwrap_or(false)
+        })
+        .rev()
+        .collect();
     let mut h = format!("<div class=\"ccx-backdrop\" data-act=\"close-layer\"><div class=\"ccx-modal\" data-act=\"noop\"><div class=\"ccx-modal-h\"><span style=\"display:inline-flex;color:var(--muted)\">{}</span><h2>Pinned Messages</h2><button class=\"ico-btn\" type=\"button\" data-act=\"close-layer\">{}</button></div><div class=\"ccx-modal-b\">", data::icon_w("pin", 20), data::icon_w("x", 20));
     if list.is_empty() {
         h.push_str("<div class=\"ccx-empty\"><span class=\"emoji\">📌</span><b>This channel doesn't have any pinned messages… yet.</b><span class=\"ccx-muted\">Right-click a message and choose Pin Message to keep it here.</span></div>");
     }
     for m in &list {
         let mid = m.get("id").and_then(|v| v.as_str()).unwrap_or("");
-        let author = m.get("authorId").or_else(|| m.get("author_id")).and_then(|v| v.as_str()).unwrap_or("you");
+        let author = m
+            .get("authorId")
+            .or_else(|| m.get("author_id"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("you");
         h.push_str(&format!(
             "<div class=\"ccx-card\" style=\"margin-bottom:8px\"><div class=\"ccx-row\">{}{}<span class=\"ccx-grow\"></span><button class=\"btn grey sm\" type=\"button\" data-act=\"jump-msg\" data-id=\"{}\">Jump</button><button class=\"ico-btn\" type=\"button\" data-act=\"pin-toggle\" data-id=\"{}\" data-tip=\"Unpin\">{}</button></div><div class=\"md\" style=\"font-size:14px\">{}</div></div>",
             avatar_html(app, author, 32, false, true), esc(&app.user_name(author)), esc(mid), esc(mid), data::icon_w("x", 14),
@@ -97,10 +129,24 @@ fn pins_html(app: &App) -> String {
 fn threads_html(app: &App) -> String {
     let key = app.active_channel.clone().unwrap_or_default();
     let sid = app.active_server.clone().unwrap_or_default();
-    let mut list: Vec<(String, Value)> = app.state.threads.iter().filter(|(_, t)| {
-        let parent = t.get("parent").and_then(|v| v.as_str()).unwrap_or("");
-        parent == key || (app.overlay == Some(Overlay::Threads) && !sid.is_empty() && app.state.channel_server(parent).and_then(|s| s.get("id")).and_then(|v| v.as_str()) == Some(sid.as_str()))
-    }).map(|(k, v)| (k.clone(), v.clone())).collect();
+    let mut list: Vec<(String, Value)> = app
+        .state
+        .threads
+        .iter()
+        .filter(|(_, t)| {
+            let parent = t.get("parent").and_then(|v| v.as_str()).unwrap_or("");
+            parent == key
+                || (app.overlay == Some(Overlay::Threads)
+                    && !sid.is_empty()
+                    && app
+                        .state
+                        .channel_server(parent)
+                        .and_then(|s| s.get("id"))
+                        .and_then(|v| v.as_str())
+                        == Some(sid.as_str()))
+        })
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
     list.sort_by_key(|(_, t)| -(t.get("createdAt").and_then(|v| v.as_f64()).unwrap_or(0.0) as i64));
     let mut h = format!("<div class=\"ccx-backdrop\" data-act=\"close-layer\"><div class=\"ccx-modal\" data-act=\"noop\"><div class=\"ccx-modal-h\"><span style=\"display:inline-flex;color:var(--muted)\">{}</span><h2>Threads</h2><button class=\"btn brand sm\" type=\"button\" data-act=\"new-thread\" data-id=\"{}\">Create</button><button class=\"ico-btn\" type=\"button\" data-act=\"close-layer\">{}</button></div><div class=\"ccx-modal-b\">", data::icon_w("thread", 20), esc(&key), data::icon_w("x", 20));
     if list.is_empty() {
@@ -109,9 +155,20 @@ fn threads_html(app: &App) -> String {
     for (th_key, t) in &list {
         let parent = t.get("parent").and_then(|v| v.as_str()).unwrap_or("");
         let name = t.get("name").and_then(|v| v.as_str()).unwrap_or("Thread");
-        let count = app.state.messages.get(th_key).and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
+        let count = app
+            .state
+            .messages
+            .get(th_key)
+            .and_then(|v| v.as_array())
+            .map(|a| a.len())
+            .unwrap_or(0);
         let root_id = th_key.trim_start_matches("th:");
-        let pname = app.state.channel(parent).and_then(|c| c.get("name")).and_then(|v| v.as_str()).unwrap_or("channel");
+        let pname = app
+            .state
+            .channel(parent)
+            .and_then(|c| c.get("name"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("channel");
         h.push_str(&format!(
             "<div class=\"ccx-list-row\"><span style=\"color:var(--muted)\">{}</span><button class=\"ccx-grow\" type=\"button\" data-act=\"open-thread\" data-id=\"{}\" data-ch=\"{}\" style=\"text-align:left;background:none\"><b style=\"color:var(--header)\">{}</b><div class=\"ccx-muted\">#{} · {} repl{}</div></button><button class=\"btn danger sm\" type=\"button\" data-act=\"thread-delete\" data-id=\"{}\">Delete</button></div>",
             data::icon_w("thread", 16), esc(root_id), esc(parent), esc(name), esc(pname), count, if count == 1 { "y" } else { "ies" }, esc(th_key)
@@ -142,7 +199,12 @@ fn inbox_html(app: &App) -> String {
                 let name = if let Some(other) = ch.strip_prefix("dm:") {
                     app.user_name(other)
                 } else {
-                    app.state.channel(ch).and_then(|c| c.get("name")).and_then(|v| v.as_str()).unwrap_or(ch).to_string()
+                    app.state
+                        .channel(ch)
+                        .and_then(|c| c.get("name"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or(ch)
+                        .to_string()
                 };
                 rows.push((ch.clone(), name, count, ch.starts_with("dm:")));
             }
@@ -156,8 +218,20 @@ fn inbox_html(app: &App) -> String {
             }
         }
         "reminders" => {
-            let mut list: Vec<Value> = app.state.reminders.iter().filter(|r| !r.get("done").and_then(|v| v.as_bool()).unwrap_or(false)).cloned().collect();
-            list.sort_by(|a, b| a.get("due").and_then(|v| v.as_f64()).unwrap_or(0.0).partial_cmp(&b.get("due").and_then(|v| v.as_f64()).unwrap_or(0.0)).unwrap_or(std::cmp::Ordering::Equal));
+            let mut list: Vec<Value> = app
+                .state
+                .reminders
+                .iter()
+                .filter(|r| !r.get("done").and_then(|v| v.as_bool()).unwrap_or(false))
+                .cloned()
+                .collect();
+            list.sort_by(|a, b| {
+                a.get("due")
+                    .and_then(|v| v.as_f64())
+                    .unwrap_or(0.0)
+                    .partial_cmp(&b.get("due").and_then(|v| v.as_f64()).unwrap_or(0.0))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
             let now = data::now_ms();
             if list.is_empty() {
                 h.push_str("<div class=\"ccx-empty\"><span class=\"emoji\">⏰</span><b>No reminders</b><span class=\"ccx-muted\">Right-click a message and choose Remind Me to get a reminder later.</span></div>");
@@ -168,20 +242,66 @@ fn inbox_html(app: &App) -> String {
                 let ch = r.get("ch").and_then(|v| v.as_str()).unwrap_or("");
                 let due = r.get("due").and_then(|v| v.as_f64()).unwrap_or(0.0);
                 let notified = r.get("notified").and_then(|v| v.as_bool()).unwrap_or(false);
-                let msg = app.state.messages.get(ch).and_then(|v| v.as_array()).and_then(|a| a.iter().find(|m| m.get("id").and_then(|v| v.as_str()) == Some(mid))).cloned();
+                let msg = app
+                    .state
+                    .messages
+                    .get(ch)
+                    .and_then(|v| v.as_array())
+                    .and_then(|a| {
+                        a.iter()
+                            .find(|m| m.get("id").and_then(|v| v.as_str()) == Some(mid))
+                    })
+                    .cloned();
                 let (who, text) = if let Some(m) = msg {
-                    let author = m.get("authorId").or_else(|| m.get("author_id")).and_then(|v| v.as_str()).unwrap_or("you").to_string();
-                    (app.user_name(&author), m.get("text").and_then(|v| v.as_str()).unwrap_or("").chars().take(90).collect::<String>())
+                    let author = m
+                        .get("authorId")
+                        .or_else(|| m.get("author_id"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("you")
+                        .to_string();
+                    (
+                        app.user_name(&author),
+                        m.get("text")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .chars()
+                            .take(90)
+                            .collect::<String>(),
+                    )
                 } else {
-                    ("Message".to_string(), "That message was deleted.".to_string())
+                    (
+                        "Message".to_string(),
+                        "That message was deleted.".to_string(),
+                    )
                 };
                 let left = due - now;
-                let when = if notified { "Due now".to_string() } else if left <= 0.0 { "Due now".to_string() } else { format!("in {}", data::fmt_relative(due)) };
+                let when = if notified || left <= 0.0 {
+                    "Due now".to_string()
+                } else {
+                    format!("in {}", data::fmt_relative(due))
+                };
+                let jump_btn = if !ch.is_empty() {
+                    format!(
+                        "<button class=\"btn brand sm\" type=\"button\" data-act=\"jump-channel\" data-ch=\"{}\" data-mid=\"{}\">Jump</button>",
+                        esc(ch),
+                        esc(mid)
+                    )
+                } else {
+                    String::new()
+                };
+                let row_btns = format!(
+                    "<button class=\"btn grey sm\" type=\"button\" data-act=\"remind-done\" data-id=\"{}\">Done</button><button class=\"btn grey sm\" type=\"button\" data-act=\"remind-del\" data-id=\"{}\">Delete</button>",
+                    esc(rid),
+                    esc(rid)
+                );
                 h.push_str(&format!(
                     "<div class=\"ccx-list-row\"><span style=\"color:var(--muted)\">{}</span><span class=\"ccx-grow\"><b style=\"color:var(--header)\">{}</b><div class=\"ccx-muted\" style=\"white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px\">{}</div><div class=\"ccx-muted\" style=\"font-size:12px\">⏰ {}</div></span>{}{}</div>",
-                    data::icon_w("clock", 16), esc(&who), esc(&text), esc(&when),
-                    if !ch.is_empty() { format!("<button class=\"btn brand sm\" type=\"button\" data-act=\"jump-channel\" data-ch=\"{}\" data-mid=\"{}\">Jump</button>", esc(ch), esc(mid)) } else { String::new() },
-                    format!("<button class=\"btn grey sm\" type=\"button\" data-act=\"remind-done\" data-id=\"{}\">Done</button><button class=\"btn grey sm\" type=\"button\" data-act=\"remind-del\" data-id=\"{}\">Delete</button>", esc(rid), esc(rid))
+                    data::icon_w("clock", 16),
+                    esc(&who),
+                    esc(&text),
+                    esc(&when),
+                    jump_btn,
+                    row_btns
                 ));
             }
         }
@@ -208,23 +328,56 @@ fn inbox_html(app: &App) -> String {
             for (ch, list) in &app.state.messages {
                 if let Some(arr) = list.as_array() {
                     for m in arr {
-                        if m.get("sys").and_then(|v| v.as_bool()).unwrap_or(false) || m.get("ephemeral").and_then(|v| v.as_bool()).unwrap_or(false) {
+                        if m.get("sys").and_then(|v| v.as_bool()).unwrap_or(false)
+                            || m.get("ephemeral")
+                                .and_then(|v| v.as_bool())
+                                .unwrap_or(false)
+                        {
                             continue;
                         }
-                        let author = m.get("authorId").or_else(|| m.get("author_id")).and_then(|v| v.as_str()).unwrap_or("");
+                        let author = m
+                            .get("authorId")
+                            .or_else(|| m.get("author_id"))
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("");
                         let text = m.get("text").and_then(|v| v.as_str()).unwrap_or("");
-                        let mut mention = author != "you" && (text.contains("<@you>") || text.contains("@you") || text.contains(&format!("<@{my_id}>")));
+                        let mut mention = author != "you"
+                            && (text.contains("<@you>")
+                                || text.contains("@you")
+                                || text.contains(&format!("<@{my_id}>")));
                         if !mention {
-                            if let Some(rid) = m.get("replyTo").or_else(|| m.get("reply_to")).and_then(|v| v.as_str()) {
+                            if let Some(rid) = m
+                                .get("replyTo")
+                                .or_else(|| m.get("reply_to"))
+                                .and_then(|v| v.as_str())
+                            {
                                 if let Some(arr) = list.as_array() {
-                                    if arr.iter().any(|x| x.get("id").and_then(|v| v.as_str()) == Some(rid) && x.get("authorId").or_else(|| x.get("author_id")).and_then(|v| v.as_str()) == Some("you")) {
-                                        mention = m.get("replyPing").and_then(|v| v.as_bool()).unwrap_or(true);
+                                    if arr.iter().any(|x| {
+                                        x.get("id").and_then(|v| v.as_str()) == Some(rid)
+                                            && x.get("authorId")
+                                                .or_else(|| x.get("author_id"))
+                                                .and_then(|v| v.as_str())
+                                                == Some("you")
+                                    }) {
+                                        mention = m
+                                            .get("replyPing")
+                                            .and_then(|v| v.as_bool())
+                                            .unwrap_or(true);
                                     }
                                 }
                             }
                         }
                         if mention {
-                            found.push((ch.clone(), m.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string(), author.to_string(), text.to_string(), m.get("ts").and_then(|v| v.as_f64()).unwrap_or(0.0)));
+                            found.push((
+                                ch.clone(),
+                                m.get("id")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or("")
+                                    .to_string(),
+                                author.to_string(),
+                                text.to_string(),
+                                m.get("ts").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                            ));
                         }
                     }
                 }
@@ -234,7 +387,18 @@ fn inbox_html(app: &App) -> String {
                 h.push_str("<div class=\"ccx-empty\"><span class=\"emoji\">📬</span><b>No mentions yet</b><span class=\"ccx-muted\">When someone @mentions you, or replies to you, it appears here.</span></div>");
             }
             for (ch, mid, author, text, ts) in found.iter().take(40) {
-                let cname = if let Some(other) = ch.strip_prefix("dm:") { format!("@{}", app.user_name(other)) } else { format!("#{}", app.state.channel(ch).and_then(|c| c.get("name")).and_then(|v| v.as_str()).unwrap_or(ch)) };
+                let cname = if let Some(other) = ch.strip_prefix("dm:") {
+                    format!("@{}", app.user_name(other))
+                } else {
+                    format!(
+                        "#{}",
+                        app.state
+                            .channel(ch)
+                            .and_then(|c| c.get("name"))
+                            .and_then(|v| v.as_str())
+                            .unwrap_or(ch)
+                    )
+                };
                 h.push_str(&format!(
                     "<button type=\"button\" class=\"ccx-mention\" style=\"width:100%;text-align:left\" data-act=\"jump-channel\" data-ch=\"{}\" data-mid=\"{}\"><div class=\"ccx-row\">{}{}<span class=\"ccx-muted\">{} · {}</span></div><div class=\"ccx-grow\" style=\"margin-top:4px;color:var(--text)\">{}</div></button>",
                     esc(ch), esc(mid), avatar_html(app, author, 24, false, false), esc(&app.user_name(author)), esc(&cname), esc(&data::fmt_relative(*ts)),
@@ -272,7 +436,9 @@ fn picker_html(app: &App, pk: &Picker) -> String {
         ));
         h.push_str("<div class=\"ccx-picker-body\">");
         if pk.gif_cat.is_none() && q.trim().is_empty() {
-            h.push_str("<div class=\"ccx-grid\" style=\"grid-template-columns:repeat(3,1fr);gap:8px\">");
+            h.push_str(
+                "<div class=\"ccx-grid\" style=\"grid-template-columns:repeat(3,1fr);gap:8px\">",
+            );
             let fav = app.state.gif_favs.len();
             h.push_str(&format!("<button type=\"button\" class=\"ccx-gif-cat\" data-act=\"pk-gifcat\" data-id=\"__fav\"><span class=\"emoji\">⭐</span><b>Favorites{fav_txt}</b></button>", fav_txt = if fav > 0 { format!(" ({fav})") } else { String::new() }));
             h.push_str("<button type=\"button\" class=\"ccx-gif-cat\" data-act=\"pk-gifcat\" data-id=\"__trend\"><span class=\"emoji\">📈</span><b>Trending GIFs</b></button>");
@@ -283,12 +449,24 @@ fn picker_html(app: &App, pk: &Picker) -> String {
             }
             h.push_str("</div>");
         } else {
-            let title = pk.gif_cat.as_deref().map(|c| match c { "__fav" => "Favorites".to_string(), "__trend" => "Trending GIFs".to_string(), other => other.to_string() }).unwrap_or_else(|| format!("Search: {}", q.trim()));
+            let title = pk
+                .gif_cat
+                .as_deref()
+                .map(|c| match c {
+                    "__fav" => "Favorites".to_string(),
+                    "__trend" => "Trending GIFs".to_string(),
+                    other => other.to_string(),
+                })
+                .unwrap_or_else(|| format!("Search: {}", q.trim()));
             h.push_str(&format!("<div class=\"ccx-row\" style=\"margin-bottom:8px\"><button class=\"btn grey sm\" type=\"button\" data-act=\"pk-gifback\">← Back</button><span class=\"ccx-muted\" style=\"font-size:12px\">{}</span></div>", esc(&title)));
             if pk.gif_loading {
                 h.push_str("<div class=\"ccx-empty\"><span class=\"ccx-spinner\"></span><span class=\"ccx-muted\">Searching GIFs…</span></div>");
             }
-            let list: Vec<Value> = if pk.gif_cat.as_deref() == Some("__fav") { app.state.gif_favs.clone() } else { pk.gif_list.clone() };
+            let list: Vec<Value> = if pk.gif_cat.as_deref() == Some("__fav") {
+                app.state.gif_favs.clone()
+            } else {
+                pk.gif_list.clone()
+            };
             if !pk.gif_loading && list.is_empty() {
                 h.push_str("<div class=\"ccx-empty\"><span class=\"emoji\">🔍</span><span class=\"ccx-muted\">No GIFs found. Try \"crab\", \"ship\" or \"dance\".</span></div>");
             }
@@ -299,11 +477,23 @@ fn picker_html(app: &App, pk: &Picker) -> String {
                     let label = g.get("label").and_then(|v| v.as_str()).unwrap_or("GIF");
                     let emo = g.get("emo").and_then(|v| v.as_str()).unwrap_or("🎞️");
                     let url = g.get("url").and_then(|v| v.as_str()).unwrap_or("");
-                    let prev = g.get("prev").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).unwrap_or(url);
-                    let fav = app.state.gif_favs.iter().any(|f| f.get("id").and_then(|v| v.as_str()) == Some(gid));
+                    let prev = g
+                        .get("prev")
+                        .and_then(|v| v.as_str())
+                        .filter(|s| !s.is_empty())
+                        .unwrap_or(url);
+                    let fav = app
+                        .state
+                        .gif_favs
+                        .iter()
+                        .any(|f| f.get("id").and_then(|v| v.as_str()) == Some(gid));
                     let hue = (label.len() * 47 + 120) % 360;
                     let art = if !prev.is_empty() {
-                        format!("<img src=\"{}\" alt=\"{}\" loading=\"lazy\">", esc(prev), esc(label))
+                        format!(
+                            "<img src=\"{}\" alt=\"{}\" loading=\"lazy\">",
+                            esc(prev),
+                            esc(label)
+                        )
                     } else {
                         format!("<span class=\"g-emo emoji\" style=\"font-size:36px\">{}</span><b style=\"text-shadow:0 1px 4px #000;position:relative\">{}</b>", esc(emo), esc(label))
                     };
@@ -327,8 +517,15 @@ fn picker_html(app: &App, pk: &Picker) -> String {
         } else {
             "Offline GIF library (no network needed). Click ☆ to save to Favorites.".to_string()
         };
-        let foot = if pk.gif_loading { "Loading live GIFs…".to_string() } else { src };
-        h.push_str(&format!("<div class=\"ccx-picker-foot\"><span>{}</span></div>", esc(&foot)));
+        let foot = if pk.gif_loading {
+            "Loading live GIFs…".to_string()
+        } else {
+            src
+        };
+        h.push_str(&format!(
+            "<div class=\"ccx-picker-foot\"><span>{}</span></div>",
+            esc(&foot)
+        ));
         h.push_str("</div>");
         return h;
     }
@@ -341,7 +538,10 @@ fn picker_html(app: &App, pk: &Picker) -> String {
             h.push_str("<div class=\"ccx-emoji-sec\"><h5>ChudCord Web stickers</h5><div class=\"ccx-grid\" style=\"grid-template-columns:repeat(4,1fr);gap:8px\">");
             for (k, s) in obj {
                 let name = s.get("name").and_then(|v| v.as_str()).unwrap_or(k);
-                if !ql.is_empty() && !name.to_lowercase().contains(&ql) && !k.to_lowercase().contains(&ql) {
+                if !ql.is_empty()
+                    && !name.to_lowercase().contains(&ql)
+                    && !k.to_lowercase().contains(&ql)
+                {
                     continue;
                 }
                 count += 1;
@@ -660,9 +860,8 @@ pub fn modal_html(app: &App, modal: &Modal) -> String {
         "confirm" => {
             let title = d.get("title").and_then(|v| v.as_str()).unwrap_or("Are you sure?");
             let body = d.get("body").and_then(|v| v.as_str()).unwrap_or("");
-            let act = d.get("act").and_then(|v| v.as_str()).unwrap_or("");
             let id = d.get("id").and_then(|v| v.as_str()).unwrap_or("");
-            modal_shell(title, format!("<p class=\"ccx-muted\">{}</p>", esc(body)), format!("<button class=\"btn grey\" type=\"button\" data-act=\"close-modal\">Cancel</button><button class=\"btn danger\" type=\"button\" data-act=\"confirm-run\" data-id=\"{}\">{}</button>", esc(id), if act == "reset-settings" { "Confirm" } else { "Confirm" }), false)
+            modal_shell(title, format!("<p class=\"ccx-muted\">{}</p>", esc(body)), format!("<button class=\"btn grey\" type=\"button\" data-act=\"close-modal\">Cancel</button><button class=\"btn danger\" type=\"button\" data-act=\"confirm-run\" data-id=\"{}\">Confirm</button>", esc(id)), false)
         }
         "ban" => {
             let uid = d.get("id").and_then(|v| v.as_str()).unwrap_or("");
@@ -825,8 +1024,14 @@ fn online_modal(app: &App) -> String {
         _ => "login",
     };
     let default_url = if app.online.url.is_empty() {
-        let origin = web_sys::window().and_then(|w| w.location().origin().ok()).unwrap_or_default();
-        if origin.starts_with("https://") || origin.ends_with(":3000") { origin } else { "http://localhost:3000".into() }
+        let origin = web_sys::window()
+            .and_then(|w| w.location().origin().ok())
+            .unwrap_or_default();
+        if origin.starts_with("https://") || origin.ends_with(":3000") {
+            origin
+        } else {
+            "http://localhost:3000".into()
+        }
     } else {
         app.online.url.clone()
     };
@@ -845,7 +1050,14 @@ fn online_modal(app: &App) -> String {
     } else {
         String::new()
     };
-    let error = if app.online.error.is_empty() { String::new() } else { format!("<div class=\"ccx-error\" style=\"margin-bottom:8px\">⚠️ {}</div>", esc(&app.online.error)) };
+    let error = if app.online.error.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "<div class=\"ccx-error\" style=\"margin-bottom:8px\">⚠️ {}</div>",
+            esc(&app.online.error)
+        )
+    };
     let form = if app.online.is_online() {
         "<p class=\"ccx-muted\" style=\"font-size:13px\">Log out to sign in with a different account. Online mode syncs servers, channels, messages, DMs, friends and presence with the ChudCord chat server.</p>".to_string()
     } else {
@@ -861,12 +1073,21 @@ fn online_modal(app: &App) -> String {
                 if tab == "register" { "Create Account" } else { "Log In" }
             )
         };
-        let guest_btn = if tab == "guest" { "<button class=\"btn brand\" type=\"button\" data-act=\"online-submit\">Join as Guest</button>" } else { "" };
+        let guest_btn = if tab == "guest" {
+            "<button class=\"btn brand\" type=\"button\" data-act=\"online-submit\">Join as Guest</button>"
+        } else {
+            ""
+        };
         format!(
             "{}{}{}{}<p class=\"ccx-muted\" style=\"font-size:12px;margin-top:10px\">Start the server with <code>node server/server.js</code> (PORT 3000 by default). Accounts and data stay on that server. Offline data works without any account.</p>",
             tabs, url_field, creds, guest_btn
         )
     };
     let body = format!("{status}{error}{form}");
-    modal_shell("Online Account", body, "<button class=\"btn grey\" type=\"button\" data-act=\"close-modal\">Close</button>".into(), false)
+    modal_shell(
+        "Online Account",
+        body,
+        "<button class=\"btn grey\" type=\"button\" data-act=\"close-modal\">Close</button>".into(),
+        false,
+    )
 }

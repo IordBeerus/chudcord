@@ -48,7 +48,11 @@ pub fn icon(name: &str) -> String {
 }
 
 pub fn icon_w(name: &str, size: u32) -> String {
-    icon(name).replacen("<svg", &format!("<svg width=\"{size}\" height=\"{size}\""), 1)
+    icon(name).replacen(
+        "<svg",
+        &format!("<svg width=\"{size}\" height=\"{size}\""),
+        1,
+    )
 }
 
 pub fn esc(s: &str) -> String {
@@ -78,7 +82,11 @@ pub fn tone_emoji(emoji: &str, tone: u8) -> String {
     if let Some(obj) = toneable.as_object() {
         if obj.contains_key(emoji) {
             let tones = value("TONES");
-            if let Some(t) = tones.as_array().and_then(|a| a.get(tone as usize)).and_then(|t| t.as_str()) {
+            if let Some(t) = tones
+                .as_array()
+                .and_then(|a| a.get(tone as usize))
+                .and_then(|t| t.as_str())
+            {
                 return format!("{emoji}{t}");
             }
         }
@@ -157,7 +165,7 @@ pub fn checked(id: &str) -> bool {
 
 pub fn focus(id: &str) {
     if let Some(el) = by_id(id) {
-        if let Some(h) = wasm_bindgen::JsCast::dyn_into::<web_sys::HtmlElement>(el).ok() {
+        if let Ok(h) = wasm_bindgen::JsCast::dyn_into::<web_sys::HtmlElement>(el) {
             let _ = h.focus();
         }
     }
@@ -167,7 +175,10 @@ pub fn call_js(func: &str, args: &[JsValue]) {
     let global = js_sys::global();
     if let Ok(f) = Reflect::get(&global, &JsValue::from_str(func)) {
         if let Ok(func) = f.dyn_into::<js_sys::Function>() {
-            let _ = func.apply(&JsValue::NULL, &js_sys::Array::from_iter(args.iter().cloned()));
+            let _ = func.apply(
+                &JsValue::NULL,
+                &js_sys::Array::from_iter(args.iter().cloned()),
+            );
         }
     }
 }
@@ -177,7 +188,10 @@ pub fn copy(text: &str) {
 }
 
 pub fn download(name: &str, text: &str) {
-    call_js("ccDownload", &[JsValue::from_str(name), JsValue::from_str(text)]);
+    call_js(
+        "ccDownload",
+        &[JsValue::from_str(name), JsValue::from_str(text)],
+    );
 }
 
 pub fn play_tone(kind: &str) {
@@ -195,7 +209,7 @@ pub fn fmt_clock(ts: f64, hour24: bool) -> String {
     if hour24 {
         format!("{h:02}:{m:02}")
     } else {
-        let h12 = if h % 12 == 0 { 12 } else { h % 12 };
+        let h12 = if h.is_multiple_of(12) { 12 } else { h % 12 };
         format!("{h12}:{m:02} {}", if h < 12 { "AM" } else { "PM" })
     }
 }
@@ -223,8 +237,24 @@ pub fn fmt_stamp(ts: f64, hour24: bool) -> String {
 
 pub fn fmt_day(ts: f64) -> String {
     let d = date(ts);
-    let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    let mo = months.get(d.get_month() as usize).copied().unwrap_or("January");
+    let months = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ];
+    let mo = months
+        .get(d.get_month() as usize)
+        .copied()
+        .unwrap_or("January");
     format!("{} {}, {}", mo, d.get_date(), d.get_full_year())
 }
 
@@ -293,28 +323,38 @@ fn emphasis(s: &str, custom_emojis: &[(String, String)], emoticons: bool) -> Str
     let chars: Vec<char> = s.chars().collect();
     while i < chars.len() {
         let rem: String = chars[i..].iter().collect();
-        if rem.starts_with("||") {
-            if let Some(end) = rem[2..].find("||") {
-                let inner: String = rem[2..2 + end].to_string();
-                out.push_str(&format!("<span class=\"spoiler\" data-act=\"spoiler\">{inner}</span>"));
+        if let Some(rest) = rem.strip_prefix("||") {
+            if let Some(end) = rest.find("||") {
+                let inner: String = rest[..end].to_string();
+                out.push_str(&format!(
+                    "<span class=\"spoiler\" data-act=\"spoiler\">{inner}</span>"
+                ));
                 i += 2 + inner.chars().count() + 2;
                 continue;
             }
         }
-        if rem.starts_with("**") || rem.starts_with("__") {
-            let tok: String = rem.chars().take(2).collect();
-            if let Some(end) = rem[2..].find(&tok) {
-                let inner: String = rem[2..2 + end].to_string();
-                if !inner.is_empty() {
-                    out.push_str(&format!("<strong>{}</strong>", inner));
-                    i += 2 + inner.chars().count() + 2;
-                    continue;
+        let tok: Option<&str> = if rem.starts_with("**") {
+            Some("**")
+        } else if rem.starts_with("__") {
+            Some("__")
+        } else {
+            None
+        };
+        if let Some(tok) = tok {
+            if let Some(rest) = rem.strip_prefix(tok) {
+                if let Some(end) = rest.find(tok) {
+                    let inner: String = rest[..end].to_string();
+                    if !inner.is_empty() {
+                        out.push_str(&format!("<strong>{}</strong>", inner));
+                        i += 2 + inner.chars().count() + 2;
+                        continue;
+                    }
                 }
             }
         }
-        if rem.starts_with("~~") {
-            if let Some(end) = rem[2..].find("~~") {
-                let inner: String = rem[2..2 + end].to_string();
+        if let Some(rest) = rem.strip_prefix("~~") {
+            if let Some(end) = rest.find("~~") {
+                let inner: String = rest[..end].to_string();
                 if !inner.is_empty() {
                     out.push_str(&format!("<s>{}</s>", inner));
                     i += 2 + inner.chars().count() + 2;
@@ -335,8 +375,15 @@ fn emphasis(s: &str, custom_emojis: &[(String, String)], emoticons: bool) -> Str
         }
         if rem.starts_with("<@") {
             if let Some(end) = rem.find('>') {
-                let id: String = rem[2..end].trim_start_matches('&').trim_start_matches('!').to_string();
-                out.push_str(&format!("<span class=\"mention\" data-act=\"profile\" data-id=\"{}\">@{}</span>", esc(&id), esc(&id)));
+                let id: String = rem[2..end]
+                    .trim_start_matches('&')
+                    .trim_start_matches('!')
+                    .to_string();
+                out.push_str(&format!(
+                    "<span class=\"mention\" data-act=\"profile\" data-id=\"{}\">@{}</span>",
+                    esc(&id),
+                    esc(&id)
+                ));
                 i += rem[..=end].chars().count();
                 continue;
             }
@@ -344,18 +391,26 @@ fn emphasis(s: &str, custom_emojis: &[(String, String)], emoticons: bool) -> Str
         if rem.starts_with("<#") {
             if let Some(end) = rem.find('>') {
                 let id: String = rem[2..end].to_string();
-                out.push_str(&format!("<span class=\"mention\" data-act=\"jump-channel\" data-id=\"{}\">#{}</span>", esc(&id), esc(&id)));
+                out.push_str(&format!(
+                    "<span class=\"mention\" data-act=\"jump-channel\" data-id=\"{}\">#{}</span>",
+                    esc(&id),
+                    esc(&id)
+                ));
                 i += rem[..=end].chars().count();
                 continue;
             }
         }
         if rem.starts_with("http://") || rem.starts_with("https://") {
-            let end = rem.find(|c: char| c.is_whitespace() || c == ')' || c == '<' || c == '"').unwrap_or(rem.len());
+            let end = rem
+                .find(|c: char| c.is_whitespace() || c == ')' || c == '<' || c == '"')
+                .unwrap_or(rem.len());
             let url = &rem[..end];
             let safe = url.starts_with("https://") || url.starts_with("http://");
             if safe {
                 let label = esc(url);
-                out.push_str(&format!("<a href=\"{label}\" target=\"_blank\" rel=\"noopener noreferrer\">{label}</a>"));
+                out.push_str(&format!(
+                    "<a href=\"{label}\" target=\"_blank\" rel=\"noopener noreferrer\">{label}</a>"
+                ));
             } else {
                 out.push_str(&esc(url));
             }
@@ -378,7 +433,11 @@ fn emphasis(s: &str, custom_emojis: &[(String, String)], emoticons: bool) -> Str
         }
         // @everyone / @here
         if rem.starts_with("@everyone") || rem.starts_with("@here") {
-            let tok = if rem.starts_with("@everyone") { "@everyone" } else { "@here" };
+            let tok = if rem.starts_with("@everyone") {
+                "@everyone"
+            } else {
+                "@here"
+            };
             out.push_str(&format!("<span class=\"mention\">{tok}</span>"));
             i += tok.chars().count();
             continue;
@@ -416,10 +475,10 @@ pub fn search_emojis(query: &str) -> Vec<(String, String)> {
                     if ch.is_empty() {
                         continue;
                     }
-                    if q.is_empty() || name.contains(&q) || keys.contains(&q) {
-                        if !out.iter().any(|(x, _)| x == ch) {
-                            out.push((ch.to_string(), name.to_string()));
-                        }
+                    if (q.is_empty() || name.contains(&q) || keys.contains(&q))
+                        && !out.iter().any(|(x, _)| x == ch)
+                    {
+                        out.push((ch.to_string(), name.to_string()));
                     }
                 }
             }

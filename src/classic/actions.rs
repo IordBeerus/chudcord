@@ -38,7 +38,10 @@ fn input_el_value(el: &web_sys::Element) -> String {
 }
 
 fn qs_value(selector: &str) -> String {
-    doc().and_then(|d| d.query_selector(selector).ok().flatten()).map(|el| input_el_value(&el)).unwrap_or_default()
+    doc()
+        .and_then(|d| d.query_selector(selector).ok().flatten())
+        .map(|el| input_el_value(&el))
+        .unwrap_or_default()
 }
 
 fn set_input_value(id: &str, value: &str) {
@@ -60,7 +63,9 @@ fn refresh_layers(app: &mut App) {
 }
 
 fn hub_scroll_top() -> Option<i32> {
-    doc()?.get_element_by_id("hubScroll").map(|e| e.scroll_top())
+    doc()?
+        .get_element_by_id("hubScroll")
+        .map(|e| e.scroll_top())
 }
 
 fn set_hub_scroll(top: Option<i32>) {
@@ -73,7 +78,10 @@ fn open_modal(app: &mut App, kind: &str, data: Value) {
     app.menu = None;
     app.picker = None;
     let top = hub_scroll_top();
-    app.modal = Some(Modal { kind: kind.to_string(), data });
+    app.modal = Some(Modal {
+        kind: kind.to_string(),
+        data,
+    });
     refresh_layers(app);
     set_hub_scroll(top);
 }
@@ -108,7 +116,10 @@ fn mi(label: &str, icon: &str, act: &str, attrs: &[(&str, &str)]) -> MenuItem {
         label: label.to_string(),
         icon: data::icon_w(icon, 16),
         act: act.to_string(),
-        attrs: attrs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+        attrs: attrs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect(),
         danger: false,
         sub: String::new(),
     }
@@ -146,7 +157,12 @@ fn is_hex(s: &str) -> bool {
 // Event entry points
 // ---------------------------------------------------------------------------
 
-pub fn on_click(app: &mut App, raw_target: web_sys::Element, shift: bool, mouse: Option<&web_sys::MouseEvent>) {
+pub fn on_click(
+    app: &mut App,
+    raw_target: web_sys::Element,
+    shift: bool,
+    mouse: Option<&web_sys::MouseEvent>,
+) {
     let el = raw_target.closest("[data-act]").ok().flatten();
     let Some(el) = el else {
         if app.menu.is_some() {
@@ -162,7 +178,9 @@ pub fn on_click(app: &mut App, raw_target: web_sys::Element, shift: bool, mouse:
     if action == "menu-item" {
         let idx: usize = attr(&el, "data-i").parse().unwrap_or(9999);
         let Some(menu) = app.menu.take() else { return };
-        let Some(item) = menu.items.get(idx).cloned() else { return };
+        let Some(item) = menu.items.get(idx).cloned() else {
+            return;
+        };
         if let Some(d) = doc() {
             if let Ok(dummy) = d.create_element("button") {
                 for (k, v) in &item.attrs {
@@ -190,11 +208,17 @@ pub fn on_click(app: &mut App, raw_target: web_sys::Element, shift: bool, mouse:
 }
 
 fn find_msg_value(app: &App, key: &str, mid: &str) -> Option<Value> {
-    app.state.msgs(key).into_iter().find(|m| m.get("id").and_then(|v| v.as_str()) == Some(mid))
+    app.state
+        .msgs(key)
+        .into_iter()
+        .find(|m| m.get("id").and_then(|v| v.as_str()) == Some(mid))
 }
 
 fn is_msg_mine(m: &Value) -> bool {
-    m.get("authorId").or_else(|| m.get("author_id")).and_then(|v| v.as_str()) == Some("you")
+    m.get("authorId")
+        .or_else(|| m.get("author_id"))
+        .and_then(|v| v.as_str())
+        == Some("you")
 }
 
 fn jump_to_msg(app: &mut App, id: &str) {
@@ -203,13 +227,17 @@ fn jump_to_msg(app: &mut App, id: &str) {
     let safe = id.replace('\\', "\\\\").replace('"', "\\\"");
     if let Ok(Some(e)) = doc.query_selector(&format!("[data-msg=\"{safe}\"]")) {
         e.scroll_into_view();
-        let _ = e.set_class_name(&format!("{} ccx-flash", e.class_name()));
+        e.set_class_name(&format!("{} ccx-flash", e.class_name()));
     }
     refresh_layers(app);
 }
 
 fn server_owner(app: &App, sid: &str) -> bool {
-    app.state.server(sid).and_then(|s| s.get("owner")).and_then(|v| v.as_str()) == Some("you")
+    app.state
+        .server(sid)
+        .and_then(|s| s.get("owner"))
+        .and_then(|v| v.as_str())
+        == Some("you")
 }
 
 // ---------------------------------------------------------------------------
@@ -269,7 +297,12 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             app.open_server(&id);
         }
         "folder-toggle" => {
-            if let Some(f) = app.state.folders.iter_mut().find(|f| f.get("id").and_then(|v| v.as_str()) == Some(id.as_str())) {
+            if let Some(f) = app
+                .state
+                .folders
+                .iter_mut()
+                .find(|f| f.get("id").and_then(|v| v.as_str()) == Some(id.as_str()))
+            {
                 let open = f.get("open").and_then(|v| v.as_bool()).unwrap_or(true);
                 f["open"] = json!(!open);
             }
@@ -278,7 +311,12 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         }
         "toggle-cat" => {
             if app.active_server.is_some() {
-                let cur = app.state.collapsed.get(&id).and_then(|v| v.as_bool()).unwrap_or(false);
+                let cur = app
+                    .state
+                    .collapsed
+                    .get(&id)
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
                 app.state.collapsed.insert(id, json!(!cur));
                 app.save();
                 refresh(app);
@@ -296,7 +334,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             }
         }
         "jump-channel" => {
-            let ch = if !ch_attr.is_empty() { ch_attr.clone() } else { id.clone() };
+            let ch = if !ch_attr.is_empty() {
+                ch_attr.clone()
+            } else {
+                id.clone()
+            };
             let mid = el.map(|e| attr(e, "data-mid")).unwrap_or_default();
             app.overlay = None;
             app.modal = None;
@@ -307,7 +349,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             }
         }
         "jump" => {
-            let mid = if !id.is_empty() { id.clone() } else { msg_id.clone() };
+            let mid = if !id.is_empty() {
+                id.clone()
+            } else {
+                msg_id.clone()
+            };
             if !ch_attr.is_empty() && app.current_key().as_deref() != Some(ch_attr.as_str()) {
                 app.overlay = None;
                 app.modal = None;
@@ -319,7 +365,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             }
         }
         "msg-menu" => {
-            let ch = if !ch_attr.is_empty() { ch_attr.clone() } else { key().unwrap_or_default() };
+            let ch = if !ch_attr.is_empty() {
+                ch_attr.clone()
+            } else {
+                key().unwrap_or_default()
+            };
             if !id.is_empty() && !ch.is_empty() {
                 if let Some(items) = message_menu_items(app, &ch, &id) {
                     let (mut x, mut y) = (120.0, 120.0);
@@ -335,15 +385,31 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             }
         }
         "voice-join" => {
-            let cid = if id.is_empty() { key().unwrap_or_default() } else { id.clone() };
+            let cid = if id.is_empty() {
+                key().unwrap_or_default()
+            } else {
+                id.clone()
+            };
             if app.state.channel(&cid).is_some() {
                 app.overlay = None;
                 app.modal = None;
                 app.thread_open = None;
                 app.open_channel(&cid);
                 data::play_tone("join");
-                data::call_js("ccCallJoin", &[JsValue::from_bool(app.voice.muted || app.voice.deaf), JsValue::from_bool(app.voice.deaf)]);
-                let cname = app.state.channel(&cid).and_then(|c| c.get("name")).and_then(|v| v.as_str()).unwrap_or("voice").to_string();
+                data::call_js(
+                    "ccCallJoin",
+                    &[
+                        JsValue::from_bool(app.voice.muted || app.voice.deaf),
+                        JsValue::from_bool(app.voice.deaf),
+                    ],
+                );
+                let cname = app
+                    .state
+                    .channel(&cid)
+                    .and_then(|c| c.get("name"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("voice")
+                    .to_string();
                 app.toast(&format!("Joined voice: {cname}"), "🔊");
                 refresh(app);
             }
@@ -377,13 +443,26 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                 app.voice.deaf = false;
                 data::call_js("ccCallDeaf", &[JsValue::from_bool(false)]);
             }
-            data::call_js("ccCallMute", &[JsValue::from_bool(app.voice.muted || app.voice.deaf)]);
+            data::call_js(
+                "ccCallMute",
+                &[JsValue::from_bool(app.voice.muted || app.voice.deaf)],
+            );
             if app.voice.channel.is_none() || app.voice.muted {
-                app.toast(if app.voice.muted { "Microphone muted." } else { "Microphone unmuted." }, if app.voice.muted { "🔇" } else { "🎤" });
+                app.toast(
+                    if app.voice.muted {
+                        "Microphone muted."
+                    } else {
+                        "Microphone unmuted."
+                    },
+                    if app.voice.muted { "🔇" } else { "🎤" },
+                );
             } else {
                 // Turn the microphone on (or ask for it again). The result toast comes from the mic callback.
                 app.voice.announce_mic = true;
-                data::call_js("ccCallJoin", &[JsValue::from_bool(false), JsValue::from_bool(false)]);
+                data::call_js(
+                    "ccCallJoin",
+                    &[JsValue::from_bool(false), JsValue::from_bool(false)],
+                );
             }
             refresh(app);
         }
@@ -397,16 +476,36 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                 app.voice.muted = false;
             }
             data::call_js("ccCallDeaf", &[JsValue::from_bool(app.voice.deaf)]);
-            data::call_js("ccCallMute", &[JsValue::from_bool(app.voice.muted || app.voice.deaf)]);
+            data::call_js(
+                "ccCallMute",
+                &[JsValue::from_bool(app.voice.muted || app.voice.deaf)],
+            );
             if !app.voice.muted && app.voice.channel.is_some() {
-                data::call_js("ccCallJoin", &[JsValue::from_bool(false), JsValue::from_bool(false)]);
+                data::call_js(
+                    "ccCallJoin",
+                    &[JsValue::from_bool(false), JsValue::from_bool(false)],
+                );
             }
-            app.toast(if app.voice.deaf { "Deafened. You cannot hear or speak." } else { "Undeafened." }, if app.voice.deaf { "🔕" } else { "🔊" });
+            app.toast(
+                if app.voice.deaf {
+                    "Deafened. You cannot hear or speak."
+                } else {
+                    "Undeafened."
+                },
+                if app.voice.deaf { "🔕" } else { "🔊" },
+            );
             refresh(app);
         }
         "toggle-video" => {
             app.voice.video = !app.voice.video;
-            app.toast(if app.voice.video { "Camera on (demo)." } else { "Camera off." }, "📷");
+            app.toast(
+                if app.voice.video {
+                    "Camera on (demo)."
+                } else {
+                    "Camera off."
+                },
+                "📷",
+            );
             refresh(app);
         }
         "toggle-screen" => {
@@ -466,9 +565,24 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh(app);
         }
         "soundboard" => {
-            let snd = app.cur_server_ref().and_then(|s| s.get("sounds")).and_then(|v| v.as_array()).and_then(|a| a.first()).cloned();
-            let kind = snd.as_ref().and_then(|s| s.get("kind")).and_then(|v| v.as_str()).unwrap_or("crab").to_string();
-            let name = snd.as_ref().and_then(|s| s.get("name")).and_then(|v| v.as_str()).unwrap_or("Crab").to_string();
+            let snd = app
+                .cur_server_ref()
+                .and_then(|s| s.get("sounds"))
+                .and_then(|v| v.as_array())
+                .and_then(|a| a.first())
+                .cloned();
+            let kind = snd
+                .as_ref()
+                .and_then(|s| s.get("kind"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("crab")
+                .to_string();
+            let name = snd
+                .as_ref()
+                .and_then(|s| s.get("name"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("Crab")
+                .to_string();
             data::play_tone(&kind);
             app.toast(&format!("Soundboard: {name}"), "🔊");
         }
@@ -498,8 +612,21 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             app.voice.video = action == "dm-video";
             app.overlay = None;
             data::play_tone("join");
-            data::call_js("ccCallJoin", &[JsValue::from_bool(app.voice.muted || app.voice.deaf), JsValue::from_bool(app.voice.deaf)]);
-            app.toast(if action == "dm-video" { "Video call started." } else { "Voice call started." }, "📞");
+            data::call_js(
+                "ccCallJoin",
+                &[
+                    JsValue::from_bool(app.voice.muted || app.voice.deaf),
+                    JsValue::from_bool(app.voice.deaf),
+                ],
+            );
+            app.toast(
+                if action == "dm-video" {
+                    "Video call started."
+                } else {
+                    "Voice call started."
+                },
+                "📞",
+            );
             refresh(app);
         }
 
@@ -509,7 +636,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             app.picker = None;
             app.modal = None;
             app.profile_tab = "board".into();
-            app.overlay = Some(Overlay::Profile(if id.is_empty() { "you".into() } else { id.clone() }));
+            app.overlay = Some(Overlay::Profile(if id.is_empty() {
+                "you".into()
+            } else {
+                id.clone()
+            }));
             refresh_layers(app);
         }
         "me-popout" => {
@@ -567,7 +698,13 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             if q.is_empty() {
                 return;
             }
-            let hit = app.all_known_users().into_iter().find(|(id, u)| u.get("username").and_then(|v| v.as_str()).map(|s| s.to_lowercase() == q).unwrap_or(false) || id.to_lowercase() == q);
+            let hit = app.all_known_users().into_iter().find(|(id, u)| {
+                u.get("username")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_lowercase() == q)
+                    .unwrap_or(false)
+                    || id.to_lowercase() == q
+            });
             if let Some((uid, _)) = hit {
                 app.modal = None;
                 app.open_channel(&format!("dm:{uid}"));
@@ -591,21 +728,31 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                 online::send(app, json!({"t":"friend.remove","uid": id}));
             }
             app.state.friends.retain(|x| x != &id);
-            app.state.pending.retain(|p| p.get("id").and_then(|v| v.as_str()) != Some(id.as_str()));
+            app.state
+                .pending
+                .retain(|p| p.get("id").and_then(|v| v.as_str()) != Some(id.as_str()));
             app.save();
-            app.toast(&format!("Removed {} from friends.", app.user_name(&id)), "👋");
+            app.toast(
+                &format!("Removed {} from friends.", app.user_name(&id)),
+                "👋",
+            );
             refresh(app);
         }
         "friend-accept" => {
             if app.online.connected && app.online.users.contains(&id) {
                 online::send(app, json!({"t":"friend.accept","uid": id}));
             } else {
-                app.state.pending.retain(|p| p.get("id").and_then(|v| v.as_str()) != Some(id.as_str()));
+                app.state
+                    .pending
+                    .retain(|p| p.get("id").and_then(|v| v.as_str()) != Some(id.as_str()));
                 if !app.state.friends.contains(&id) {
                     app.state.friends.push(id.clone());
                 }
                 app.save();
-                app.toast(&format!("You are now friends with {}.", app.user_name(&id)), "✅");
+                app.toast(
+                    &format!("You are now friends with {}.", app.user_name(&id)),
+                    "✅",
+                );
                 refresh(app);
             }
         }
@@ -613,7 +760,9 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             if app.online.connected && app.online.users.contains(&id) {
                 online::send(app, json!({"t":"friend.remove","uid": id}));
             } else {
-                app.state.pending.retain(|p| p.get("id").and_then(|v| v.as_str()) != Some(id.as_str()));
+                app.state
+                    .pending
+                    .retain(|p| p.get("id").and_then(|v| v.as_str()) != Some(id.as_str()));
                 app.save();
                 app.toast("Friend request removed.", "✅");
                 refresh(app);
@@ -625,7 +774,13 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                 return;
             }
             let ql = q.to_lowercase();
-            let existing = app.all_known_users().into_iter().find(|(id, u)| id.to_lowercase() == ql || u.get("username").and_then(|v| v.as_str()).map(|s| s.to_lowercase() == ql).unwrap_or(false));
+            let existing = app.all_known_users().into_iter().find(|(id, u)| {
+                id.to_lowercase() == ql
+                    || u.get("username")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.to_lowercase() == ql)
+                        .unwrap_or(false)
+            });
             if let Some((uid, _)) = existing {
                 friend_add(app, &uid);
                 set_input_value("addFriendInput", "");
@@ -634,7 +789,10 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                 set_input_value("addFriendInput", "");
             } else {
                 // Offline demo: create a friendly local user so the flow can be tried.
-                let uname = ql.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '.').collect::<String>();
+                let uname = ql
+                    .chars()
+                    .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '.')
+                    .collect::<String>();
                 if uname.len() < 2 {
                     app.toast("That username is too short.", "⚠️");
                     return;
@@ -646,20 +804,38 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                 }
                 let uid = uname.clone();
                 if !app.users.contains_key(&uid) {
-                    let display = format!("{}{}", uname.chars().next().unwrap().to_uppercase(), uname.chars().skip(1).collect::<String>());
+                    let display = format!(
+                        "{}{}",
+                        uname.chars().next().unwrap().to_uppercase(),
+                        uname.chars().skip(1).collect::<String>()
+                    );
                     let user = json!({"name": display, "username": uname, "avatar": "🙂", "color": "#8b5cf6", "status": "online", "device": "desktop", "bio": "New friend on ChudCord Classic.", "badges": [], "since": "2026-01-01"});
                     app.users.insert(uid.clone(), user.clone());
                     // Save the local person so the name, avatar and status survive a reload.
-                    if !app.state.extra.get("localUsers").map(|v| v.is_object()).unwrap_or(false) {
+                    if !app
+                        .state
+                        .extra
+                        .get("localUsers")
+                        .map(|v| v.is_object())
+                        .unwrap_or(false)
+                    {
                         app.state.extra.insert("localUsers".into(), json!({}));
                     }
-                    if let Some(map) = app.state.extra.get_mut("localUsers").and_then(|v| v.as_object_mut()) {
+                    if let Some(map) = app
+                        .state
+                        .extra
+                        .get_mut("localUsers")
+                        .and_then(|v| v.as_object_mut())
+                    {
                         map.insert(uid.clone(), user);
                     }
                 }
                 app.state.pending.push(json!({"id": uid, "dir": "out"}));
                 app.save();
-                app.toast(&format!("Friend request sent to {}.", app.user_name(&uid)), "📮");
+                app.toast(
+                    &format!("Friend request sent to {}.", app.user_name(&uid)),
+                    "📮",
+                );
                 refresh(app);
             }
         }
@@ -669,7 +845,9 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                     app.state.blocked.push(id.clone());
                 }
                 app.state.friends.retain(|x| x != &id);
-                app.state.pending.retain(|p| p.get("id").and_then(|v| v.as_str()) != Some(id.as_str()));
+                app.state
+                    .pending
+                    .retain(|p| p.get("id").and_then(|v| v.as_str()) != Some(id.as_str()));
                 app.save();
                 app.toast(&format!("Blocked {}.", app.user_name(&id)), "🚫");
                 refresh(app);
@@ -728,7 +906,10 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         "news" => {
             app.modal = None;
             app.overlay = Some(Overlay::News);
-            data::storage_set("chudcord-news-seen-v1", &data::value("APP_VERSION").as_str().unwrap_or("2.8").to_string());
+            data::storage_set(
+                "chudcord-news-seen-v1",
+                data::value("APP_VERSION").as_str().unwrap_or("2.8"),
+            );
             refresh(app);
         }
         "studio" => {
@@ -738,7 +919,10 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             app.studio_nitro = false;
             app.studio_nitro_snap = None;
             app.studio_tab = "profile".into();
-            if !matches!(app.studio_badge.as_str(), "account-age" | "streaming" | "game-variety" | "nitro" | "booster") {
+            if !matches!(
+                app.studio_badge.as_str(),
+                "account-age" | "streaming" | "game-variety" | "nitro" | "booster"
+            ) {
                 app.studio_badge = "account-age".into();
             }
             app.overlay = Some(Overlay::Studio);
@@ -766,7 +950,10 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             online::connect(app);
         }
         "message-requests" => {
-            app.toast("Message requests are empty. Nobody new has messaged you.", "📨");
+            app.toast(
+                "Message requests are empty. Nobody new has messaged you.",
+                "📨",
+            );
         }
         "close-layer" => close_overlay(app),
         "close-modal" => {
@@ -774,8 +961,20 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh_layers(app);
         }
         "confirm-run" => {
-            let act_name = app.modal.as_ref().and_then(|m| m.data.get("act")).and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let cid = app.modal.as_ref().and_then(|m| m.data.get("id")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let act_name = app
+                .modal
+                .as_ref()
+                .and_then(|m| m.data.get("act"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let cid = app
+                .modal
+                .as_ref()
+                .and_then(|m| m.data.get("id"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
             app.modal = None;
             run_confirmed(app, &act_name, &cid);
         }
@@ -860,7 +1059,10 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh(app);
         }
         "apply-quickcss" => {
-            let css = data::input_value("quickCssInput").chars().take(20000).collect::<String>();
+            let css = data::input_value("quickCssInput")
+                .chars()
+                .take(20000)
+                .collect::<String>();
             app.state.set_cfg(&["quickCss"], json!(css));
             app.apply_theme();
             app.save();
@@ -890,7 +1092,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             open_file_picker("backup", "backupInput", 5_000_000, "text");
         }
         "reset-settings" => {
-            open_modal(app, "confirm", json!({"title":"Reset Settings","body":"Restore the default appearance, chat, plugin and notification settings? Servers, messages and your profile stay.","act":"reset-settings","id":""}));
+            open_modal(
+                app,
+                "confirm",
+                json!({"title":"Reset Settings","body":"Restore the default appearance, chat, plugin and notification settings? Servers, messages and your profile stay.","act":"reset-settings","id":""}),
+            );
         }
         "test-sound" => data::play_tone("ding"),
         "pick-avatar" => open_file_picker("avatar", "avatarInput", 290_000, "data"),
@@ -965,7 +1171,10 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         "studio-pick-surprise" => stp_surprise(app),
         "stp-pick" => stp_pick(app, &id),
         "studio-tab" => {
-            if el.map(|e| e.get_attribute("data-close").is_some()).unwrap_or(false) {
+            if el
+                .map(|e| e.get_attribute("data-close").is_some())
+                .unwrap_or(false)
+            {
                 app.overlay = Some(Overlay::Studio);
                 app.studio_pick = None;
                 app.studio_pick_snap = None;
@@ -973,7 +1182,12 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                 app.studio_nitro_snap = None;
             }
             app.studio_tab = id.clone();
-            if id == "cosmetics" && !matches!(app.studio_badge.as_str(), "deco" | "nameplate" | "frame" | "profileEffect" | "namestyle") {
+            if id == "cosmetics"
+                && !matches!(
+                    app.studio_badge.as_str(),
+                    "deco" | "nameplate" | "frame" | "profileEffect" | "namestyle"
+                )
+            {
                 app.studio_badge = "deco".into();
             }
             refresh_layers(app);
@@ -1050,7 +1264,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             app.state.set_cfg(&["profile", cfg_key], json!(id));
             online::push_profile(app);
             app.save();
-            let pretty = if id == "none" { format!("Unequipped {}.", typ) } else { format!("Equipped {}: {}", typ, id) };
+            let pretty = if id == "none" {
+                format!("Unequipped {}.", typ)
+            } else {
+                format!("Equipped {}: {}", typ, id)
+            };
             app.toast(&pretty, "✨");
             refresh(app);
         }
@@ -1080,7 +1298,17 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         }
         "shop-wish" => {
             let keyw = format!("{typ}:{id}");
-            let mut wish: Vec<String> = app.state.extra.get("wishlist").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+            let mut wish: Vec<String> = app
+                .state
+                .extra
+                .get("wishlist")
+                .and_then(|v| v.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str().map(String::from))
+                        .collect()
+                })
+                .unwrap_or_default();
             if let Some(pos) = wish.iter().position(|w| w == &keyw) {
                 wish.remove(pos);
                 app.toast("Removed from wishlist.", "☆");
@@ -1097,14 +1325,29 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             app.shop_type = String::new();
             app.shop_query.clear();
             app.shop_page = 0;
-            app.toast(&format!("{id} shop promo is demo only. Browse and equip any item for free."), "🎮");
+            app.toast(
+                &format!("{id} shop promo is demo only. Browse and equip any item for free."),
+                "🎮",
+            );
             refresh_layers(app);
         }
         "studio-add-game" => {
-            let v = data::input_value("studioGameInput").trim().chars().take(40).collect::<String>();
+            let v = data::input_value("studioGameInput")
+                .trim()
+                .chars()
+                .take(40)
+                .collect::<String>();
             if !v.is_empty() {
                 let mut st = pages::studio_data(app);
-                let mut games: Vec<String> = st.get("games").and_then(|g| g.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+                let mut games: Vec<String> = st
+                    .get("games")
+                    .and_then(|g| g.as_array())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|x| x.as_str().map(String::from))
+                            .collect()
+                    })
+                    .unwrap_or_default();
                 if !games.iter().any(|g| g.eq_ignore_ascii_case(&v)) {
                     games.push(v);
                 }
@@ -1116,7 +1359,15 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         "studio-remove-game" => {
             let idx: usize = id.parse().unwrap_or(9999);
             let mut st = pages::studio_data(app);
-            let mut games: Vec<String> = st.get("games").and_then(|g| g.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+            let mut games: Vec<String> = st
+                .get("games")
+                .and_then(|g| g.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str().map(String::from))
+                        .collect()
+                })
+                .unwrap_or_default();
             if idx < games.len() {
                 games.remove(idx);
                 st["games"] = json!(games);
@@ -1125,10 +1376,22 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             }
         }
         "studio-add-wish" => {
-            let v = data::input_value("studioWishInput").trim().chars().take(60).collect::<String>();
+            let v = data::input_value("studioWishInput")
+                .trim()
+                .chars()
+                .take(60)
+                .collect::<String>();
             if !v.is_empty() {
                 let mut st = pages::studio_data(app);
-                let mut w: Vec<String> = st.get("wishlist").and_then(|g| g.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+                let mut w: Vec<String> = st
+                    .get("wishlist")
+                    .and_then(|g| g.as_array())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|x| x.as_str().map(String::from))
+                            .collect()
+                    })
+                    .unwrap_or_default();
                 if !w.iter().any(|x| x.eq_ignore_ascii_case(&v)) {
                     w.push(v);
                 }
@@ -1140,7 +1403,15 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         "studio-remove-wish" => {
             let idx: usize = id.parse().unwrap_or(9999);
             let mut st = pages::studio_data(app);
-            let mut w: Vec<String> = st.get("wishlist").and_then(|g| g.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+            let mut w: Vec<String> = st
+                .get("wishlist")
+                .and_then(|g| g.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str().map(String::from))
+                        .collect()
+                })
+                .unwrap_or_default();
             if idx < w.len() {
                 w.remove(idx);
                 st["wishlist"] = json!(w);
@@ -1151,9 +1422,25 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         "studio-suggest-wish" => {
             let idx: usize = id.parse().unwrap_or(9999);
             let mut st = pages::studio_data(app);
-            let sug: Vec<String> = st.get("wishlistSuggested").and_then(|g| g.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+            let sug: Vec<String> = st
+                .get("wishlistSuggested")
+                .and_then(|g| g.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str().map(String::from))
+                        .collect()
+                })
+                .unwrap_or_default();
             if let Some(item) = sug.get(idx) {
-                let mut w: Vec<String> = st.get("wishlist").and_then(|g| g.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+                let mut w: Vec<String> = st
+                    .get("wishlist")
+                    .and_then(|g| g.as_array())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|x| x.as_str().map(String::from))
+                            .collect()
+                    })
+                    .unwrap_or_default();
                 if !w.contains(item) {
                     w.push(item.clone());
                 }
@@ -1163,14 +1450,26 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             }
         }
         "studio-add-conn" => {
-            let service = data::input_value("studioConnService").trim().chars().take(30).collect::<String>();
-            let handle = data::input_value("studioConnHandle").trim().chars().take(80).collect::<String>();
+            let service = data::input_value("studioConnService")
+                .trim()
+                .chars()
+                .take(30)
+                .collect::<String>();
+            let handle = data::input_value("studioConnHandle")
+                .trim()
+                .chars()
+                .take(80)
+                .collect::<String>();
             if service.is_empty() || handle.is_empty() {
                 app.toast("Enter a service and a handle.", "⚠️");
                 return;
             }
             let mut st = pages::studio_data(app);
-            let mut list: Vec<Value> = st.get("extraConns").and_then(|g| g.as_array()).cloned().unwrap_or_default();
+            let mut list: Vec<Value> = st
+                .get("extraConns")
+                .and_then(|g| g.as_array())
+                .cloned()
+                .unwrap_or_default();
             list.push(json!({"service": service, "handle": handle, "meta": ""}));
             st["extraConns"] = json!(list);
             save_studio(app, &st);
@@ -1182,7 +1481,10 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             let handle = parts.next().unwrap_or("").to_string();
             let mut st = pages::studio_data(app);
             if let Some(list) = st.get(&which).and_then(|g| g.as_array()).cloned() {
-                let filtered: Vec<Value> = list.into_iter().filter(|c| c.get("handle").and_then(|v| v.as_str()) != Some(handle.as_str())).collect();
+                let filtered: Vec<Value> = list
+                    .into_iter()
+                    .filter(|c| c.get("handle").and_then(|v| v.as_str()) != Some(handle.as_str()))
+                    .collect();
                 st[which.as_str()] = json!(filtered);
                 save_studio(app, &st);
                 refresh_layers(app);
@@ -1218,7 +1520,10 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             if app.voice.channel.is_none() {
                 app.toast("Join a voice channel first, then launch an activity.", "🎮");
             } else {
-                app.toast(&format!("Launched {name_attr} in your voice channel (demo activity)."), &emoji_attr);
+                app.toast(
+                    &format!("Launched {name_attr} in your voice channel (demo activity)."),
+                    &emoji_attr,
+                );
                 app.voice.live = true;
             }
             refresh(app);
@@ -1229,7 +1534,12 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
 
         // ----- Shop wins, Quests -----
         "quest-accept" => {
-            let mut q = app.state.extra.get("quests").cloned().unwrap_or(json!({"orbs": 430, "accepted": [], "done": []}));
+            let mut q = app
+                .state
+                .extra
+                .get("quests")
+                .cloned()
+                .unwrap_or(json!({"orbs": 430, "accepted": [], "done": []}));
             if let Some(arr) = q.get_mut("accepted").and_then(|v| v.as_array_mut()) {
                 if !arr.iter().any(|x| x.as_str() == Some(id.as_str())) {
                     arr.push(json!(id));
@@ -1241,9 +1551,22 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh_layers(app);
         }
         "quest-complete" => {
-            let mut q = app.state.extra.get("quests").cloned().unwrap_or(json!({"orbs": 430, "accepted": [], "done": []}));
-            let accepted = q.get("accepted").and_then(|v| v.as_array()).map(|a| a.iter().any(|x| x.as_str() == Some(id.as_str()))).unwrap_or(false);
-            let done = q.get("done").and_then(|v| v.as_array()).map(|a| a.iter().any(|x| x.as_str() == Some(id.as_str()))).unwrap_or(false);
+            let mut q = app
+                .state
+                .extra
+                .get("quests")
+                .cloned()
+                .unwrap_or(json!({"orbs": 430, "accepted": [], "done": []}));
+            let accepted = q
+                .get("accepted")
+                .and_then(|v| v.as_array())
+                .map(|a| a.iter().any(|x| x.as_str() == Some(id.as_str())))
+                .unwrap_or(false);
+            let done = q
+                .get("done")
+                .and_then(|v| v.as_array())
+                .map(|a| a.iter().any(|x| x.as_str() == Some(id.as_str())))
+                .unwrap_or(false);
             if !accepted || done {
                 return;
             }
@@ -1278,7 +1601,12 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             open_modal(app, "nitro-gift", json!({"months": months}));
         }
         "gift-pick" => {
-            if app.modal.as_ref().map(|m| m.kind != "nitro-gift").unwrap_or(true) {
+            if app
+                .modal
+                .as_ref()
+                .map(|m| m.kind != "nitro-gift")
+                .unwrap_or(true)
+            {
                 return;
             }
             let note = data::input_value("giftMsg");
@@ -1295,7 +1623,13 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             set_hub_scroll(top);
         }
         "gift-send" => {
-            let months = app.modal.as_ref().and_then(|m| m.data.get("months")).and_then(|v| v.as_str()).unwrap_or("1").to_string();
+            let months = app
+                .modal
+                .as_ref()
+                .and_then(|m| m.data.get("months"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("1")
+                .to_string();
             let months = pages::gift_tier(&months).0;
             let to = data::select_value("giftTo");
             if to.is_empty() || !app.state.friends.contains(&to) {
@@ -1303,7 +1637,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                 return;
             }
             let to_name = app.user_name(&to);
-            let note = data::input_value("giftMsg").trim().chars().take(120).collect::<String>();
+            let note = data::input_value("giftMsg")
+                .trim()
+                .chars()
+                .take(120)
+                .collect::<String>();
             let mut st = pages::studio_data(app);
             let sent = st.get("giftingSent").and_then(|v| v.as_u64()).unwrap_or(0) + 1;
             st["giftingSent"] = json!(sent);
@@ -1320,7 +1658,13 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             let top = hub_scroll_top();
             app.modal = None;
             stp_save_games(app, st);
-            app.toast(&format!("Nitro gift sent to {}! (Demo only — no payment was made.)", to_name), "🎁");
+            app.toast(
+                &format!(
+                    "Nitro gift sent to {}! (Demo only — no payment was made.)",
+                    to_name
+                ),
+                "🎁",
+            );
             refresh_layers(app);
             set_hub_scroll(top);
         }
@@ -1333,15 +1677,25 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             }
         }
         "quest-tab" => {
-            app.quests_tab = if id == "claimed" { "claimed".into() } else { "all".into() };
+            app.quests_tab = if id == "claimed" {
+                "claimed".into()
+            } else {
+                "all".into()
+            };
             refresh_layers(app);
         }
         "events-tab" => {
-            app.events_tab = if id == "live" { "live".into() } else { "all".into() };
+            app.events_tab = if id == "live" {
+                "live".into()
+            } else {
+                "all".into()
+            };
             refresh_layers(app);
         }
         "toast" => {
-            let icon = el.map(|e| attr(e, "data-icon")).unwrap_or_else(|| "✨".into());
+            let icon = el
+                .map(|e| attr(e, "data-icon"))
+                .unwrap_or_else(|| "✨".into());
             if !msg_id.is_empty() {
                 app.toast(&msg_id, &icon);
             }
@@ -1363,20 +1717,45 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         }
         "create-event" => {
             let sid = app.active_server.clone().unwrap_or_default();
-            let title = data::input_value("m-name").trim().chars().take(100).collect::<String>();
+            let title = data::input_value("m-name")
+                .trim()
+                .chars()
+                .take(100)
+                .collect::<String>();
             if title.is_empty() || sid.is_empty() {
                 app.toast("Event title is required.", "⚠️");
                 return;
             }
             let start = js_sys::Date::parse(&data::input_value("m-start")).max(0.0);
             let end_raw = js_sys::Date::parse(&data::input_value("m-end")).max(0.0);
-            let start = if start == 0.0 { data::now_ms() + 86_400_000.0 } else { start };
-            let end = if end_raw > start { end_raw } else { start + 3_600_000.0 };
-            let desc = data::input_value("m-desc").trim().chars().take(400).collect::<String>();
+            let start = if start == 0.0 {
+                data::now_ms() + 86_400_000.0
+            } else {
+                start
+            };
+            let end = if end_raw > start {
+                end_raw
+            } else {
+                start + 3_600_000.0
+            };
+            let desc = data::input_value("m-desc")
+                .trim()
+                .chars()
+                .take(400)
+                .collect::<String>();
             let loc_id = data::select_value("m-loc");
-            let ext = data::input_value("m-extloc").trim().chars().take(200).collect::<String>();
+            let ext = data::input_value("m-extloc")
+                .trim()
+                .chars()
+                .take(200)
+                .collect::<String>();
             let loc = if !loc_id.is_empty() {
-                app.state.channel(&loc_id).and_then(|c| c.get("name")).and_then(|v| v.as_str()).unwrap_or("Voice").to_string()
+                app.state
+                    .channel(&loc_id)
+                    .and_then(|c| c.get("name"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Voice")
+                    .to_string()
             } else if !ext.is_empty() {
                 ext
             } else {
@@ -1390,7 +1769,12 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh(app);
         }
         "event-rsvp" => {
-            if let Some(ev) = app.state.events.iter_mut().find(|e| e.get("id").and_then(|v| v.as_str()) == Some(id.as_str())) {
+            if let Some(ev) = app
+                .state
+                .events
+                .iter_mut()
+                .find(|e| e.get("id").and_then(|v| v.as_str()) == Some(id.as_str()))
+            {
                 let arr = ev.get_mut("attendees").and_then(|v| v.as_array_mut());
                 if let Some(arr) = arr {
                     if let Some(pos) = arr.iter().position(|x| x.as_str() == Some("you")) {
@@ -1407,12 +1791,25 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             let mut loc_id = String::new();
             let mut title = String::new();
             let mut go_live = false;
-            if let Some(ev) = app.state.events.iter_mut().find(|e| e.get("id").and_then(|v| v.as_str()) == Some(id.as_str())) {
+            if let Some(ev) = app
+                .state
+                .events
+                .iter_mut()
+                .find(|e| e.get("id").and_then(|v| v.as_str()) == Some(id.as_str()))
+            {
                 let cur = ev.get("live").and_then(|v| v.as_bool()).unwrap_or(false);
                 ev["live"] = json!(!cur);
                 go_live = !cur;
-                loc_id = ev.get("locId").and_then(|v| v.as_str()).unwrap_or("").to_string();
-                title = ev.get("title").and_then(|v| v.as_str()).unwrap_or("Event").to_string();
+                loc_id = ev
+                    .get("locId")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                title = ev
+                    .get("title")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Event")
+                    .to_string();
             }
             app.state.save();
             if go_live {
@@ -1430,7 +1827,15 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             }
         }
         "event-join" => {
-            let loc_id = app.state.events.iter().find(|e| e.get("id").and_then(|v| v.as_str()) == Some(id.as_str())).and_then(|e| e.get("locId")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let loc_id = app
+                .state
+                .events
+                .iter()
+                .find(|e| e.get("id").and_then(|v| v.as_str()) == Some(id.as_str()))
+                .and_then(|e| e.get("locId"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
             if !loc_id.is_empty() && app.state.channel(&loc_id).is_some() {
                 app.overlay = None;
                 app.open_channel(&loc_id);
@@ -1443,7 +1848,9 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             }
         }
         "event-delete" => {
-            app.state.events.retain(|e| e.get("id").and_then(|v| v.as_str()) != Some(id.as_str()));
+            app.state
+                .events
+                .retain(|e| e.get("id").and_then(|v| v.as_str()) != Some(id.as_str()));
             app.state.save();
             app.toast("Event deleted.", "🗑️");
             refresh(app);
@@ -1460,13 +1867,20 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh(app);
         }
         "boost-use" => {
-            let Some(sid) = app.active_server.clone() else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             let avail = boost_avail(app, &sid);
             if avail == 0 {
                 app.toast("No boosts available. Reset boosts to try again.", "💎");
                 return;
             }
-            let before = app.state.server(&sid).and_then(|s| s.get("boosts")).and_then(|v| v.as_u64()).unwrap_or(0);
+            let before = app
+                .state
+                .server(&sid)
+                .and_then(|s| s.get("boosts"))
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0);
             let after = before + 1;
             let before_lvl = boost_level(before);
             let after_lvl = boost_level(after);
@@ -1475,7 +1889,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                 if !srv.get("boostLog").map(|v| v.is_array()).unwrap_or(false) {
                     srv["boostLog"] = json!([]);
                 }
-                let text = if after_lvl > before_lvl { format!("Boost applied — Level {after_lvl} reached!") } else { format!("Boost applied ({} total).", after) };
+                let text = if after_lvl > before_lvl {
+                    format!("Boost applied — Level {after_lvl} reached!")
+                } else {
+                    format!("Boost applied ({} total).", after)
+                };
                 if let Some(log) = srv.get_mut("boostLog").and_then(|v| v.as_array_mut()) {
                     log.push(json!({"kind": if after_lvl > before_lvl { "level" } else { "boost" }, "level": after_lvl.max(1), "text": text, "at": data::now_ms()}));
                 }
@@ -1484,18 +1902,45 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             online::push_server(app, &sid);
             app.save();
             data::play_tone("fanfare");
-            app.toast(&format!("Server boosted! Level {after_lvl} · {after} boost{}.", if after == 1 { "" } else { "s" }), "💎");
+            app.toast(
+                &format!(
+                    "Server boosted! Level {after_lvl} · {after} boost{}.",
+                    if after == 1 { "" } else { "s" }
+                ),
+                "💎",
+            );
             refresh(app);
         }
         "perk-open" => {
-            let Some(sid) = app.active_server.clone() else { return };
-            let Some((pid, name, need, _, _, _)) = pages::BOOST_PERKS.iter().find(|p| p.0 == id.as_str()) else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
+            let Some((pid, name, need, _, _, _)) =
+                pages::BOOST_PERKS.iter().find(|p| p.0 == id.as_str())
+            else {
+                return;
+            };
             let (name, need) = (*name, *need);
-            let tab = if *pid == "role-styles" { "roles" } else { "tag" };
-            let boosts = app.state.server(&sid).and_then(|s| s.get("boosts")).and_then(|v| v.as_u64()).unwrap_or(0);
+            let tab = if *pid == "role-styles" {
+                "roles"
+            } else {
+                "tag"
+            };
+            let boosts = app
+                .state
+                .server(&sid)
+                .and_then(|s| s.get("boosts"))
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0);
             if boosts < need {
                 let left = need - boosts;
-                app.toast(&format!("{name} needs {need} Boosts. {left} more Boost{} to go.", if left == 1 { "" } else { "s" }), "💎");
+                app.toast(
+                    &format!(
+                        "{name} needs {need} Boosts. {left} more Boost{} to go.",
+                        if left == 1 { "" } else { "s" }
+                    ),
+                    "💎",
+                );
                 return;
             }
             app.server_settings_tab = tab.into();
@@ -1504,7 +1949,9 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh(app);
         }
         "boost-reset" => {
-            let Some(sid) = app.active_server.clone() else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
                 srv["boosts"] = json!(0);
                 srv["boostLog"] = json!([]);
@@ -1518,7 +1965,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
 
         // ----- Invites & server menu -----
         "invite" => {
-            let sid = if id.is_empty() { app.active_server.clone().unwrap_or_default() } else { id.clone() };
+            let sid = if id.is_empty() {
+                app.active_server.clone().unwrap_or_default()
+            } else {
+                id.clone()
+            };
             if sid.is_empty() {
                 return;
             }
@@ -1528,8 +1979,18 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh_layers(app);
         }
         "invite-reset" => {
-            let sid = if id.is_empty() { app.active_server.clone().unwrap_or_default() } else { id.clone() };
-            let code = format!("{:x}", (data::now_ms() as u64) ^ ((js_sys::Math::random() * 1e9) as u64)).chars().take(8).collect::<String>();
+            let sid = if id.is_empty() {
+                app.active_server.clone().unwrap_or_default()
+            } else {
+                id.clone()
+            };
+            let code = format!(
+                "{:x}",
+                (data::now_ms() as u64) ^ ((js_sys::Math::random() * 1e9) as u64)
+            )
+            .chars()
+            .take(8)
+            .collect::<String>();
             if let Some(srv) = app.state.server_mut(&sid) {
                 srv["invite"] = json!(code);
             }
@@ -1543,13 +2004,21 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         "server-menu" => {
             if let Some(sid) = app.active_server.clone() {
                 let items = server_menu_items(&sid);
-                app.menu = Some(super::Menu { x: 84.0, y: 80.0, items });
+                app.menu = Some(super::Menu {
+                    x: 84.0,
+                    y: 80.0,
+                    items,
+                });
                 refresh_layers(app);
             }
         }
         "channel-menu" => {
             if let Some(items) = channel_menu_items(app, &id) {
-                app.menu = Some(super::Menu { x: 250.0, y: 180.0, items });
+                app.menu = Some(super::Menu {
+                    x: 250.0,
+                    y: 180.0,
+                    items,
+                });
                 refresh_layers(app);
             }
         }
@@ -1568,15 +2037,35 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh(app);
         }
         "toggle-mute" => {
-            let ch = if id.is_empty() { key().unwrap_or_default() } else { id.clone() };
-            let cur = app.state.muted.get(&ch).and_then(|v| v.as_bool()).unwrap_or(false);
+            let ch = if id.is_empty() {
+                key().unwrap_or_default()
+            } else {
+                id.clone()
+            };
+            let cur = app
+                .state
+                .muted
+                .get(&ch)
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
             app.state.muted.insert(ch, json!(!cur));
             app.save();
-            app.toast(if cur { "Channel unmuted." } else { "Channel muted." }, if cur { "🔔" } else { "🔕" });
+            app.toast(
+                if cur {
+                    "Channel unmuted."
+                } else {
+                    "Channel muted."
+                },
+                if cur { "🔔" } else { "🔕" },
+            );
             refresh(app);
         }
         "server-settings" => {
-            let sid = if id.is_empty() { app.active_server.clone().unwrap_or_default() } else { id.clone() };
+            let sid = if id.is_empty() {
+                app.active_server.clone().unwrap_or_default()
+            } else {
+                id.clone()
+            };
             if app.state.server(&sid).is_some() {
                 app.server_settings_tab = "overview".into();
                 app.overlay = Some(Overlay::ServerSettings);
@@ -1589,30 +2078,58 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh_layers(app);
         }
         "ss-save-tag" => {
-            let Some(sid) = app.active_server.clone() else { return };
-            let boosts = app.state.server(&sid).and_then(|s| s.get("boosts")).and_then(|v| v.as_u64()).unwrap_or(0);
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
+            let boosts = app
+                .state
+                .server(&sid)
+                .and_then(|s| s.get("boosts"))
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0);
             if boosts < pages::TAG_BOOST_NEED {
                 app.toast("Server Tag needs 3 Boosts to unlock.", "💎");
                 return;
             }
-            let raw: String = data::input_value("ssTag").trim().to_uppercase().chars().filter(|c| c.is_ascii_alphanumeric()).take(4).collect();
+            let raw: String = data::input_value("ssTag")
+                .trim()
+                .to_uppercase()
+                .chars()
+                .filter(|c| c.is_ascii_alphanumeric())
+                .take(4)
+                .collect();
             if let Some(srv) = app.state.server_mut(&sid) {
                 srv["tag"] = json!(raw);
             }
             online::push_server(app, &sid);
             app.save();
-            let msg = if raw.is_empty() { "Server tag cleared.".to_string() } else { format!("Server tag saved: {}", raw) };
+            let msg = if raw.is_empty() {
+                "Server tag cleared.".to_string()
+            } else {
+                format!("Server tag saved: {}", raw)
+            };
             app.toast(&msg, "🏷️");
             refresh_layers(app);
         }
         "ss-tagicon" => {
-            let Some(sid) = app.active_server.clone() else { return };
-            let boosts = app.state.server(&sid).and_then(|s| s.get("boosts")).and_then(|v| v.as_u64()).unwrap_or(0);
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
+            let boosts = app
+                .state
+                .server(&sid)
+                .and_then(|s| s.get("boosts"))
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0);
             if boosts < pages::TAG_BOOST_NEED {
                 app.toast("Server Tag needs 3 Boosts to unlock.", "💎");
                 return;
             }
-            let icon = if id.is_empty() || pages::is_tag_badge(&id) { id.clone() } else { String::new() };
+            let icon = if id.is_empty() || pages::is_tag_badge(&id) {
+                id.clone()
+            } else {
+                String::new()
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
                 srv["tagIcon"] = json!(icon);
             }
@@ -1623,11 +2140,25 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
 
         // ----- Server settings -----
         "ss-save-overview" => {
-            let Some(sid) = app.active_server.clone() else { return };
-            let name = qs_value("input[data-path='ss.name']").trim().chars().take(100).collect::<String>();
-            let icon = qs_value("input[data-path='ss.icon']").trim().chars().take(300).collect::<String>();
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
+            let name = qs_value("input[data-path='ss.name']")
+                .trim()
+                .chars()
+                .take(100)
+                .collect::<String>();
+            let icon = qs_value("input[data-path='ss.icon']")
+                .trim()
+                .chars()
+                .take(300)
+                .collect::<String>();
             let color = qs_value("input[data-path='ss.color']").trim().to_string();
-            let desc = data::input_value("ssDesc").trim().chars().take(400).collect::<String>();
+            let desc = data::input_value("ssDesc")
+                .trim()
+                .chars()
+                .take(400)
+                .collect::<String>();
             let sys = data::select_value("ssSysChannel");
             let def = data::select_value("ssDefNotif");
             if name.is_empty() {
@@ -1651,18 +2182,44 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         }
         "ss-leave" => {
             let sid = app.active_server.clone().unwrap_or_default();
-            let name = app.state.server(&sid).and_then(|s| s.get("name")).and_then(|v| v.as_str()).unwrap_or("this server").to_string();
-            open_modal(app, "confirm", json!({"title":"Leave Server","body":format!("Leave {name}? You will need an invite to join again."),"act":"leave-server","id":sid}));
+            let name = app
+                .state
+                .server(&sid)
+                .and_then(|s| s.get("name"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("this server")
+                .to_string();
+            open_modal(
+                app,
+                "confirm",
+                json!({"title":"Leave Server","body":format!("Leave {name}? You will need an invite to join again."),"act":"leave-server","id":sid}),
+            );
         }
         "ss-delete" => {
             let sid = app.active_server.clone().unwrap_or_default();
-            let name = app.state.server(&sid).and_then(|s| s.get("name")).and_then(|v| v.as_str()).unwrap_or("this server").to_string();
-            open_modal(app, "confirm", json!({"title":"Delete Server","body":format!("Delete {name}? This removes the server, its channels and messages for you. This cannot be undone."),"act":"delete-server","id":sid}));
+            let name = app
+                .state
+                .server(&sid)
+                .and_then(|s| s.get("name"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("this server")
+                .to_string();
+            open_modal(
+                app,
+                "confirm",
+                json!({"title":"Delete Server","body":format!("Delete {name}? This removes the server, its channels and messages for you. This cannot be undone."),"act":"delete-server","id":sid}),
+            );
         }
         "new-role" => open_modal(app, "new-role", json!({})),
         "create-role" => {
-            let Some(sid) = app.active_server.clone() else { return };
-            let name = data::input_value("m-name").trim().chars().take(60).collect::<String>();
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
+            let name = data::input_value("m-name")
+                .trim()
+                .chars()
+                .take(60)
+                .collect::<String>();
             if name.is_empty() {
                 app.toast("Role name is required.", "⚠️");
                 return;
@@ -1670,7 +2227,17 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             let color = data::input_value("m-color");
             let hoist = data::checked("m-hoist");
             if let Some(srv) = app.state.server_mut(&sid) {
-                let pos = srv.get("roles").and_then(|r| r.as_array()).map(|a| a.iter().filter_map(|r| r.get("pos").and_then(|v| v.as_i64())).max().unwrap_or(0) + 1).unwrap_or(1);
+                let pos = srv
+                    .get("roles")
+                    .and_then(|r| r.as_array())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|r| r.get("pos").and_then(|v| v.as_i64()))
+                            .max()
+                            .unwrap_or(0)
+                            + 1
+                    })
+                    .unwrap_or(1);
                 let role = json!({"id": format!("r-{}", short(&data::uid(), 8)), "name": name, "color": if is_hex(&color) { color } else { "#5865f2".into() }, "hoist": hoist, "pos": pos});
                 if !srv.get("roles").map(|v| v.is_array()).unwrap_or(false) {
                     srv["roles"] = json!([]);
@@ -1688,16 +2255,29 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         "edit-role" => open_modal(app, "edit-role", json!({"id": id})),
         "save-role" => {
             let rid = data::input_value("m-id");
-            let name = data::input_value("m-name").trim().chars().take(60).collect::<String>();
+            let name = data::input_value("m-name")
+                .trim()
+                .chars()
+                .take(60)
+                .collect::<String>();
             let color = data::input_value("m-color");
             let hoist = data::checked("m-hoist");
             if name.is_empty() {
                 app.toast("Role name is required.", "⚠️");
                 return;
             }
-            let Some(sid) = app.active_server.clone() else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
-                if let Some(role) = srv.get_mut("roles").and_then(|r| r.as_array_mut()).and_then(|a| a.iter_mut().find(|r| r.get("id").and_then(|v| v.as_str()) == Some(rid.as_str()))) {
+                if let Some(role) = srv
+                    .get_mut("roles")
+                    .and_then(|r| r.as_array_mut())
+                    .and_then(|a| {
+                        a.iter_mut()
+                            .find(|r| r.get("id").and_then(|v| v.as_str()) == Some(rid.as_str()))
+                    })
+                {
                     role["name"] = json!(name);
                     if is_hex(&color) {
                         role["color"] = json!(color);
@@ -1713,24 +2293,75 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         }
         "delete-role" => {
             let rid = id.clone();
-            let name = app.cur_server_ref().and_then(|s| s.get("roles")).and_then(|r| r.as_array()).and_then(|a| a.iter().find(|r| r.get("id").and_then(|v| v.as_str()) == Some(rid.as_str()))).and_then(|r| r.get("name")).and_then(|v| v.as_str()).unwrap_or("this role").to_string();
-            open_modal(app, "confirm", json!({"title":"Delete Role","body":format!("Delete the role {name}? Members who have it will lose it."),"act":"delete-role","id":rid}));
+            let name = app
+                .cur_server_ref()
+                .and_then(|s| s.get("roles"))
+                .and_then(|r| r.as_array())
+                .and_then(|a| {
+                    a.iter()
+                        .find(|r| r.get("id").and_then(|v| v.as_str()) == Some(rid.as_str()))
+                })
+                .and_then(|r| r.get("name"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("this role")
+                .to_string();
+            open_modal(
+                app,
+                "confirm",
+                json!({"title":"Delete Role","body":format!("Delete the role {name}? Members who have it will lose it."),"act":"delete-role","id":rid}),
+            );
         }
         "delete-category" => {
             let cid = id.clone();
-            let name = app.cur_server_ref().and_then(|s| s.get("categories")).and_then(|c| c.as_array()).and_then(|a| a.iter().find(|c| c.get("id").and_then(|v| v.as_str()) == Some(cid.as_str()))).and_then(|c| c.get("name")).and_then(|v| v.as_str()).unwrap_or("this category").to_string();
-            open_modal(app, "confirm", json!({"title":"Delete Category","body":format!("Delete {name} and all channels inside it? Their messages are removed."),"act":"delete-category","id":cid}));
+            let name = app
+                .cur_server_ref()
+                .and_then(|s| s.get("categories"))
+                .and_then(|c| c.as_array())
+                .and_then(|a| {
+                    a.iter()
+                        .find(|c| c.get("id").and_then(|v| v.as_str()) == Some(cid.as_str()))
+                })
+                .and_then(|c| c.get("name"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("this category")
+                .to_string();
+            open_modal(
+                app,
+                "confirm",
+                json!({"title":"Delete Category","body":format!("Delete {name} and all channels inside it? Their messages are removed."),"act":"delete-category","id":cid}),
+            );
         }
         "delete-channel" => {
             let cid = id.clone();
-            let name = app.state.channel(&cid).and_then(|c| c.get("name")).and_then(|v| v.as_str()).unwrap_or("this channel").to_string();
-            open_modal(app, "confirm", json!({"title":"Delete Channel","body":format!("Delete #{name}? Its messages are removed for you."),"act":"delete-channel","id":cid}));
+            let name = app
+                .state
+                .channel(&cid)
+                .and_then(|c| c.get("name"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("this channel")
+                .to_string();
+            open_modal(
+                app,
+                "confirm",
+                json!({"title":"Delete Channel","body":format!("Delete #{name}? Its messages are removed for you."),"act":"delete-channel","id":cid}),
+            );
         }
         "edit-channel" => open_modal(app, "edit-channel", json!({"id": id})),
         "save-channel" => {
             let cid = data::input_value("m-id");
-            let name = data::input_value("m-name").trim().to_lowercase().replace(' ', "-").chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').take(32).collect::<String>();
-            let topic = data::input_value("m-topic").trim().chars().take(1024).collect::<String>();
+            let name = data::input_value("m-name")
+                .trim()
+                .to_lowercase()
+                .replace(' ', "-")
+                .chars()
+                .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+                .take(32)
+                .collect::<String>();
+            let topic = data::input_value("m-topic")
+                .trim()
+                .chars()
+                .take(1024)
+                .collect::<String>();
             if name.is_empty() {
                 app.toast("Channel name is required.", "⚠️");
                 return;
@@ -1738,7 +2369,9 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             let slow: i64 = data::input_value("m-slowmode").trim().parse().unwrap_or(0);
             let limit: i64 = data::input_value("m-limit").trim().parse().unwrap_or(0);
             let nsfw = data::checked("m-nsfw");
-            let Some(sid) = app.active_server.clone() else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
                 if let Some(cats) = srv.get_mut("categories").and_then(|c| c.as_array_mut()) {
                     'outer: for cat in cats {
@@ -1767,23 +2400,32 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         "save-move-channel" => {
             let cid = data::input_value("m-id");
             let dest = data::select_value("m-cat");
-            let Some(sid) = app.active_server.clone() else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
                 let mut moved: Option<Value> = None;
                 if let Some(cats) = srv.get_mut("categories").and_then(|c| c.as_array_mut()) {
                     for cat in cats.iter_mut() {
                         if let Some(chs) = cat.get_mut("channels").and_then(|c| c.as_array_mut()) {
-                            if let Some(pos) = chs.iter().position(|ch| ch.get("id").and_then(|v| v.as_str()) == Some(cid.as_str())) {
+                            if let Some(pos) = chs.iter().position(|ch| {
+                                ch.get("id").and_then(|v| v.as_str()) == Some(cid.as_str())
+                            }) {
                                 moved = Some(chs.remove(pos));
                             }
                         }
                     }
                     if let Some(ch) = moved {
-                        if let Some(cat) = cats.iter_mut().find(|c| c.get("id").and_then(|v| v.as_str()) == Some(dest.as_str())) {
+                        if let Some(cat) = cats
+                            .iter_mut()
+                            .find(|c| c.get("id").and_then(|v| v.as_str()) == Some(dest.as_str()))
+                        {
                             if !cat.get("channels").map(|v| v.is_array()).unwrap_or(false) {
                                 cat["channels"] = json!([]);
                             }
-                            if let Some(arr) = cat.get_mut("channels").and_then(|c| c.as_array_mut()) {
+                            if let Some(arr) =
+                                cat.get_mut("channels").and_then(|c| c.as_array_mut())
+                            {
                                 arr.push(ch);
                             }
                         }
@@ -1798,12 +2440,18 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         }
         "new-category" => open_modal(app, "new-category", json!({})),
         "create-category" => {
-            let name = data::input_value("m-name").trim().chars().take(60).collect::<String>();
+            let name = data::input_value("m-name")
+                .trim()
+                .chars()
+                .take(60)
+                .collect::<String>();
             if name.is_empty() {
                 app.toast("Category name is required.", "⚠️");
                 return;
             }
-            let Some(sid) = app.active_server.clone() else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
                 if !srv.get("categories").map(|v| v.is_array()).unwrap_or(false) {
                     srv["categories"] = json!([]);
@@ -1833,9 +2481,15 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                     }
                 }
             }
-            let Some(sid) = app.active_server.clone() else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
-                if !srv.get("memberRoles").map(|v| v.is_object()).unwrap_or(false) {
+                if !srv
+                    .get("memberRoles")
+                    .map(|v| v.is_object())
+                    .unwrap_or(false)
+                {
                     srv["memberRoles"] = json!({});
                 }
                 if let Some(mr) = srv.get_mut("memberRoles").and_then(|m| m.as_object_mut()) {
@@ -1851,13 +2505,30 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         "member-nick" => open_modal(app, "nickname", json!({"id": id})),
         "do-nick" => {
             let uid = data::input_value("m-id");
-            let nick = data::input_value("m-nick").trim().chars().take(32).collect::<String>();
-            let Some(sid) = app.active_server.clone() else { return };
-            if !app.state.extra.get("nicknames").map(|v| v.is_object()).unwrap_or(false) {
+            let nick = data::input_value("m-nick")
+                .trim()
+                .chars()
+                .take(32)
+                .collect::<String>();
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
+            if !app
+                .state
+                .extra
+                .get("nicknames")
+                .map(|v| v.is_object())
+                .unwrap_or(false)
+            {
                 app.state.extra.insert("nicknames".into(), json!({}));
             }
             let key = format!("{sid}:{uid}");
-            if let Some(map) = app.state.extra.get_mut("nicknames").and_then(|v| v.as_object_mut()) {
+            if let Some(map) = app
+                .state
+                .extra
+                .get_mut("nicknames")
+                .and_then(|v| v.as_object_mut())
+            {
                 if nick.is_empty() {
                     map.remove(&key);
                 } else {
@@ -1873,33 +2544,80 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         "do-timeout" => {
             let uid = data::input_value("m-id");
             let minutes: i64 = data::input_value("m-minutes").parse().unwrap_or(60);
-            let Some(sid) = app.active_server.clone() else { return };
-            if !app.state.extra.get("timeouts").map(|v| v.is_object()).unwrap_or(false) {
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
+            if !app
+                .state
+                .extra
+                .get("timeouts")
+                .map(|v| v.is_object())
+                .unwrap_or(false)
+            {
                 app.state.extra.insert("timeouts".into(), json!({}));
             }
-            if !app.state.extra.get("timeouts").and_then(|v| v.get(&sid)).map(|v| v.is_object()).unwrap_or(false) {
-                if let Some(t) = app.state.extra.get_mut("timeouts").and_then(|v| v.as_object_mut()) {
+            if !app
+                .state
+                .extra
+                .get("timeouts")
+                .and_then(|v| v.get(&sid))
+                .map(|v| v.is_object())
+                .unwrap_or(false)
+            {
+                if let Some(t) = app
+                    .state
+                    .extra
+                    .get_mut("timeouts")
+                    .and_then(|v| v.as_object_mut())
+                {
                     t.insert(sid.clone(), json!({}));
                 }
             }
-            if let Some(map) = app.state.extra.get_mut("timeouts").and_then(|t| t.get_mut(&sid)).and_then(|v| v.as_object_mut()) {
-                map.insert(uid.clone(), json!(data::now_ms() + (minutes as f64) * 60_000.0));
+            if let Some(map) = app
+                .state
+                .extra
+                .get_mut("timeouts")
+                .and_then(|t| t.get_mut(&sid))
+                .and_then(|v| v.as_object_mut())
+            {
+                map.insert(
+                    uid.clone(),
+                    json!(data::now_ms() + (minutes as f64) * 60_000.0),
+                );
             }
             online::push_server(app, &sid);
             app.save();
             app.modal = None;
-            app.toast(&format!("{} is timed out for {} minute{}.", app.user_name(&uid), minutes, if minutes == 1 { "" } else { "s" }), "⏱️");
+            app.toast(
+                &format!(
+                    "{} is timed out for {} minute{}.",
+                    app.user_name(&uid),
+                    minutes,
+                    if minutes == 1 { "" } else { "s" }
+                ),
+                "⏱️",
+            );
             refresh(app);
         }
         "member-kick" => {
             let uid = id.clone();
-            open_modal(app, "confirm", json!({"title":"Kick Member","body":format!("Kick {} from this server? They can join again with an invite.", app.user_name(&uid)),"act":"member-kick","id":uid}));
+            open_modal(
+                app,
+                "confirm",
+                json!({"title":"Kick Member","body":format!("Kick {} from this server? They can join again with an invite.", app.user_name(&uid)),"act":"member-kick","id":uid}),
+            );
         }
         "member-ban" => open_modal(app, "ban", json!({"id": id})),
         "do-ban" => {
             let uid = data::input_value("m-id");
-            let reason = data::input_value("m-reason").trim().chars().take(200).collect::<String>();
-            let Some(sid) = app.active_server.clone() else { return };
+            let reason = data::input_value("m-reason")
+                .trim()
+                .chars()
+                .take(200)
+                .collect::<String>();
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
                 if !srv.get("bans").map(|v| v.is_array()).unwrap_or(false) {
                     srv["bans"] = json!([]);
@@ -1919,7 +2637,9 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh(app);
         }
         "member-unban" => {
-            let Some(sid) = app.active_server.clone() else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
                 if let Some(bans) = srv.get_mut("bans").and_then(|v| v.as_array_mut()) {
                     bans.retain(|b| b.get("uid").and_then(|v| v.as_str()) != Some(id.as_str()));
@@ -1931,12 +2651,18 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh(app);
         }
         "ss-automod-toggle" => {
-            let Some(sid) = app.active_server.clone() else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
                 if !srv.get("automod").map(|v| v.is_object()).unwrap_or(false) {
                     srv["automod"] = json!({"enabled": false});
                 }
-                let cur = srv.get("automod").and_then(|a| a.get("enabled")).and_then(|v| v.as_bool()).unwrap_or(false);
+                let cur = srv
+                    .get("automod")
+                    .and_then(|a| a.get("enabled"))
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
                 srv["automod"]["enabled"] = json!(!cur);
             }
             online::push_server(app, &sid);
@@ -1944,8 +2670,15 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh_layers(app);
         }
         "ss-save-automod" => {
-            let Some(sid) = app.active_server.clone() else { return };
-            let words: Vec<String> = data::input_value("ssAutoWords").lines().map(|l| l.trim().to_lowercase()).filter(|l| !l.is_empty()).take(200).collect();
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
+            let words: Vec<String> = data::input_value("ssAutoWords")
+                .lines()
+                .map(|l| l.trim().to_lowercase())
+                .filter(|l| !l.is_empty())
+                .take(200)
+                .collect();
             let links = data::input_value("ssAutoLinks").trim().to_string();
             let exempt = data::input_value("ssAutoExempt").trim().to_string();
             let alert = data::select_value("ssAutoAlert");
@@ -1966,12 +2699,18 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         "ss-flag-toggle" => {
             let k = el.map(|e| attr(e, "data-key")).unwrap_or_default();
             let n = el.map(|e| attr(e, "data-name")).unwrap_or_default();
-            let Some(sid) = app.active_server.clone() else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
                 if !srv.get(&k).map(|v| v.is_object()).unwrap_or(false) {
                     srv[&k] = json!({});
                 }
-                let cur = srv.get(&k).and_then(|o| o.get(&n)).and_then(|v| v.as_bool()).unwrap_or(false);
+                let cur = srv
+                    .get(&k)
+                    .and_then(|o| o.get(&n))
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
                 srv[&k][&n] = json!(!cur);
             }
             online::push_server(app, &sid);
@@ -1979,10 +2718,19 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh_layers(app);
         }
         "ss-onboarding-toggle" | "ss-webpage-toggle" => {
-            let keyn = if action == "ss-onboarding-toggle" { "onboarding" } else { "webPage" };
-            let Some(sid) = app.active_server.clone() else { return };
+            let keyn = if action == "ss-onboarding-toggle" {
+                "onboarding"
+            } else {
+                "webPage"
+            };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
-                let cur = srv.get(keyn).and_then(|v| v.as_bool()).unwrap_or(keyn == "onboarding");
+                let cur = srv
+                    .get(keyn)
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(keyn == "onboarding");
                 srv[keyn] = json!(!cur);
             }
             online::push_server(app, &sid);
@@ -1991,8 +2739,14 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         }
         "ss-add-emoji" => {
             let ename = slug(&data::input_value("ssEmojiName"), 20).replace('-', "_");
-            let ch = data::input_value("ssEmojiChar").trim().chars().take(8).collect::<String>();
-            let Some(sid) = app.active_server.clone() else { return };
+            let ch = data::input_value("ssEmojiChar")
+                .trim()
+                .chars()
+                .take(8)
+                .collect::<String>();
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if ename.len() < 2 || ch.is_empty() {
                 app.toast("Enter an emoji name (2+ letters) and an emoji.", "⚠️");
                 return;
@@ -2012,7 +2766,9 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh(app);
         }
         "ss-remove-emoji" => {
-            let Some(sid) = app.active_server.clone() else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
                 if let Some(arr) = srv.get_mut("emojis").and_then(|v| v.as_array_mut()) {
                     arr.retain(|e| e.get("name").and_then(|v| v.as_str()) != Some(id.as_str()));
@@ -2024,8 +2780,14 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         }
         "ss-add-sticker" => {
             let n = slug(&data::input_value("ssStickerName"), 24).replace('-', "_");
-            let ch = data::input_value("ssStickerChar").trim().chars().take(8).collect::<String>();
-            let Some(sid) = app.active_server.clone() else { return };
+            let ch = data::input_value("ssStickerChar")
+                .trim()
+                .chars()
+                .take(8)
+                .collect::<String>();
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if n.len() < 2 || ch.is_empty() {
                 app.toast("Enter a sticker name and emoji.", "⚠️");
                 return;
@@ -2043,7 +2805,9 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh_layers(app);
         }
         "ss-remove-sticker" => {
-            let Some(sid) = app.active_server.clone() else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
                 if let Some(arr) = srv.get_mut("stickers").and_then(|v| v.as_array_mut()) {
                     arr.retain(|e| e.get("name").and_then(|v| v.as_str()) != Some(id.as_str()));
@@ -2054,15 +2818,28 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh_layers(app);
         }
         "ss-add-sound" => {
-            let n = data::input_value("ssSoundName").trim().chars().take(30).collect::<String>();
-            let ch = data::input_value("ssSoundEmoji").trim().chars().take(8).collect::<String>();
-            let Some(sid) = app.active_server.clone() else { return };
+            let n = data::input_value("ssSoundName")
+                .trim()
+                .chars()
+                .take(30)
+                .collect::<String>();
+            let ch = data::input_value("ssSoundEmoji")
+                .trim()
+                .chars()
+                .take(8)
+                .collect::<String>();
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if n.is_empty() {
                 app.toast("Enter a sound name.", "⚠️");
                 return;
             }
-            let kinds = ["ping", "ding", "join", "leave", "crab", "drum", "fanfare", "boom", "sad"];
-            let kind = kinds[(n.len() + n.bytes().map(|b| b as usize).sum::<usize>()) % kinds.len()];
+            let kinds = [
+                "ping", "ding", "join", "leave", "crab", "drum", "fanfare", "boom", "sad",
+            ];
+            let kind =
+                kinds[(n.len() + n.bytes().map(|b| b as usize).sum::<usize>()) % kinds.len()];
             if let Some(srv) = app.state.server_mut(&sid) {
                 if !srv.get("sounds").map(|v| v.is_array()).unwrap_or(false) {
                     srv["sounds"] = json!([]);
@@ -2076,7 +2853,9 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh_layers(app);
         }
         "ss-remove-sound" => {
-            let Some(sid) = app.active_server.clone() else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
                 if let Some(arr) = srv.get_mut("sounds").and_then(|v| v.as_array_mut()) {
                     arr.retain(|e| e.get("name").and_then(|v| v.as_str()) != Some(id.as_str()));
@@ -2087,7 +2866,9 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh_layers(app);
         }
         "ss-toggle-app" => {
-            let Some(sid) = app.active_server.clone() else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if let Some(srv) = app.state.server_mut(&sid) {
                 if !srv.get("apps").map(|v| v.is_array()).unwrap_or(false) {
                     srv["apps"] = json!([]);
@@ -2105,17 +2886,34 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh_layers(app);
         }
         "ss-add-webhook" => {
-            let name = data::input_value("ssHookName").trim().chars().take(60).collect::<String>();
+            let name = data::input_value("ssHookName")
+                .trim()
+                .chars()
+                .take(60)
+                .collect::<String>();
             let chn = data::select_value("ssHookChannel");
-            let Some(sid) = app.active_server.clone() else { return };
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
             if name.is_empty() {
                 app.toast("Enter a webhook name.", "⚠️");
                 return;
             }
-            if !app.state.extra.get("webhooks").map(|v| v.is_object()).unwrap_or(false) {
+            if !app
+                .state
+                .extra
+                .get("webhooks")
+                .map(|v| v.is_object())
+                .unwrap_or(false)
+            {
                 app.state.extra.insert("webhooks".into(), json!({}));
             }
-            if let Some(wh) = app.state.extra.get_mut("webhooks").and_then(|w| w.as_object_mut()) {
+            if let Some(wh) = app
+                .state
+                .extra
+                .get_mut("webhooks")
+                .and_then(|w| w.as_object_mut())
+            {
                 let entry = wh.entry(sid.clone()).or_insert_with(|| json!([]));
                 if let Some(arr) = entry.as_array_mut() {
                     arr.push(json!({"name": name, "channel": chn, "token": format!("wh-{}", short(&data::uid(), 12))}));
@@ -2127,8 +2925,16 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         }
         "ss-remove-webhook" => {
             let idx: usize = id.parse().unwrap_or(9999);
-            let Some(sid) = app.active_server.clone() else { return };
-            if let Some(arr) = app.state.extra.get_mut("webhooks").and_then(|w| w.get_mut(&sid)).and_then(|v| v.as_array_mut()) {
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
+            if let Some(arr) = app
+                .state
+                .extra
+                .get_mut("webhooks")
+                .and_then(|w| w.get_mut(&sid))
+                .and_then(|v| v.as_array_mut())
+            {
                 if idx < arr.len() {
                     arr.remove(idx);
                 }
@@ -2137,9 +2943,17 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh_layers(app);
         }
         "ss-create-template" => {
-            let Some(sid) = app.active_server.clone() else { return };
-            let Some(srv) = app.state.server(&sid).cloned() else { return };
-            let name = srv.get("name").and_then(|v| v.as_str()).unwrap_or("server").to_string();
+            let Some(sid) = app.active_server.clone() else {
+                return;
+            };
+            let Some(srv) = app.state.server(&sid).cloned() else {
+                return;
+            };
+            let name = srv
+                .get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or("server")
+                .to_string();
             let mut snap = srv.clone();
             if let Some(o) = snap.as_object_mut() {
                 o.remove("id");
@@ -2149,10 +2963,21 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                 o.insert("name".into(), json!(name));
             }
             let code = format!("{}-{}", slug(&name, 18), short(&data::uid(), 4));
-            if !app.state.extra.get("templates").map(|v| v.is_object()).unwrap_or(false) {
+            if !app
+                .state
+                .extra
+                .get("templates")
+                .map(|v| v.is_object())
+                .unwrap_or(false)
+            {
                 app.state.extra.insert("templates".into(), json!({}));
             }
-            if let Some(map) = app.state.extra.get_mut("templates").and_then(|t| t.as_object_mut()) {
+            if let Some(map) = app
+                .state
+                .extra
+                .get_mut("templates")
+                .and_then(|t| t.as_object_mut())
+            {
                 map.insert(code.clone(), snap);
             }
             app.save();
@@ -2160,16 +2985,31 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh_layers(app);
         }
         "ss-use-template" => {
-            let Some(t) = app.state.extra.get("templates").and_then(|m| m.get(&id)).cloned() else { return };
+            let Some(t) = app
+                .state
+                .extra
+                .get("templates")
+                .and_then(|m| m.get(&id))
+                .cloned()
+            else {
+                return;
+            };
             let new_id = format!("s-{}", short(&data::uid(), 10));
             let mut srv = t.clone();
-            let name = srv.get("name").and_then(|v| v.as_str()).unwrap_or("Server").to_string();
+            let name = srv
+                .get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or("Server")
+                .to_string();
             if let Some(o) = srv.as_object_mut() {
                 o.insert("id".into(), json!(new_id));
                 o.insert("name".into(), json!(format!("{name} (Copy)")));
                 o.insert("owner".into(), json!("you"));
                 o.insert("members".into(), json!(["you"]));
-                o.insert("invite".into(), json!(format!("tpl-{}", short(&data::uid(), 6))));
+                o.insert(
+                    "invite".into(),
+                    json!(format!("tpl-{}", short(&data::uid(), 6))),
+                );
                 o.insert("boosts".into(), json!(0));
                 o.insert("createdAt".into(), json!(data::now_ms()));
                 // Give channels fresh ids so messages do not collide.
@@ -2182,7 +3022,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                         }
                         if let Some(chs) = cat.get_mut("channels").and_then(|c| c.as_array_mut()) {
                             for ch in chs.iter_mut() {
-                                let old = ch.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                                let old = ch
+                                    .get("id")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or("")
+                                    .to_string();
                                 let nid = format!("c-{}", short(&data::uid(), 8));
                                 if let Some(cho) = ch.as_object_mut() {
                                     cho.insert("id".into(), json!(nid.clone()));
@@ -2192,7 +3036,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                         }
                     }
                 }
-                if let Some(sc) = o.get_mut("sysChannel").and_then(|v| v.as_str()).map(String::from) {
+                if let Some(sc) = o
+                    .get_mut("sysChannel")
+                    .and_then(|v| v.as_str())
+                    .map(String::from)
+                {
                     if let Some((_, n)) = ch_map.iter().find(|(o, _)| o == &sc) {
                         o.insert("sysChannel".into(), json!(n));
                     }
@@ -2207,7 +3055,12 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             app.toast(&format!("Created {name} from template."), "📋");
         }
         "ss-delete-template" => {
-            if let Some(map) = app.state.extra.get_mut("templates").and_then(|t| t.as_object_mut()) {
+            if let Some(map) = app
+                .state
+                .extra
+                .get_mut("templates")
+                .and_then(|t| t.as_object_mut())
+            {
                 map.remove(&id);
             }
             app.save();
@@ -2217,7 +3070,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         // ----- Messages -----
         "send" => send_current(app),
         "reply" => {
-            let mid = if !id.is_empty() { id.clone() } else { msg_id.clone() };
+            let mid = if !id.is_empty() {
+                id.clone()
+            } else {
+                msg_id.clone()
+            };
             app.reply_to = Some(mid);
             app.reply_ping = !app.state.plugin_on("noReplyMention");
             app.editing = None;
@@ -2230,7 +3087,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             data::focus("composer");
         }
         "edit-msg" => {
-            let mid = if !id.is_empty() { id.clone() } else { msg_id.clone() };
+            let mid = if !id.is_empty() {
+                id.clone()
+            } else {
+                msg_id.clone()
+            };
             app.editing = Some(mid);
             app.reply_to = None;
             refresh(app);
@@ -2254,14 +3115,32 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh(app);
         }
         "delete-msg" => {
-            let mid = if !id.is_empty() { id.clone() } else { msg_id.clone() };
-            let cid = if !ch_attr.is_empty() { ch_attr.clone() } else { key().unwrap_or_default() };
+            let mid = if !id.is_empty() {
+                id.clone()
+            } else {
+                msg_id.clone()
+            };
+            let cid = if !ch_attr.is_empty() {
+                ch_attr.clone()
+            } else {
+                key().unwrap_or_default()
+            };
             delete_message(app, &cid, &mid);
         }
         "pin-toggle" => {
-            let mid = if !id.is_empty() { id.clone() } else { msg_id.clone() };
-            let cid = if !ch_attr.is_empty() { ch_attr.clone() } else { key().unwrap_or_default() };
-            let cur = find_msg_value(app, &cid, &mid).and_then(|m| m.get("pinned").and_then(|v| v.as_bool())).unwrap_or(false);
+            let mid = if !id.is_empty() {
+                id.clone()
+            } else {
+                msg_id.clone()
+            };
+            let cid = if !ch_attr.is_empty() {
+                ch_attr.clone()
+            } else {
+                key().unwrap_or_default()
+            };
+            let cur = find_msg_value(app, &cid, &mid)
+                .and_then(|m| m.get("pinned").and_then(|v| v.as_bool()))
+                .unwrap_or(false);
             if online::send_msg_op(app, &cid, json!({"t":"msg.pin","id": mid,"pinned": !cur})) {
                 app.menu = None;
                 return;
@@ -2270,40 +3149,91 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                 m["pinned"] = json!(!cur);
             }
             app.save();
-            app.toast(if cur { "Message unpinned." } else { "Message pinned." }, "📌");
+            app.toast(
+                if cur {
+                    "Message unpinned."
+                } else {
+                    "Message pinned."
+                },
+                "📌",
+            );
             app.menu = None;
             refresh(app);
         }
         "react-open" => {
-            let mid = if !id.is_empty() { id.clone() } else { msg_id.clone() };
+            let mid = if !id.is_empty() {
+                id.clone()
+            } else {
+                msg_id.clone()
+            };
             open_picker_for(app, "react", &mid, "emoji", el);
         }
         "burst-open" => {
-            let mid = if !id.is_empty() { id.clone() } else { msg_id.clone() };
+            let mid = if !id.is_empty() {
+                id.clone()
+            } else {
+                msg_id.clone()
+            };
             open_picker_for(app, "burst", &mid, "emoji", el);
         }
         "react-toggle" => {
-            let cid = if !ch_attr.is_empty() { ch_attr.clone() } else { key().unwrap_or_default() };
-            let mid = if !msg_id.is_empty() { msg_id.clone() } else { id.clone() };
+            let cid = if !ch_attr.is_empty() {
+                ch_attr.clone()
+            } else {
+                key().unwrap_or_default()
+            };
+            let mid = if !msg_id.is_empty() {
+                msg_id.clone()
+            } else {
+                id.clone()
+            };
             toggle_reaction(app, &cid, &mid, &emoji_attr, "reactions");
         }
         "poll-vote" => {
-            let cid = if !ch_attr.is_empty() { ch_attr.clone() } else { key().unwrap_or_default() };
-            let mid = if !msg_id.is_empty() { msg_id.clone() } else { id.clone() };
-            let idx: usize = el.map(|e| attr(e, "data-idx")).unwrap_or_default().parse().unwrap_or(0);
+            let cid = if !ch_attr.is_empty() {
+                ch_attr.clone()
+            } else {
+                key().unwrap_or_default()
+            };
+            let mid = if !msg_id.is_empty() {
+                msg_id.clone()
+            } else {
+                id.clone()
+            };
+            let idx: usize = el
+                .map(|e| attr(e, "data-idx"))
+                .unwrap_or_default()
+                .parse()
+                .unwrap_or(0);
             if online::send_msg_op(app, &cid, json!({"t":"msg.vote","id": mid,"i": idx})) {
                 return;
             }
             if let Some(m) = app.state.msg_mut(&cid, &mid) {
-                let was = m.get("poll").and_then(|p| p.get("answers")).and_then(|a| a.as_array()).and_then(|a| a.get(idx)).and_then(|x| x.get("v")).and_then(|v| v.as_array()).map(|a| a.iter().any(|u| u.as_str() == Some("you"))).unwrap_or(false);
-                if let Some(answers) = m.get_mut("poll").and_then(|p| p.get_mut("answers")).and_then(|a| a.as_array_mut()) {
+                let was = m
+                    .get("poll")
+                    .and_then(|p| p.get("answers"))
+                    .and_then(|a| a.as_array())
+                    .and_then(|a| a.get(idx))
+                    .and_then(|x| x.get("v"))
+                    .and_then(|v| v.as_array())
+                    .map(|a| a.iter().any(|u| u.as_str() == Some("you")))
+                    .unwrap_or(false);
+                if let Some(answers) = m
+                    .get_mut("poll")
+                    .and_then(|p| p.get_mut("answers"))
+                    .and_then(|a| a.as_array_mut())
+                {
                     for a in answers.iter_mut() {
                         if let Some(v) = a.get_mut("v").and_then(|v| v.as_array_mut()) {
                             v.retain(|x| x.as_str() != Some("you"));
                         }
                     }
                     if !was {
-                        if let Some(v) = answers.get_mut(idx).and_then(|a| a.get_mut("v")).and_then(|v| v.as_array_mut()) {
+                        if let Some(v) = answers
+                            .get_mut(idx)
+                            .and_then(|a| a.get_mut("v"))
+                            .and_then(|v| v.as_array_mut())
+                        {
                             v.push(json!("you"));
                         }
                     }
@@ -2323,7 +3253,12 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             let mid = id.clone();
             let Some(cid) = key() else { return };
             let m = find_msg_value(app, &cid, &mid);
-            let title = m.as_ref().and_then(|m| m.get("text").and_then(|v| v.as_str())).map(|t| short(t, 40)).filter(|s| !s.is_empty()).unwrap_or_else(|| "Thread".into());
+            let title = m
+                .as_ref()
+                .and_then(|m| m.get("text").and_then(|v| v.as_str()))
+                .map(|t| short(t, 40))
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| "Thread".into());
             render::ensure_thread(app, &cid, &mid, &title);
             app.thread_open = Some(format!("th:{mid}"));
             app.overlay = None;
@@ -2332,12 +3267,24 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         }
         "open-thread" => {
             let root = id.clone();
-            let parent = if ch_attr.is_empty() { key().unwrap_or_default() } else { ch_attr.clone() };
+            let parent = if ch_attr.is_empty() {
+                key().unwrap_or_default()
+            } else {
+                ch_attr.clone()
+            };
             if root.is_empty() || parent.is_empty() {
                 return;
             }
             let m = find_msg_value(app, &parent, &root);
-            let title = m.as_ref().and_then(|m| m.get("title").and_then(|v| v.as_str()).or_else(|| m.get("text").and_then(|v| v.as_str()))).map(|t| short(t, 40)).unwrap_or_else(|| "Thread".into());
+            let title = m
+                .as_ref()
+                .and_then(|m| {
+                    m.get("title")
+                        .and_then(|v| v.as_str())
+                        .or_else(|| m.get("text").and_then(|v| v.as_str()))
+                })
+                .map(|t| short(t, 40))
+                .unwrap_or_else(|| "Thread".into());
             render::ensure_thread(app, &parent, &root, &title);
             app.thread_open = Some(format!("th:{root}"));
             app.overlay = None;
@@ -2359,13 +3306,25 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh(app);
         }
         "new-thread" => {
-            let ch = if id.is_empty() { key().unwrap_or_default() } else { id.clone() };
+            let ch = if id.is_empty() {
+                key().unwrap_or_default()
+            } else {
+                id.clone()
+            };
             open_modal(app, "new-thread", json!({"ch": ch}));
         }
         "create-thread-post" => {
             let parent = data::input_value("m-ch");
-            let title = data::input_value("m-name").trim().chars().take(100).collect::<String>();
-            let body = data::input_value("m-body").trim().chars().take(4000).collect::<String>();
+            let title = data::input_value("m-name")
+                .trim()
+                .chars()
+                .take(100)
+                .collect::<String>();
+            let body = data::input_value("m-body")
+                .trim()
+                .chars()
+                .take(4000)
+                .collect::<String>();
             let tag = data::select_value("m-tag");
             if title.is_empty() {
                 app.toast("Title is required.", "⚠️");
@@ -2394,7 +3353,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             app.toast("Post created.", "📝");
         }
         "toggle-members" => {
-            let narrow = web_sys::window().and_then(|w| w.inner_width().ok()).and_then(|v| v.as_f64()).unwrap_or(1200.0) <= 1240.0;
+            let narrow = web_sys::window()
+                .and_then(|w| w.inner_width().ok())
+                .and_then(|v| v.as_f64())
+                .unwrap_or(1200.0)
+                <= 1240.0;
             if narrow {
                 app.members_open = true;
                 app.side_open = false;
@@ -2421,15 +3384,27 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh(app);
         }
         "pins" => {
-            app.overlay = if app.overlay == Some(Overlay::Pins) { None } else { Some(Overlay::Pins) };
+            app.overlay = if app.overlay == Some(Overlay::Pins) {
+                None
+            } else {
+                Some(Overlay::Pins)
+            };
             refresh_layers(app);
         }
         "threads" => {
-            app.overlay = if app.overlay == Some(Overlay::Threads) { None } else { Some(Overlay::Threads) };
+            app.overlay = if app.overlay == Some(Overlay::Threads) {
+                None
+            } else {
+                Some(Overlay::Threads)
+            };
             refresh_layers(app);
         }
         "inbox" => {
-            app.overlay = if app.overlay == Some(Overlay::Inbox) { None } else { Some(Overlay::Inbox) };
+            app.overlay = if app.overlay == Some(Overlay::Inbox) {
+                None
+            } else {
+                Some(Overlay::Inbox)
+            };
             refresh_layers(app);
         }
         "inbox-tab" => {
@@ -2461,18 +3436,16 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             app.silent_next = !app.silent_next;
             refresh(app);
         }
-        "picker-open" => {
-            match id.as_str() {
-                "composer" => open_file_picker("uploads", "fileInput", 5_000_000, "uploads"),
-                "sound" => {
-                    data::play_tone("crab");
-                    app.toast("Soundboard: Crab", "🔊");
-                }
-                "gif" => open_picker_for(app, "composer", "", "gif", el),
-                "sticker" => open_picker_for(app, "composer", "", "sticker", el),
-                _ => open_picker_for(app, "composer", "", "emoji", el),
+        "picker-open" => match id.as_str() {
+            "composer" => open_file_picker("uploads", "fileInput", 5_000_000, "uploads"),
+            "sound" => {
+                data::play_tone("crab");
+                app.toast("Soundboard: Crab", "🔊");
             }
-        }
+            "gif" => open_picker_for(app, "composer", "", "gif", el),
+            "sticker" => open_picker_for(app, "composer", "", "sticker", el),
+            _ => open_picker_for(app, "composer", "", "emoji", el),
+        },
         "pk-close" => {
             app.picker = None;
             refresh_layers(app);
@@ -2507,13 +3480,23 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                 app.state.emoji_freq.insert(0, e.clone());
                 app.state.emoji_freq.truncate(24);
             }
-            let mode = app.picker.as_ref().map(|p| p.mode.clone()).unwrap_or_else(|| "composer".into());
-            let target = app.picker.as_ref().map(|p| p.target.clone()).unwrap_or_default();
+            let mode = app
+                .picker
+                .as_ref()
+                .map(|p| p.mode.clone())
+                .unwrap_or_else(|| "composer".into());
+            let target = app
+                .picker
+                .as_ref()
+                .map(|p| p.target.clone())
+                .unwrap_or_default();
             let _ = (name, target.clone());
             if mode == "composer" {
                 let key = app.current_key().unwrap_or_default();
                 let mut draft = app.drafts.get(&key).cloned().unwrap_or_default();
-                if let Some(elc) = data::by_id("composer").and_then(|e| e.dyn_into::<web_sys::HtmlTextAreaElement>().ok()) {
+                if let Some(elc) = data::by_id("composer")
+                    .and_then(|e| e.dyn_into::<web_sys::HtmlTextAreaElement>().ok())
+                {
                     draft = format!("{}{}", elc.value(), e);
                     elc.set_value(&draft);
                 } else {
@@ -2528,7 +3511,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                 data::focus("composer");
             } else {
                 let cid = app.current_key().unwrap_or_default();
-                let kind = if mode == "burst" { "burst" } else { "reactions" };
+                let kind = if mode == "burst" {
+                    "burst"
+                } else {
+                    "reactions"
+                };
                 toggle_reaction(app, &cid, &target, &e, kind);
                 if !shift {
                     app.picker = None;
@@ -2563,7 +3550,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             data::focus("pkSearch");
         }
         "pk-gif-search" => {
-            let q = app.picker.as_ref().map(|p| p.query.clone()).unwrap_or_default();
+            let q = app
+                .picker
+                .as_ref()
+                .map(|p| p.query.clone())
+                .unwrap_or_default();
             if let Some(pk) = app.picker.as_mut() {
                 pk.gif_cat = None;
             }
@@ -2571,15 +3562,27 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         }
         "pk-giffav" => {
             let idx: usize = id.parse().unwrap_or(9999);
-            let in_fav_view = app.picker.as_ref().and_then(|p| p.gif_cat.as_deref()) == Some("__fav");
+            let in_fav_view =
+                app.picker.as_ref().and_then(|p| p.gif_cat.as_deref()) == Some("__fav");
             let gif = if in_fav_view {
                 app.state.gif_favs.get(idx).cloned()
             } else {
-                app.picker.as_ref().and_then(|p| p.gif_list.get(idx).cloned())
+                app.picker
+                    .as_ref()
+                    .and_then(|p| p.gif_list.get(idx).cloned())
             };
             if let Some(g) = gif {
-                let gid = g.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
-                if let Some(pos) = app.state.gif_favs.iter().position(|f| f.get("id").and_then(|v| v.as_str()) == Some(gid.as_str())) {
+                let gid = g
+                    .get("id")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                if let Some(pos) = app
+                    .state
+                    .gif_favs
+                    .iter()
+                    .position(|f| f.get("id").and_then(|v| v.as_str()) == Some(gid.as_str()))
+                {
                     app.state.gif_favs.remove(pos);
                     app.toast("Removed from GIF favorites.", "☆");
                 } else {
@@ -2595,11 +3598,14 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         }
         "pk-gif" => {
             let idx: usize = id.parse().unwrap_or(9999);
-            let in_fav_view = app.picker.as_ref().and_then(|p| p.gif_cat.as_deref()) == Some("__fav");
+            let in_fav_view =
+                app.picker.as_ref().and_then(|p| p.gif_cat.as_deref()) == Some("__fav");
             let gif = if in_fav_view {
                 app.state.gif_favs.get(idx).cloned()
             } else {
-                app.picker.as_ref().and_then(|p| p.gif_list.get(idx).cloned())
+                app.picker
+                    .as_ref()
+                    .and_then(|p| p.gif_list.get(idx).cloned())
             };
             if let Some(g) = gif {
                 let gif_obj = json!({
@@ -2624,7 +3630,10 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         "gif-open" => {
             // Find the offline GIF by id from the library.
             let gifs = offline_gifs(app, "", true);
-            if let Some(g) = gifs.into_iter().find(|g| g.get("id").and_then(|v| v.as_str()) == Some(id.as_str())) {
+            if let Some(g) = gifs
+                .into_iter()
+                .find(|g| g.get("id").and_then(|v| v.as_str()) == Some(id.as_str()))
+            {
                 open_modal(app, "gif-open", json!({"gif": g}));
             }
         }
@@ -2635,21 +3644,53 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                 send_extra(app, json!({"gif": g}));
             }
         }
-        "open-inline-file" | "pick-file" => open_file_picker("uploads", "fileInput", 5_000_000, "uploads"),
+        "open-inline-file" | "pick-file" => {
+            open_file_picker("uploads", "fileInput", 5_000_000, "uploads")
+        }
 
         // ----- Server operations -----
         "new-server" => open_modal(app, "new-server", json!({})),
         "create-server" => create_server(app),
         "create-poll" => create_poll(app),
         "remind" => {
-            let mid = if !id.is_empty() { id.clone() } else { msg_id.clone() };
-            let ch = if !ch_attr.is_empty() { ch_attr.clone() } else { key().unwrap_or_default() };
+            let mid = if !id.is_empty() {
+                id.clone()
+            } else {
+                msg_id.clone()
+            };
+            let ch = if !ch_attr.is_empty() {
+                ch_attr.clone()
+            } else {
+                key().unwrap_or_default()
+            };
             open_modal(app, "remind", json!({"id": mid, "ch": ch}));
         }
         "remind-set" => {
-            let mid = if !id.is_empty() { id.clone() } else { app.modal.as_ref().and_then(|m| m.data.get("id")).and_then(|v| v.as_str()).unwrap_or("").to_string() };
-            let ch = if !ch_attr.is_empty() { ch_attr.clone() } else { app.modal.as_ref().and_then(|m| m.data.get("ch")).and_then(|v| v.as_str()).unwrap_or("").to_string() };
-            let ms: f64 = el.map(|e| attr(e, "data-ms")).unwrap_or_default().parse().unwrap_or(60000.0);
+            let mid = if !id.is_empty() {
+                id.clone()
+            } else {
+                app.modal
+                    .as_ref()
+                    .and_then(|m| m.data.get("id"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string()
+            };
+            let ch = if !ch_attr.is_empty() {
+                ch_attr.clone()
+            } else {
+                app.modal
+                    .as_ref()
+                    .and_then(|m| m.data.get("ch"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string()
+            };
+            let ms: f64 = el
+                .map(|e| attr(e, "data-ms"))
+                .unwrap_or_default()
+                .parse()
+                .unwrap_or(60000.0);
             if mid.is_empty() {
                 app.modal = None;
                 refresh_layers(app);
@@ -2657,7 +3698,8 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             }
             app.state.reminders.retain(|r| {
                 let same = r.get("mid").and_then(|v| v.as_str()) == Some(mid.as_str());
-                let open = !r.get("done").and_then(|v| v.as_bool()).unwrap_or(false) && !r.get("notified").and_then(|v| v.as_bool()).unwrap_or(false);
+                let open = !r.get("done").and_then(|v| v.as_bool()).unwrap_or(false)
+                    && !r.get("notified").and_then(|v| v.as_bool()).unwrap_or(false);
                 !(same && open)
             });
             app.state.reminders.push(json!({"id": format!("rm-{}", short(&data::uid(), 8)), "mid": mid, "ch": ch, "due": data::now_ms() + ms, "done": false, "notified": false}));
@@ -2667,26 +3709,50 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh_layers(app);
         }
         "remind-del" => {
-            app.state.reminders.retain(|r| r.get("id").and_then(|v| v.as_str()) != Some(id.as_str()));
+            app.state
+                .reminders
+                .retain(|r| r.get("id").and_then(|v| v.as_str()) != Some(id.as_str()));
             app.save();
             refresh_layers(app);
         }
         "remind-done" => {
-            if let Some(r) = app.state.reminders.iter_mut().find(|r| r.get("id").and_then(|v| v.as_str()) == Some(id.as_str())) {
+            if let Some(r) = app
+                .state
+                .reminders
+                .iter_mut()
+                .find(|r| r.get("id").and_then(|v| v.as_str()) == Some(id.as_str()))
+            {
                 r["done"] = json!(true);
             }
             app.save();
             refresh_layers(app);
         }
         "join-server" => {
-            let pre = app.modal.as_ref().and_then(|m| m.data.get("code")).and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let data = if pre.is_empty() { json!({}) } else { json!({"code": pre}) };
+            let pre = app
+                .modal
+                .as_ref()
+                .and_then(|m| m.data.get("code"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let data = if pre.is_empty() {
+                json!({})
+            } else {
+                json!({"code": pre})
+            };
             open_modal(app, "join-server", data);
         }
         "join-server-submit" => {
             let mut code = data::input_value("joinCode").trim().to_string();
             if code.is_empty() {
-                code = app.modal.as_ref().and_then(|m| m.data.get("code")).and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+                code = app
+                    .modal
+                    .as_ref()
+                    .and_then(|m| m.data.get("code"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim()
+                    .to_string();
             }
             if code.is_empty() {
                 app.toast("Paste an invite link or code.", "🔗");
@@ -2728,10 +3794,21 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             data::call_js("ccVoiceStop", &[]);
         }
         "vm-play" => {
-            let mid = if !id.is_empty() { id.clone() } else { el.map(|e| attr(e, "data-mid")).unwrap_or_default() };
+            let mid = if !id.is_empty() {
+                id.clone()
+            } else {
+                el.map(|e| attr(e, "data-mid")).unwrap_or_default()
+            };
             let Some(k) = key() else { return };
-            let Some(v) = find_msg_value(app, &k, &mid).and_then(|m| m.get("voice").cloned()) else { return };
-            let url = v.get("url").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            let Some(v) = find_msg_value(app, &k, &mid).and_then(|m| m.get("voice").cloned())
+            else {
+                return;
+            };
+            let url = v
+                .get("url")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string();
             if url.is_empty() {
                 return;
             }
@@ -2748,13 +3825,23 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
                 app.stop_voice_playback();
                 app.voice_playing = Some(mid.clone());
                 app.voice_paused = false;
-                data::call_js("ccVoicePlay", &[JsValue::from_str(&mid), JsValue::from_str(&url), JsValue::from_f64(app.vm_speed)]);
+                data::call_js(
+                    "ccVoicePlay",
+                    &[
+                        JsValue::from_str(&mid),
+                        JsValue::from_str(&url),
+                        JsValue::from_f64(app.vm_speed),
+                    ],
+                );
                 refresh(app);
             }
         }
         "vm-speed" => {
             let rates = [1.0, 1.5, 2.0, 0.5];
-            let idx = rates.iter().position(|r| (r - app.vm_speed).abs() < 0.01).unwrap_or(0);
+            let idx = rates
+                .iter()
+                .position(|r| (r - app.vm_speed).abs() < 0.01)
+                .unwrap_or(0);
             app.vm_speed = rates[(idx + 1) % rates.len()];
             data::call_js("ccVoiceSetRate", &[JsValue::from_f64(app.vm_speed)]);
             refresh(app);
@@ -2762,7 +3849,10 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         "vm-seek" => {
             let mid = attr(el.unwrap(), "data-mid");
             let frac: f64 = attr(el.unwrap(), "data-frac").parse().unwrap_or(0.0);
-            data::call_js("ccVoiceSeek", &[JsValue::from_str(&mid), JsValue::from_f64(frac)]);
+            data::call_js(
+                "ccVoiceSeek",
+                &[JsValue::from_str(&mid), JsValue::from_f64(frac)],
+            );
         }
         "mic-test" => {
             app.mic_test = !app.mic_test;
@@ -2798,8 +3888,16 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             }
         }
         "forward" => {
-            let mid = if !id.is_empty() { id.clone() } else { msg_id.clone() };
-            let ch = if !ch_attr.is_empty() { ch_attr.clone() } else { key().unwrap_or_default() };
+            let mid = if !id.is_empty() {
+                id.clone()
+            } else {
+                msg_id.clone()
+            };
+            let ch = if !ch_attr.is_empty() {
+                ch_attr.clone()
+            } else {
+                key().unwrap_or_default()
+            };
             if !mid.is_empty() && !ch.is_empty() {
                 app.forward_picks.clear();
                 open_modal(app, "forward", json!({"id": mid, "ch": ch}));
@@ -2826,22 +3924,44 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             data::focus("composer");
         }
         "mark-unread" => {
-            let ch = if !ch_attr.is_empty() { ch_attr.clone() } else { key().unwrap_or_default() };
-            let mid = if !id.is_empty() { id.clone() } else { msg_id.clone() };
+            let ch = if !ch_attr.is_empty() {
+                ch_attr.clone()
+            } else {
+                key().unwrap_or_default()
+            };
+            let mid = if !id.is_empty() {
+                id.clone()
+            } else {
+                msg_id.clone()
+            };
             if ch.is_empty() {
                 return;
             }
             let msgs = app.state.msgs(&ch);
-            let pos = msgs.iter().position(|m| m.get("id").and_then(|v| v.as_str()) == Some(mid.as_str())).unwrap_or(0);
+            let pos = msgs
+                .iter()
+                .position(|m| m.get("id").and_then(|v| v.as_str()) == Some(mid.as_str()))
+                .unwrap_or(0);
             if msgs.is_empty() {
                 return;
             }
             let n = (msgs.len() - pos) as u64;
-            let ts = msgs[pos].get("ts").and_then(|v| v.as_f64()).unwrap_or_else(data::now_ms);
-            let first_mid = msgs[pos].get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let ts = msgs[pos]
+                .get("ts")
+                .and_then(|v| v.as_f64())
+                .unwrap_or_else(data::now_ms);
+            let first_mid = msgs[pos]
+                .get("id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
             app.state.unread.insert(ch.clone(), json!(n));
             let info = json!({"mid": first_mid, "ts": ts, "n": n});
-            let entry = app.state.extra.entry("unreadInfo".to_string()).or_insert_with(|| json!({}));
+            let entry = app
+                .state
+                .extra
+                .entry("unreadInfo".to_string())
+                .or_insert_with(|| json!({}));
             if !entry.is_object() {
                 *entry = json!({});
             }
@@ -2854,7 +3974,11 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh(app);
         }
         "mark-read-bar" => {
-            let ch = if !ch_attr.is_empty() { ch_attr.clone() } else { key().unwrap_or_default() };
+            let ch = if !ch_attr.is_empty() {
+                ch_attr.clone()
+            } else {
+                key().unwrap_or_default()
+            };
             clear_unread_bar(app, &ch);
             app.save();
             refresh(app);
@@ -2898,7 +4022,14 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         }
         "al-open" => {
             app.modal = None;
-            app.toast(&format!("{} launched! (Demo preview — no app was opened.)", id), if emoji_attr.is_empty() { "🚀" } else { &emoji_attr });
+            app.toast(
+                &format!("{} launched! (Demo preview — no app was opened.)", id),
+                if emoji_attr.is_empty() {
+                    "🚀"
+                } else {
+                    &emoji_attr
+                },
+            );
             refresh(app);
             refresh_layers(app);
         }
@@ -2912,7 +4043,28 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
         "nav-back" => app.nav_history(-1),
         "nav-forward" => app.nav_history(1),
         "guide-hello" => {
-            let ch = app.cur_server_ref().and_then(|s| s.get("categories")).and_then(|c| c.as_array()).and_then(|cats| cats.iter().flat_map(|c| c.get("channels").and_then(|x| x.as_array()).into_iter().flatten()).find(|c| matches!(c.get("type").and_then(|v| v.as_str()), Some("text") | Some("announcement") | Some("forum"))).and_then(|c| c.get("id")).and_then(|v| v.as_str()).map(String::from));
+            let ch = app
+                .cur_server_ref()
+                .and_then(|s| s.get("categories"))
+                .and_then(|c| c.as_array())
+                .and_then(|cats| {
+                    cats.iter()
+                        .flat_map(|c| {
+                            c.get("channels")
+                                .and_then(|x| x.as_array())
+                                .into_iter()
+                                .flatten()
+                        })
+                        .find(|c| {
+                            matches!(
+                                c.get("type").and_then(|v| v.as_str()),
+                                Some("text") | Some("announcement") | Some("forum")
+                            )
+                        })
+                        .and_then(|c| c.get("id"))
+                        .and_then(|v| v.as_str())
+                        .map(String::from)
+                });
             app.modal = None;
             app.overlay = None;
             if let Some(c) = ch {
@@ -2932,7 +4084,9 @@ pub fn act(app: &mut App, action: &str, el: Option<&web_sys::Element>, shift: bo
             refresh(app);
         }
         other => {
-            web_sys::console::warn_1(&JsValue::from_str(&format!("ChudCord Classic: unhandled action {other}")));
+            web_sys::console::warn_1(&JsValue::from_str(&format!(
+                "ChudCord Classic: unhandled action {other}"
+            )));
         }
     }
 }
@@ -2969,11 +4123,22 @@ fn apply_plugins(app: &App, raw: &str) -> String {
             if word.starts_with("http://") || word.starts_with("https://") {
                 if let Some(q) = word.find('?') {
                     let base = &word[..q];
-                    let params: Vec<&str> = word[q + 1..].split('&').filter(|p| {
-                        let k = p.split('=').next().unwrap_or("");
-                        !(k.starts_with("utm_") || k == "fbclid" || k == "gclid" || k == "si" || k == "igshid")
-                    }).collect();
-                    out.push(if params.is_empty() { base.to_string() } else { format!("{base}?{}", params.join("&")) });
+                    let params: Vec<&str> = word[q + 1..]
+                        .split('&')
+                        .filter(|p| {
+                            let k = p.split('=').next().unwrap_or("");
+                            !(k.starts_with("utm_")
+                                || k == "fbclid"
+                                || k == "gclid"
+                                || k == "si"
+                                || k == "igshid")
+                        })
+                        .collect();
+                    out.push(if params.is_empty() {
+                        base.to_string()
+                    } else {
+                        format!("{base}?{}", params.join("&"))
+                    });
                 } else {
                     out.push(word.to_string());
                 }
@@ -3014,9 +4179,21 @@ fn send_outgoing(app: &mut App, key: &str, text: &str, extra: Option<Value>) {
             let am = srv.get("automod").cloned().unwrap_or(json!({}));
             if am.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false) {
                 let lower = text.to_lowercase();
-                let hit = am.get("words").and_then(|v| v.as_array()).map(|words| words.iter().filter_map(|w| w.as_str()).any(|w| !w.is_empty() && lower.contains(&w.to_lowercase()))).unwrap_or(false);
+                let hit = am
+                    .get("words")
+                    .and_then(|v| v.as_array())
+                    .map(|words| {
+                        words
+                            .iter()
+                            .filter_map(|w| w.as_str())
+                            .any(|w| !w.is_empty() && lower.contains(&w.to_lowercase()))
+                    })
+                    .unwrap_or(false);
                 if hit {
-                    let sname = srv.get("name").and_then(|v| v.as_str()).unwrap_or("this server");
+                    let sname = srv
+                        .get("name")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("this server");
                     let note = json!({"id": data::uid(), "authorId": "you", "ts": data::now_ms(), "text": format!("Your message was blocked by **AutoMod** in **{sname}** because it contains a word this server has blocked. Only you can see this."), "ephemeral": true});
                     app.state.push_msg(key, note);
                     app.drafts.remove(key);
@@ -3042,7 +4219,11 @@ fn send_current(app: &mut App) {
     if let Some(mid) = app.editing.clone() {
         let text = {
             let v = data::input_value("composer");
-            if v.trim().is_empty() { app.drafts.get(&key).cloned().unwrap_or_default() } else { v }
+            if v.trim().is_empty() {
+                app.drafts.get(&key).cloned().unwrap_or_default()
+            } else {
+                v
+            }
         };
         let text = apply_plugins(app, text.trim());
         if text.is_empty() {
@@ -3057,16 +4238,18 @@ fn send_current(app: &mut App) {
     }
     let raw = {
         let v = data::input_value("composer");
-        if v.is_empty() { app.drafts.get(&key).cloned().unwrap_or_default() } else { v }
+        if v.is_empty() {
+            app.drafts.get(&key).cloned().unwrap_or_default()
+        } else {
+            v
+        }
     };
     let raw = raw.trim().to_string();
     if raw.is_empty() && app.uploads.is_empty() {
         return;
     }
-    if raw.starts_with('/') && app.uploads.is_empty() {
-        if handle_command(app, &raw, &key) {
-            return;
-        }
+    if raw.starts_with('/') && app.uploads.is_empty() && handle_command(app, &raw, &key) {
+        return;
     }
     let text = apply_plugins(app, &raw);
     if text.chars().count() > 6000 {
@@ -3133,7 +4316,10 @@ fn handle_command(app: &mut App, raw: &str, key: &str) -> bool {
                 app.toast(&format!("Theme set to {rest}."), "🎨");
                 refresh(app);
             } else {
-                app.toast("Usage: /theme <theme name>. Open Settings → Appearance to preview themes.", "🎨");
+                app.toast(
+                    "Usage: /theme <theme name>. Open Settings → Appearance to preview themes.",
+                    "🎨",
+                );
             }
             true
         }
@@ -3151,12 +4337,14 @@ fn save_edit(app: &mut App, cid: &str, mid: &str, text: &str) {
         return;
     }
     if app.state.plugin_on("messageLogger") {
-        let old = find_msg_value(app, cid, mid).and_then(|m| m.get("text").and_then(|v| v.as_str()).map(String::from));
+        let old = find_msg_value(app, cid, mid)
+            .and_then(|m| m.get("text").and_then(|v| v.as_str()).map(String::from));
         if let Some(m) = app.state.msg_mut(cid, mid) {
             if !m.get("history").map(|v| v.is_array()).unwrap_or(false) {
                 m["history"] = json!([]);
             }
-            if let (Some(old), Some(h)) = (old, m.get_mut("history").and_then(|v| v.as_array_mut())) {
+            if let (Some(old), Some(h)) = (old, m.get_mut("history").and_then(|v| v.as_array_mut()))
+            {
                 h.push(json!({"text": old, "at": data::now_ms()}));
             }
         }
@@ -3175,23 +4363,46 @@ fn delete_message(app: &mut App, cid: &str, mid: &str) {
         app.menu = None;
         return;
     }
-    let mine = find_msg_value(app, cid, mid).map(|m| is_msg_mine(&m)).unwrap_or(false);
+    let mine = find_msg_value(app, cid, mid)
+        .map(|m| is_msg_mine(&m))
+        .unwrap_or(false);
     let keep_logger = app.state.plugin_on("messageLogger") && !mine;
     let mut removed_text: Option<String> = None;
-    if let Some(list) = app.state.messages.get_mut(cid).and_then(|v| v.as_array_mut()) {
+    if let Some(list) = app
+        .state
+        .messages
+        .get_mut(cid)
+        .and_then(|v| v.as_array_mut())
+    {
         if keep_logger {
-            if let Some(m) = list.iter_mut().find(|m| m.get("id").and_then(|v| v.as_str()) == Some(mid)) {
+            if let Some(m) = list
+                .iter_mut()
+                .find(|m| m.get("id").and_then(|v| v.as_str()) == Some(mid))
+            {
                 m["deleted"] = json!(true);
             }
-        } else if let Some(pos) = list.iter().position(|m| m.get("id").and_then(|v| v.as_str()) == Some(mid)) {
-            removed_text = list[pos].get("text").and_then(|v| v.as_str()).map(|s| short(s, 60));
+        } else if let Some(pos) = list
+            .iter()
+            .position(|m| m.get("id").and_then(|v| v.as_str()) == Some(mid))
+        {
+            removed_text = list[pos]
+                .get("text")
+                .and_then(|v| v.as_str())
+                .map(|s| short(s, 60));
             list.remove(pos);
         }
     }
     let _ = removed_text;
     app.menu = None;
     app.save();
-    app.toast(if keep_logger { "Message deleted (kept visible by MessageLogger)." } else { "Message deleted." }, "🗑️");
+    app.toast(
+        if keep_logger {
+            "Message deleted (kept visible by MessageLogger)."
+        } else {
+            "Message deleted."
+        },
+        "🗑️",
+    );
     refresh(app);
 }
 
@@ -3199,15 +4410,25 @@ fn toggle_reaction(app: &mut App, cid: &str, mid: &str, emoji: &str, kind: &str)
     if emoji.is_empty() || mid.is_empty() {
         return;
     }
-    if online::send_msg_op(app, cid, json!({"t":"msg.react","id": mid,"kind": if kind == "burst" { "burst" } else { "reactions" },"emoji": emoji,"on": true})) {
+    if online::send_msg_op(
+        app,
+        cid,
+        json!({"t":"msg.react","id": mid,"kind": if kind == "burst" { "burst" } else { "reactions" },"emoji": emoji,"on": true}),
+    ) {
         return;
     }
-    let Some(m) = app.state.msg_mut(cid, mid) else { return };
+    let Some(m) = app.state.msg_mut(cid, mid) else {
+        return;
+    };
     if !m.get(kind).map(|v| v.is_object()).unwrap_or(false) {
         m[kind] = json!({});
     }
     if let Some(bag) = m.get_mut(kind).and_then(|v| v.as_object_mut()) {
-        let mut list: Vec<Value> = bag.get(emoji).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        let mut list: Vec<Value> = bag
+            .get(emoji)
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default();
         if let Some(pos) = list.iter().position(|x| x.as_str() == Some("you")) {
             list.remove(pos);
             if list.is_empty() {
@@ -3238,19 +4459,48 @@ fn send_extra(app: &mut App, extra: Value) {
 // Picker + GIFs
 // ---------------------------------------------------------------------------
 
-fn open_picker_for(app: &mut App, mode: &str, target: &str, tab: &str, el: Option<&web_sys::Element>) {
+fn open_picker_for(
+    app: &mut App,
+    mode: &str,
+    target: &str,
+    tab: &str,
+    el: Option<&web_sys::Element>,
+) {
     let mut x = 72.0;
     let mut y = 280.0;
     if let Some(e) = el {
         let r = e.get_bounding_client_rect();
-        let win_w = web_sys::window().and_then(|w| w.inner_width().ok()).and_then(|v| v.as_f64()).unwrap_or(1200.0);
-        let win_h = web_sys::window().and_then(|w| w.inner_height().ok()).and_then(|v| v.as_f64()).unwrap_or(800.0);
+        let win_w = web_sys::window()
+            .and_then(|w| w.inner_width().ok())
+            .and_then(|v| v.as_f64())
+            .unwrap_or(1200.0);
+        let win_h = web_sys::window()
+            .and_then(|w| w.inner_height().ok())
+            .and_then(|v| v.as_f64())
+            .unwrap_or(800.0);
         let width = 430.0_f64.min(win_w - 16.0);
         let height = 430.0_f64.min(win_h - 16.0);
         x = (r.left() + r.width() / 2.0 - width / 2.0).clamp(8.0, (win_w - width - 8.0).max(8.0));
-        y = if r.top() - height - 8.0 > 8.0 { r.top() - height - 8.0 } else { (r.bottom() + 8.0).min(win_h - height - 8.0).max(8.0) };
+        y = if r.top() - height - 8.0 > 8.0 {
+            r.top() - height - 8.0
+        } else {
+            (r.bottom() + 8.0).min(win_h - height - 8.0).max(8.0)
+        };
     }
-    app.picker = Some(Picker { mode: mode.to_string(), target: target.to_string(), tab: tab.to_string(), query: String::new(), gif_cat: None, gif_list: Vec::new(), gif_loading: false, gif_error: String::new(), gif_source: String::new(), x, y, collapsed: Default::default() });
+    app.picker = Some(Picker {
+        mode: mode.to_string(),
+        target: target.to_string(),
+        tab: tab.to_string(),
+        query: String::new(),
+        gif_cat: None,
+        gif_list: Vec::new(),
+        gif_loading: false,
+        gif_error: String::new(),
+        gif_source: String::new(),
+        x,
+        y,
+        collapsed: Default::default(),
+    });
     app.menu = None;
     refresh_layers(app);
     data::focus("pkSearch");
@@ -3266,7 +4516,10 @@ fn offline_gifs(_app: &App, query: &str, trending: bool) -> Vec<Value> {
         let base_h = c.get("h").and_then(|v| v.as_f64()).unwrap_or(0.0) as u32;
         for (i, v) in variants.iter().enumerate() {
             let label = format!("{}{}", cq.to_uppercase(), v.to_uppercase());
-            if !q.is_empty() && !label.to_lowercase().contains(&q) && !cq.to_lowercase().contains(&q) {
+            if !q.is_empty()
+                && !label.to_lowercase().contains(&q)
+                && !cq.to_lowercase().contains(&q)
+            {
                 continue;
             }
             let h = (base_h + (i as u32) * 23) % 360;
@@ -3298,30 +4551,58 @@ fn start_gif_search(app: &mut App, query: String, cat: Option<String>) {
         return;
     }
     refresh_layers(app);
-    data::call_js("ccFetchGifs", &[JsValue::from_str(&q), JsValue::from_bool(trending)]);
+    data::call_js(
+        "ccFetchGifs",
+        &[JsValue::from_str(&q), JsValue::from_bool(trending)],
+    );
 }
 
 pub fn on_gif_result(app: &mut App, payload: &str) {
-    let Ok(v) = serde_json::from_str::<Value>(payload) else { return };
-    let source = v.get("source").and_then(|s| s.as_str()).unwrap_or("offline").to_string();
-    let list: Vec<Value> = v.get("list").and_then(|l| l.as_array()).cloned().unwrap_or_default();
-    let Some(pk) = app.picker.as_mut() else { return };
+    let Ok(v) = serde_json::from_str::<Value>(payload) else {
+        return;
+    };
+    let source = v
+        .get("source")
+        .and_then(|s| s.as_str())
+        .unwrap_or("offline")
+        .to_string();
+    let list: Vec<Value> = v
+        .get("list")
+        .and_then(|l| l.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let Some(pk) = app.picker.as_mut() else {
+        return;
+    };
     if pk.tab != "gif" {
         return;
     }
     pk.gif_loading = false;
     if !list.is_empty() {
-        let live: Vec<Value> = list.into_iter().filter(|g| g.get("url").and_then(|u| u.as_str()).map(|u| !u.is_empty()).unwrap_or(false)).map(|mut g| {
-            let label = g.get("label").and_then(|v| v.as_str()).unwrap_or("GIF").to_string();
-            let hue = (label.len() * 47 + 120) % 360;
-            if let Some(o) = g.as_object_mut() {
-                o.insert("emo".into(), json!("🎞️"));
-                o.insert("h".into(), json!(hue));
-                o.entry("url".to_string()).or_insert(json!(""));
-                o.entry("prev".to_string()).or_insert(json!(""));
-            }
-            g
-        }).collect();
+        let live: Vec<Value> = list
+            .into_iter()
+            .filter(|g| {
+                g.get("url")
+                    .and_then(|u| u.as_str())
+                    .map(|u| !u.is_empty())
+                    .unwrap_or(false)
+            })
+            .map(|mut g| {
+                let label = g
+                    .get("label")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("GIF")
+                    .to_string();
+                let hue = (label.len() * 47 + 120) % 360;
+                if let Some(o) = g.as_object_mut() {
+                    o.insert("emo".into(), json!("🎞️"));
+                    o.insert("h".into(), json!(hue));
+                    o.entry("url".to_string()).or_insert(json!(""));
+                    o.entry("prev".to_string()).or_insert(json!(""));
+                }
+                g
+            })
+            .collect();
         if !live.is_empty() {
             pk.gif_list = live;
             pk.gif_source = source;
@@ -3362,14 +4643,30 @@ pub fn on_context(app: &mut App, target: web_sys::Element, x: f64, y: f64) -> bo
         let uid = attr(&dm_el, "data-id");
         let mut items = user_menu_items(app, &uid);
         let pinned = app.state.pinned_ch.contains(&format!("dm:{uid}"));
-        items.push(mi(if pinned { "Unpin DM" } else { "Pin DM" }, "pin", "pin-channel-toggle", &[("data-id", &format!("dm:{uid}"))]));
-        items.push(danger(mi("Close DM", "x", "close-dm", &[("data-id", &uid)])));
+        items.push(mi(
+            if pinned { "Unpin DM" } else { "Pin DM" },
+            "pin",
+            "pin-channel-toggle",
+            &[("data-id", &format!("dm:{uid}"))],
+        ));
+        items.push(danger(mi(
+            "Close DM",
+            "x",
+            "close-dm",
+            &[("data-id", &uid)],
+        )));
         app.menu = Some(super::Menu { x, y, items });
         refresh_layers(app);
         return true;
     }
     // Server header?
-    if target.closest("#serverHead").ok().flatten().is_some() || target.closest("[data-ctx=\"server\"]").ok().flatten().is_some() {
+    if target.closest("#serverHead").ok().flatten().is_some()
+        || target
+            .closest("[data-ctx=\"server\"]")
+            .ok()
+            .flatten()
+            .is_some()
+    {
         if let Some(sid) = app.active_server.clone() {
             let items = server_menu_items(&sid);
             app.menu = Some(super::Menu { x, y, items });
@@ -3381,11 +4678,26 @@ pub fn on_context(app: &mut App, target: web_sys::Element, x: f64, y: f64) -> bo
     if let Ok(Some(cat_el)) = target.closest(".cat[data-id]") {
         let cid = attr(&cat_el, "data-id");
         let items = vec![
-            mi("Create Channel", "plus", "new-channel", &[("data-id", &cid)]),
-            mi("Collapse/Expand", "chevDown", "toggle-cat", &[("data-id", &cid)]),
+            mi(
+                "Create Channel",
+                "plus",
+                "new-channel",
+                &[("data-id", &cid)],
+            ),
+            mi(
+                "Collapse/Expand",
+                "chevDown",
+                "toggle-cat",
+                &[("data-id", &cid)],
+            ),
         ];
         let mut items = items;
-        items.push(danger(mi("Delete Category", "trash", "delete-category", &[("data-id", &cid)])));
+        items.push(danger(mi(
+            "Delete Category",
+            "trash",
+            "delete-category",
+            &[("data-id", &cid)],
+        )));
         app.menu = Some(super::Menu { x, y, items });
         refresh_layers(app);
         return true;
@@ -3406,8 +4718,17 @@ pub fn on_context(app: &mut App, target: web_sys::Element, x: f64, y: f64) -> bo
 fn message_menu_items(app: &App, ch: &str, mid: &str) -> Option<Vec<MenuItem>> {
     let m = find_msg_value(app, ch, mid)?;
     let mine = is_msg_mine(&m);
-    let author = m.get("authorId").or_else(|| m.get("author_id")).and_then(|v| v.as_str()).unwrap_or("you").to_string();
-    let text = m.get("text").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let author = m
+        .get("authorId")
+        .or_else(|| m.get("author_id"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("you")
+        .to_string();
+    let text = m
+        .get("text")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
     let pinned = m.get("pinned").and_then(|v| v.as_bool()).unwrap_or(false);
     let attrs: Vec<(&str, &str)> = vec![("data-id", mid), ("data-ch", ch)];
     let mut items = vec![
@@ -3419,16 +4740,44 @@ fn message_menu_items(app: &App, ch: &str, mid: &str) -> Option<Vec<MenuItem>> {
     if mine {
         items.push(mi("Edit Message", "edit", "edit-msg", &attrs));
     }
-    items.push(mi(if pinned { "Unpin Message" } else { "Pin Message" }, "pin", "pin-toggle", &attrs));
+    items.push(mi(
+        if pinned {
+            "Unpin Message"
+        } else {
+            "Pin Message"
+        },
+        "pin",
+        "pin-toggle",
+        &attrs,
+    ));
     items.push(mi("Create Thread", "thread", "thread-from-msg", &attrs));
     items.push(mi("Remind Me", "clock", "remind", &attrs));
     if !text.is_empty() {
-        items.push(mi("Copy Text", "copy", "copy-text", &[("data-text", &text)]));
+        items.push(mi(
+            "Copy Text",
+            "copy",
+            "copy-text",
+            &[("data-text", &text)],
+        ));
     }
-    items.push(mi("Copy Message ID", "id", "copy-text", &[("data-text", mid)]));
+    items.push(mi(
+        "Copy Message ID",
+        "id",
+        "copy-text",
+        &[("data-text", mid)],
+    ));
     items.push(mi("Mark Unread", "mail", "mark-unread", &attrs));
-    items.push(mi("View Profile", "user", "profile", &[("data-id", &author)]));
-    let owner = app.active_server.as_deref().map(|s| server_owner(app, s)).unwrap_or(false);
+    items.push(mi(
+        "View Profile",
+        "user",
+        "profile",
+        &[("data-id", &author)],
+    ));
+    let owner = app
+        .active_server
+        .as_deref()
+        .map(|s| server_owner(app, s))
+        .unwrap_or(false);
     if mine || owner {
         items.push(danger(mi("Delete Message", "trash", "delete-msg", &attrs)));
     }
@@ -3444,19 +4793,53 @@ fn channel_menu_items(app: &App, cid: &str) -> Option<Vec<MenuItem>> {
         return None;
     };
     let cname = ch.get("name").and_then(|v| v.as_str()).unwrap_or("channel");
-    let muted = app.state.muted.get(cid).and_then(|v| v.as_bool()).unwrap_or(false);
+    let muted = app
+        .state
+        .muted
+        .get(cid)
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
     let pinned = app.state.pinned_ch.iter().any(|x| x == cid);
     let mut items = vec![
         mi("Open Channel", "hash", "open-channel", &[("data-id", cid)]),
         mi("Edit Channel", "gear", "edit-channel", &[("data-id", cid)]),
         mi("Create Thread", "thread", "new-thread", &[("data-id", cid)]),
-        mi(if pinned { "Unpin Channel" } else { "Pin Channel" }, "pin", "pin-channel-toggle", &[("data-id", cid)]),
-        mi(if muted { "Unmute Channel" } else { "Mute Channel" }, if muted { "bell" } else { "bellOff" }, "toggle-mute", &[("data-id", cid)]),
-        mi("Copy Channel Name", "copy", "copy-text", &[("data-text", cname)]),
+        mi(
+            if pinned {
+                "Unpin Channel"
+            } else {
+                "Pin Channel"
+            },
+            "pin",
+            "pin-channel-toggle",
+            &[("data-id", cid)],
+        ),
+        mi(
+            if muted {
+                "Unmute Channel"
+            } else {
+                "Mute Channel"
+            },
+            if muted { "bell" } else { "bellOff" },
+            "toggle-mute",
+            &[("data-id", cid)],
+        ),
+        mi(
+            "Copy Channel Name",
+            "copy",
+            "copy-text",
+            &[("data-text", cname)],
+        ),
         mi("Mark as Unread", "mail", "mark-unread", &[("data-ch", cid)]),
     ];
-    if server_owner(app, app.active_server.as_deref().unwrap_or("")) || app.active_server.is_some() {
-        items.push(danger(mi("Delete Channel", "trash", "delete-channel", &[("data-id", cid)])));
+    if server_owner(app, app.active_server.as_deref().unwrap_or("")) || app.active_server.is_some()
+    {
+        items.push(danger(mi(
+            "Delete Channel",
+            "trash",
+            "delete-channel",
+            &[("data-id", cid)],
+        )));
     }
     Some(items)
 }
@@ -3464,7 +4847,12 @@ fn channel_menu_items(app: &App, cid: &str) -> Option<Vec<MenuItem>> {
 fn server_menu_items(sid: &str) -> Vec<MenuItem> {
     vec![
         mi("Invite People", "invite", "invite", &[("data-id", sid)]),
-        mi("Server Settings", "gear", "server-settings", &[("data-id", sid)]),
+        mi(
+            "Server Settings",
+            "gear",
+            "server-settings",
+            &[("data-id", sid)],
+        ),
         mi("Create Channel", "plus", "new-channel", &[("data-id", "")]),
         mi("Create Category", "folder", "new-category", &[]),
         mi("Create Role", "shield", "new-role", &[]),
@@ -3483,12 +4871,22 @@ fn user_menu_items(app: &App, uid: &str) -> Vec<MenuItem> {
         mi("Message", "chat", "open-dm", &[("data-id", uid)]),
     ];
     if app.state.friends.contains(&uid.to_string()) {
-        items.push(mi("Remove Friend", "x", "friend-remove", &[("data-id", uid)]));
+        items.push(mi(
+            "Remove Friend",
+            "x",
+            "friend-remove",
+            &[("data-id", uid)],
+        ));
     } else {
         items.push(mi("Add Friend", "plus", "friend-add", &[("data-id", uid)]));
     }
     items.push(mi("Edit Note", "edit", "edit-note", &[("data-id", uid)]));
-    items.push(mi("Copy User ID", "copy", "copy-text", &[("data-text", uid)]));
+    items.push(mi(
+        "Copy User ID",
+        "copy",
+        "copy-text",
+        &[("data-text", uid)],
+    ));
     if app.state.blocked.contains(&uid.to_string()) {
         items.push(mi("Unblock", "check", "unblock", &[("data-id", uid)]));
     } else {
@@ -3509,7 +4907,12 @@ fn friend_add(app: &mut App, uid: &str) {
         app.toast("You're already friends with that user!", "✅");
         return;
     }
-    if app.state.pending.iter().any(|p| p.get("id").and_then(|v| v.as_str()) == Some(uid)) {
+    if app
+        .state
+        .pending
+        .iter()
+        .any(|p| p.get("id").and_then(|v| v.as_str()) == Some(uid))
+    {
         app.toast("You already have a pending request with this user.", "📮");
         return;
     }
@@ -3528,7 +4931,10 @@ fn friend_add(app: &mut App, uid: &str) {
     }
     app.state.pending.push(json!({"id": uid, "dir": "out"}));
     app.save();
-    app.toast(&format!("Friend request sent to {}.", app.user_name(uid)), "📮");
+    app.toast(
+        &format!("Friend request sent to {}.", app.user_name(uid)),
+        "📮",
+    );
     refresh(app);
 }
 
@@ -3538,34 +4944,57 @@ fn friend_add(app: &mut App, uid: &str) {
 
 /// Give every category and channel a fresh id so two servers never share channel keys.
 fn unique_cats(cats: Value, suf: &str) -> Value {
-    let Some(arr) = cats.as_array() else { return cats };
-    Value::Array(arr.iter().enumerate().map(|(ci, c)| {
-        let mut cat = c.clone();
-        cat["id"] = json!(format!("cat-{}-{}", ci + 1, suf));
-        if let Some(chs) = c.get("channels").and_then(|v| v.as_array()) {
-            let list: Vec<Value> = chs.iter().enumerate().map(|(i, ch)| {
-                let mut chn = ch.clone();
-                let base = ch.get("id").and_then(|v| v.as_str()).unwrap_or("ch");
-                chn["id"] = json!(format!("{}-{}-{}", base, i + 1, suf));
-                chn
-            }).collect();
-            cat["channels"] = Value::Array(list);
-        }
-        cat
-    }).collect())
+    let Some(arr) = cats.as_array() else {
+        return cats;
+    };
+    Value::Array(
+        arr.iter()
+            .enumerate()
+            .map(|(ci, c)| {
+                let mut cat = c.clone();
+                cat["id"] = json!(format!("cat-{}-{}", ci + 1, suf));
+                if let Some(chs) = c.get("channels").and_then(|v| v.as_array()) {
+                    let list: Vec<Value> = chs
+                        .iter()
+                        .enumerate()
+                        .map(|(i, ch)| {
+                            let mut chn = ch.clone();
+                            let base = ch.get("id").and_then(|v| v.as_str()).unwrap_or("ch");
+                            chn["id"] = json!(format!("{}-{}-{}", base, i + 1, suf));
+                            chn
+                        })
+                        .collect();
+                    cat["channels"] = Value::Array(list);
+                }
+                cat
+            })
+            .collect(),
+    )
 }
 
 fn create_server(app: &mut App) {
-    let name = data::input_value("m-name").trim().chars().take(100).collect::<String>();
+    let name = data::input_value("m-name")
+        .trim()
+        .chars()
+        .take(100)
+        .collect::<String>();
     if name.is_empty() {
         app.toast("Server name is required.", "⚠️");
         return;
     }
-    let icon = data::input_value("m-icon").trim().chars().take(8).collect::<String>();
+    let icon = data::input_value("m-icon")
+        .trim()
+        .chars()
+        .take(8)
+        .collect::<String>();
     let template = data::select_value("m-template");
     let sid = format!("s-{}", short(&data::uid(), 10));
     let (cats, roles, emojis, desc) = server_template(&template);
-    let tag = format!("{}{}", sid.rsplit('-').next().unwrap_or("x"), short(&data::uid(), 2));
+    let tag = format!(
+        "{}{}",
+        sid.rsplit('-').next().unwrap_or("x"),
+        short(&data::uid(), 2)
+    );
     let cats = unique_cats(cats, &tag);
     let srv = json!({
         "id": sid, "name": name, "icon": if icon.is_empty() { "🦀".to_string() } else { icon }, "color": "#5865f2",
@@ -3576,7 +5005,17 @@ fn create_server(app: &mut App) {
         "invite": format!("inv-{}", short(&data::uid(), 6)), "rules": ["Be kind to each other.", "No spam."], "bans": [], "boostLog": []
     });
     // Fix sys channel to an actual channel id from the template.
-    let sys_id = srv.get("categories").and_then(|c| c.as_array()).and_then(|a| a.first()).and_then(|c| c.get("channels")).and_then(|c| c.as_array()).and_then(|a| a.first()).and_then(|ch| ch.get("id")).and_then(|v| v.as_str()).map(String::from).unwrap_or_default();
+    let sys_id = srv
+        .get("categories")
+        .and_then(|c| c.as_array())
+        .and_then(|a| a.first())
+        .and_then(|c| c.get("channels"))
+        .and_then(|c| c.as_array())
+        .and_then(|a| a.first())
+        .and_then(|ch| ch.get("id"))
+        .and_then(|v| v.as_str())
+        .map(String::from)
+        .unwrap_or_default();
     let mut srv = srv;
     srv["sysChannel"] = json!(sys_id);
     let welcome_id = sys_id.clone();
@@ -3614,7 +5053,9 @@ fn server_template(template: &str) -> (Value, Value, Value, String) {
                 {"id": "text", "name": "Community", "channels": [ch("general", "general", "text", "Talk about anything."), ch("introductions", "introductions", "text", "Introduce yourself!"), ch("forum", "community-forum", "forum", "Share posts and start discussions.")]},
                 {"id": "voice", "name": "Voice", "channels": [ch("lounge", "Lounge", "voice", "Hang out and talk."), ch("stage", "Town Hall", "stage", "Community talks and events.")]}
             ]),
-            roles, emojis, "A community server with rules, announcements, a forum and a stage.".into(),
+            roles,
+            emojis,
+            "A community server with rules, announcements, a forum and a stage.".into(),
         ),
         "gaming" => (
             json!([
@@ -3622,7 +5063,9 @@ fn server_template(template: &str) -> (Value, Value, Value, String) {
                 {"id": "text", "name": "Gaming", "channels": [ch("general", "general", "text", "Talk games and hang out."), ch("lfg", "looking-for-group", "text", "Find people to play with."), ch("clips", "clips-and-highlights", "text", "Post your best plays.")]},
                 {"id": "voice", "name": "Voice", "channels": [ch("lounge", "Game Night", "voice", "Squad voice chat."), ch("duo", "Duo Queue", "voice", "Ranked duo.")]}
             ]),
-            roles, emojis, "A gaming server with LFG, clips and voice channels.".into(),
+            roles,
+            emojis,
+            "A gaming server with LFG, clips and voice channels.".into(),
         ),
         "study" => (
             json!([
@@ -3630,7 +5073,9 @@ fn server_template(template: &str) -> (Value, Value, Value, String) {
                 {"id": "text", "name": "Study", "channels": [ch("general", "general", "text", "Say hi and share goals."), ch("notes", "notes-and-resources", "text", "Share notes and links."), ch("questions", "questions", "forum", "Ask for help with a subject.")]},
                 {"id": "voice", "name": "Focus Rooms", "channels": [ch("focus", "Focus Room", "voice", "Silent Pomodoro focus room."), ch("group", "Group Study", "voice", "Study together.")]}
             ]),
-            roles, emojis, "A study group with focus rooms and a questions forum.".into(),
+            roles,
+            emojis,
+            "A study group with focus rooms and a questions forum.".into(),
         ),
         "art" => (
             json!([
@@ -3638,32 +5083,46 @@ fn server_template(template: &str) -> (Value, Value, Value, String) {
                 {"id": "text", "name": "Art", "channels": [ch("general", "general", "text", "Chat about art."), ch("showcase", "showcase", "forum", "Post your art with a tag."), ch("feedback", "feedback", "text", "Ask for friendly feedback.")]},
                 {"id": "voice", "name": "Voice", "channels": [ch("lounge", "Art Lounge", "voice", "Draw together.")]}
             ]),
-            roles, emojis, "An art server with a forum showcase and challenges.".into(),
+            roles,
+            emojis,
+            "An art server with a forum showcase and challenges.".into(),
         ),
         _ => (
             json!([
                 {"id": "text", "name": "Text Channels", "channels": [ch("general", "general", "text", "Talk about anything.")]},
                 {"id": "voice", "name": "Voice Channels", "channels": [ch("lounge", "Voice Lounge", "voice", "Hang out and talk.")]}
             ]),
-            roles, emojis, "A fresh server ready for your friends.".into(),
+            roles,
+            emojis,
+            "A fresh server ready for your friends.".into(),
         ),
     }
 }
 
 fn create_channel(app: &mut App) {
-    let Some(sid) = app.active_server.clone() else { return };
+    let Some(sid) = app.active_server.clone() else {
+        return;
+    };
     let name = slug(&data::input_value("m-name"), 32);
     if name.is_empty() {
         app.toast("Channel name is required.", "⚠️");
         return;
     }
     let ctype = data::select_value("m-type");
-    let ctype = if ctype.is_empty() { "text".into() } else { ctype };
+    let ctype = if ctype.is_empty() {
+        "text".into()
+    } else {
+        ctype
+    };
     let cat_id = data::select_value("m-cat");
     let new_id = format!("c-{}", short(&data::uid(), 10));
     let mut ch = json!({"id": new_id, "name": name, "type": ctype, "topic": ""});
     if ctype == "announcement" || ctype == "rules" {
-        ch["topic"] = json!(if ctype == "rules" { "Server rules." } else { "Announcements." });
+        ch["topic"] = json!(if ctype == "rules" {
+            "Server rules."
+        } else {
+            "Announcements."
+        });
     }
     if ctype == "forum" {
         ch["tags"] = json!(["general", "help", "showcase"]);
@@ -3679,11 +5138,23 @@ fn create_channel(app: &mut App) {
             if cats.is_empty() {
                 cats.push(json!({"id": "cat-text", "name": if ctype == "voice" || ctype == "stage" { "Voice Channels" } else { "Text Channels" }, "channels": []}));
             }
-            let idx = cats.iter().position(|c| c.get("id").and_then(|v| v.as_str()) == Some(cat_id.as_str())).unwrap_or_else(|| {
-                if ctype == "voice" || ctype == "stage" {
-                    cats.iter().position(|c| c.get("name").and_then(|v| v.as_str()).map(|n| n.to_lowercase().contains("voice")).unwrap_or(false)).unwrap_or(0)
-                } else { 0 }
-            });
+            let idx = cats
+                .iter()
+                .position(|c| c.get("id").and_then(|v| v.as_str()) == Some(cat_id.as_str()))
+                .unwrap_or_else(|| {
+                    if ctype == "voice" || ctype == "stage" {
+                        cats.iter()
+                            .position(|c| {
+                                c.get("name")
+                                    .and_then(|v| v.as_str())
+                                    .map(|n| n.to_lowercase().contains("voice"))
+                                    .unwrap_or(false)
+                            })
+                            .unwrap_or(0)
+                    } else {
+                        0
+                    }
+                });
             if let Some(cat) = cats.get_mut(idx) {
                 if !cat.get("channels").map(|v| v.is_array()).unwrap_or(false) {
                     cat["channels"] = json!([]);
@@ -3724,8 +5195,28 @@ fn create_discover_server(app: &mut App, sid: &str, name: &str, emoji: &str, des
         "sounds": [{"name": "ding", "emoji": "🔔", "kind": "ding"}], "invite": format!("{}-{}", slug(name, 12), short(&data::uid(), 4)),
         "rules": ["Be kind.", "Follow the channel topic."], "bans": [], "boostLog": []
     });
-    let first_ch = srv.get("categories").and_then(|c| c.as_array()).and_then(|a| a.first()).and_then(|c| c.get("channels")).and_then(|c| c.as_array()).and_then(|a| a.first()).and_then(|ch| ch.get("id")).and_then(|v| v.as_str()).unwrap_or("general").to_string();
-    let gen_ch = srv.get("categories").and_then(|c| c.as_array()).and_then(|a| a.get(1)).and_then(|c| c.get("channels")).and_then(|c| c.as_array()).and_then(|a| a.first()).and_then(|ch| ch.get("id")).and_then(|v| v.as_str()).unwrap_or("general").to_string();
+    let first_ch = srv
+        .get("categories")
+        .and_then(|c| c.as_array())
+        .and_then(|a| a.first())
+        .and_then(|c| c.get("channels"))
+        .and_then(|c| c.as_array())
+        .and_then(|a| a.first())
+        .and_then(|ch| ch.get("id"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("general")
+        .to_string();
+    let gen_ch = srv
+        .get("categories")
+        .and_then(|c| c.as_array())
+        .and_then(|a| a.get(1))
+        .and_then(|c| c.get("channels"))
+        .and_then(|c| c.as_array())
+        .and_then(|a| a.first())
+        .and_then(|ch| ch.get("id"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("general")
+        .to_string();
     srv["sysChannel"] = json!(first_ch);
     app.state.servers.push(srv);
     app.state.order.push(json!(sid));
@@ -3735,7 +5226,9 @@ fn create_discover_server(app: &mut App, sid: &str, name: &str, emoji: &str, des
         {"id": data::uid(), "authorId": "you", "ts": data::now_ms() - 300000.0, "text": format!("Welcome to **{name}**! 🎉 This is your demo community.")},
         {"id": data::uid(), "authorId": "you", "ts": data::now_ms() - 120000.0, "text": "Say hi in chat, or start a thread in the forum!"}
     ]));
-    app.state.last_channel.insert(sid.to_string(), json!(gen_ch));
+    app.state
+        .last_channel
+        .insert(sid.to_string(), json!(gen_ch));
     online::create_remote_server(app, sid);
     app.save();
 }
@@ -3755,7 +5248,13 @@ fn run_confirmed(app: &mut App, act_name: &str, id: &str) {
     match act_name {
         "reset-settings" => reset_settings(app),
         "leave-server" => {
-            let name = app.state.server(id).and_then(|s| s.get("name")).and_then(|v| v.as_str()).unwrap_or("the server").to_string();
+            let name = app
+                .state
+                .server(id)
+                .and_then(|s| s.get("name"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("the server")
+                .to_string();
             if app.online.connected && app.online.remote_servers.contains(id) {
                 online::leave_remote_server(app, id);
             }
@@ -3765,7 +5264,13 @@ fn run_confirmed(app: &mut App, act_name: &str, id: &str) {
             refresh(app);
         }
         "delete-server" => {
-            let name = app.state.server(id).and_then(|s| s.get("name")).and_then(|v| v.as_str()).unwrap_or("the server").to_string();
+            let name = app
+                .state
+                .server(id)
+                .and_then(|s| s.get("name"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("the server")
+                .to_string();
             if app.online.connected && app.online.remote_servers.contains(id) {
                 online::delete_remote_server(app, id);
             }
@@ -3775,7 +5280,13 @@ fn run_confirmed(app: &mut App, act_name: &str, id: &str) {
             refresh(app);
         }
         "delete-channel" => {
-            let cname = app.state.channel(id).and_then(|c| c.get("name")).and_then(|v| v.as_str()).unwrap_or("channel").to_string();
+            let cname = app
+                .state
+                .channel(id)
+                .and_then(|c| c.get("name"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("channel")
+                .to_string();
             if let Some(srv) = app.state.server_mut(sid.as_str()) {
                 if let Some(cats) = srv.get_mut("categories").and_then(|c| c.as_array_mut()) {
                     for cat in cats.iter_mut() {
@@ -3821,7 +5332,10 @@ fn run_confirmed(app: &mut App, act_name: &str, id: &str) {
             let mut removed_ids: Vec<String> = Vec::new();
             if let Some(srv) = app.state.server_mut(sid.as_str()) {
                 if let Some(cats) = srv.get_mut("categories").and_then(|c| c.as_array_mut()) {
-                    if let Some(pos) = cats.iter().position(|c| c.get("id").and_then(|v| v.as_str()) == Some(id)) {
+                    if let Some(pos) = cats
+                        .iter()
+                        .position(|c| c.get("id").and_then(|v| v.as_str()) == Some(id))
+                    {
                         let cat = cats.remove(pos);
                         if let Some(chs) = cat.get("channels").and_then(|c| c.as_array()) {
                             for ch in chs {
@@ -3837,7 +5351,12 @@ fn run_confirmed(app: &mut App, act_name: &str, id: &str) {
                 app.state.messages.remove(cid);
                 app.state.unread.remove(cid);
             }
-            if app.active_channel.as_deref().map(|c| removed_ids.iter().any(|r| r == c)).unwrap_or(false) {
+            if app
+                .active_channel
+                .as_deref()
+                .map(|c| removed_ids.iter().any(|r| r == c))
+                .unwrap_or(false)
+            {
                 app.active_channel = app.state.active_channel_for(&sid);
             }
             online::push_server(app, &sid);
@@ -3866,7 +5385,12 @@ fn run_confirmed(app: &mut App, act_name: &str, id: &str) {
 fn remove_server_local(app: &mut App, sid: &str) {
     if let Some(srv) = app.state.server(sid).cloned() {
         if let Some(cats) = srv.get("categories").and_then(|c| c.as_array()) {
-            for ch in cats.iter().flat_map(|c| c.get("channels").and_then(|x| x.as_array()).into_iter().flatten()) {
+            for ch in cats.iter().flat_map(|c| {
+                c.get("channels")
+                    .and_then(|x| x.as_array())
+                    .into_iter()
+                    .flatten()
+            }) {
                 if let Some(cid) = ch.get("id").and_then(|v| v.as_str()) {
                     app.state.messages.remove(cid);
                     app.state.unread.remove(cid);
@@ -3877,7 +5401,9 @@ fn remove_server_local(app: &mut App, sid: &str) {
             }
         }
     }
-    app.state.servers.retain(|s| s.get("id").and_then(|v| v.as_str()) != Some(sid));
+    app.state
+        .servers
+        .retain(|s| s.get("id").and_then(|v| v.as_str()) != Some(sid));
     app.state.order.retain(|x| x.as_str() != Some(sid));
     for f in app.state.folders.iter_mut() {
         if let Some(arr) = f.get_mut("servers").and_then(|v| v.as_array_mut()) {
@@ -3963,13 +5489,23 @@ fn rnd(n: usize) -> usize {
 fn pick_idx(list: &str, start: usize) -> String {
     let a = data::arr(list);
     if a.len() <= start {
-        return a.first().and_then(|x| x.get(0)).and_then(|v| v.as_str()).unwrap_or("none").to_string();
+        return a
+            .first()
+            .and_then(|x| x.get(0))
+            .and_then(|v| v.as_str())
+            .unwrap_or("none")
+            .to_string();
     }
     let i = start + rnd(a.len() - start);
-    a[i].get(0).and_then(|v| v.as_str()).unwrap_or("none").to_string()
+    a[i].get(0)
+        .and_then(|v| v.as_str())
+        .unwrap_or("none")
+        .to_string()
 }
 
-const NAME_COLORS: &[&str] = &["#ffffff", "#3ba55d", "#3b82f6", "#8b5cf6", "#eb459e", "#ed4245", "#f0b232", "#f0743e"];
+const NAME_COLORS: &[&str] = &[
+    "#ffffff", "#3ba55d", "#3b82f6", "#8b5cf6", "#eb459e", "#ed4245", "#f0b232", "#f0743e",
+];
 
 fn random_name_colors() -> (String, String) {
     let i = rnd(NAME_COLORS.len());
@@ -3985,7 +5521,9 @@ fn stp_save_games(app: &mut App, st: Value) {
 }
 
 fn stp_pick(app: &mut App, id: &str) {
-    let Some(kind) = app.studio_pick.clone() else { return };
+    let Some(kind) = app.studio_pick.clone() else {
+        return;
+    };
     match kind.as_str() {
         "name" => {
             if let Some(f) = id.strip_prefix("font:") {
@@ -3993,7 +5531,10 @@ fn stp_pick(app: &mut App, id: &str) {
             } else if let Some(fx) = id.strip_prefix("fx:") {
                 app.state.set_cfg(&["profile", "nameEffect"], json!(fx));
             } else if let Some(c) = id.strip_prefix("col:") {
-                let i = NAME_COLORS.iter().position(|x| x.eq_ignore_ascii_case(c)).unwrap_or(0);
+                let i = NAME_COLORS
+                    .iter()
+                    .position(|x| x.eq_ignore_ascii_case(c))
+                    .unwrap_or(0);
                 let c2 = pages::STUDIO_COLOR_PALETTE[(i + 4) % pages::STUDIO_COLOR_PALETTE.len()];
                 app.state.set_cfg(&["profile", "nameC1"], json!(c));
                 app.state.set_cfg(&["profile", "nameC2"], json!(c2));
@@ -4018,7 +5559,15 @@ fn stp_pick(app: &mut App, id: &str) {
         "games" => {
             if let Some(g) = id.strip_prefix("game:") {
                 let mut st = pages::studio_data(app);
-                let mut games: Vec<String> = st.get("games").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+                let mut games: Vec<String> = st
+                    .get("games")
+                    .and_then(|v| v.as_array())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|x| x.as_str().map(String::from))
+                            .collect()
+                    })
+                    .unwrap_or_default();
                 if let Some(pos) = games.iter().position(|x| x.eq_ignore_ascii_case(g)) {
                     games.remove(pos);
                 } else {
@@ -4038,7 +5587,9 @@ fn stp_pick(app: &mut App, id: &str) {
 }
 
 fn stp_surprise(app: &mut App) {
-    let Some(kind) = app.studio_pick.clone() else { return };
+    let Some(kind) = app.studio_pick.clone() else {
+        return;
+    };
     match kind.as_str() {
         "name" => {
             let f = pick_idx("NAME_FONTS", 1);
@@ -4108,7 +5659,8 @@ fn st_surprise(app: &mut App) {
     let (_, tp, ts) = pages::STUDIO_THEME_PRESETS[i];
     app.state.set_cfg(&["profile", "decoration"], json!(deco));
     app.state.set_cfg(&["profile", "frame"], json!(frame));
-    app.state.set_cfg(&["profile", "profileEffect"], json!(effect));
+    app.state
+        .set_cfg(&["profile", "profileEffect"], json!(effect));
     app.state.set_cfg(&["profile", "nameFont"], json!(nf));
     app.state.set_cfg(&["profile", "nameEffect"], json!(nx));
     app.state.set_cfg(&["profile", "nameC1"], json!(c1));
@@ -4127,18 +5679,48 @@ fn save_studio(app: &mut App, st: &Value) {
 }
 
 fn boost_level(boosts: u64) -> u64 {
-    if boosts >= 14 { 3 } else if boosts >= 7 { 2 } else if boosts >= 2 { 1 } else { 0 }
+    if boosts >= 14 {
+        3
+    } else if boosts >= 7 {
+        2
+    } else if boosts >= 2 {
+        1
+    } else {
+        0
+    }
 }
 
 fn boost_avail(app: &App, sid: &str) -> u64 {
-    app.state.extra.get("boostAvail").and_then(|v| v.get(sid)).and_then(|v| v.as_u64()).unwrap_or_else(|| app.state.server(sid).and_then(|s| s.get("boostAvail")).and_then(|v| v.as_u64()).unwrap_or(2))
+    app.state
+        .extra
+        .get("boostAvail")
+        .and_then(|v| v.get(sid))
+        .and_then(|v| v.as_u64())
+        .unwrap_or_else(|| {
+            app.state
+                .server(sid)
+                .and_then(|s| s.get("boostAvail"))
+                .and_then(|v| v.as_u64())
+                .unwrap_or(2)
+        })
 }
 
 fn set_boost_avail(app: &mut App, sid: &str, n: u64) {
-    if !app.state.extra.get("boostAvail").map(|v| v.is_object()).unwrap_or(false) {
+    if !app
+        .state
+        .extra
+        .get("boostAvail")
+        .map(|v| v.is_object())
+        .unwrap_or(false)
+    {
         app.state.extra.insert("boostAvail".into(), json!({}));
     }
-    if let Some(map) = app.state.extra.get_mut("boostAvail").and_then(|v| v.as_object_mut()) {
+    if let Some(map) = app
+        .state
+        .extra
+        .get_mut("boostAvail")
+        .and_then(|v| v.as_object_mut())
+    {
         map.insert(sid.to_string(), json!(n));
     }
 }
@@ -4148,10 +5730,18 @@ fn set_boost_avail(app: &mut App, sid: &str, n: u64) {
 // ---------------------------------------------------------------------------
 
 pub fn create_poll(app: &mut App) {
-    let question = data::input_value("m-name").trim().chars().take(200).collect::<String>();
+    let question = data::input_value("m-name")
+        .trim()
+        .chars()
+        .take(200)
+        .collect::<String>();
     let mut answers: Vec<Value> = Vec::new();
     for oid in ["m-o1", "m-o2", "m-o3", "m-o4"] {
-        let v = data::input_value(oid).trim().chars().take(80).collect::<String>();
+        let v = data::input_value(oid)
+            .trim()
+            .chars()
+            .take(80)
+            .collect::<String>();
         if !v.is_empty() {
             answers.push(json!({"t": v, "e": "", "v": []}));
         }
@@ -4195,17 +5785,29 @@ pub fn on_input(app: &mut App, target: web_sys::Element) {
     }
     if id == "pkSearch" {
         let val = input_el_value(&target);
-        let tab = app.picker.as_ref().map(|p| p.tab.clone()).unwrap_or_default();
+        let tab = app
+            .picker
+            .as_ref()
+            .map(|p| p.tab.clone())
+            .unwrap_or_default();
         if let Some(pk) = app.picker.as_mut() {
             pk.query = val;
         }
         if tab == "gif" {
             // GIF search runs on Enter or after a short pause.
-            let q = app.picker.as_ref().map(|p| p.query.clone()).unwrap_or_default();
+            let q = app
+                .picker
+                .as_ref()
+                .map(|p| p.query.clone())
+                .unwrap_or_default();
             spawn_local(async move {
                 sleep_ms(450).await;
                 super::with_app(|a| {
-                    let still = a.picker.as_ref().map(|p| p.tab == "gif" && p.query == q && p.gif_cat.is_none()).unwrap_or(false);
+                    let still = a
+                        .picker
+                        .as_ref()
+                        .map(|p| p.tab == "gif" && p.query == q && p.gif_cat.is_none())
+                        .unwrap_or(false);
                     if still && !q.trim().is_empty() {
                         start_gif_search(a, q.clone(), None);
                     }
@@ -4225,28 +5827,64 @@ pub fn on_input(app: &mut App, target: web_sys::Element) {
         return;
     }
     if id == "ssTag" {
-        let clean: String = input_el_value(&target).to_uppercase().chars().filter(|c| c.is_ascii_alphanumeric()).take(4).collect();
+        let clean: String = input_el_value(&target)
+            .to_uppercase()
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric())
+            .take(4)
+            .collect();
         if let Some(inp) = target.dyn_ref::<web_sys::HtmlInputElement>() {
             if inp.value() != clean {
                 inp.set_value(&clean);
             }
         }
         if let Some(sid) = app.active_server.clone() {
-            let boosts = app.state.server(&sid).and_then(|s| s.get("boosts")).and_then(|v| v.as_u64()).unwrap_or(0);
+            let boosts = app
+                .state
+                .server(&sid)
+                .and_then(|s| s.get("boosts"))
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0);
             if boosts < pages::TAG_BOOST_NEED {
                 return;
             }
-            let old = app.state.server(&sid).and_then(|s| s.get("tag")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let old = app
+                .state
+                .server(&sid)
+                .and_then(|s| s.get("tag"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
             if old != clean {
                 if let Some(srv) = app.state.server_mut(&sid) {
                     srv["tag"] = json!(clean);
                 }
                 app.save();
             }
-            let icon = app.state.server(&sid).and_then(|s| s.get("tagIcon")).and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let name = app.state.server(&sid).and_then(|s| s.get("name")).and_then(|v| v.as_str()).unwrap_or("Server").to_string();
-            if let Some(el) = doc().and_then(|d| d.query_selector(".ss-tag-preview .srv-card-name").ok().flatten()) {
-                el.set_inner_html(&format!("<b>{}</b>{}", data::esc(&name), pages::tag_pill_html(&clean, &icon)));
+            let icon = app
+                .state
+                .server(&sid)
+                .and_then(|s| s.get("tagIcon"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let name = app
+                .state
+                .server(&sid)
+                .and_then(|s| s.get("name"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("Server")
+                .to_string();
+            if let Some(el) = doc().and_then(|d| {
+                d.query_selector(".ss-tag-preview .srv-card-name")
+                    .ok()
+                    .flatten()
+            }) {
+                el.set_inner_html(&format!(
+                    "<b>{}</b>{}",
+                    data::esc(&name),
+                    pages::tag_pill_html(&clean, &icon)
+                ));
             }
         }
         return;
@@ -4263,9 +5901,7 @@ pub fn on_input(app: &mut App, target: web_sys::Element) {
         // Search runs when pressing Enter or the Search button.
         return;
     }
-    if id == "discoverSearch" || id == "shopSearch" || id == "badgeSearch" {
-        return;
-    }
+    if id == "discoverSearch" || id == "shopSearch" || id == "badgeSearch" {}
 }
 
 async fn sleep_ms(ms: u32) {
@@ -4289,7 +5925,11 @@ pub fn on_change(app: &mut App, target: web_sys::Element) {
         let mut st = pages::studio_data(app);
         if let Some(k) = path.strip_prefix("favoriteGame") {
             let _ = k;
-            st["favoriteGame"] = json!(input_el_value(&target).trim().chars().take(40).collect::<String>());
+            st["favoriteGame"] = json!(input_el_value(&target)
+                .trim()
+                .chars()
+                .take(40)
+                .collect::<String>());
             save_studio(app, &st);
             refresh_layers(app);
         }
@@ -4297,9 +5937,19 @@ pub fn on_change(app: &mut App, target: web_sys::Element) {
     }
     if change == "ss-tag" {
         if let Some(sid) = app.active_server.clone() {
-            let boosts = app.state.server(&sid).and_then(|s| s.get("boosts")).and_then(|v| v.as_u64()).unwrap_or(0);
+            let boosts = app
+                .state
+                .server(&sid)
+                .and_then(|s| s.get("boosts"))
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0);
             if boosts >= pages::TAG_BOOST_NEED {
-                let clean: String = input_el_value(&target).to_uppercase().chars().filter(|c| c.is_ascii_alphanumeric()).take(4).collect();
+                let clean: String = input_el_value(&target)
+                    .to_uppercase()
+                    .chars()
+                    .filter(|c| c.is_ascii_alphanumeric())
+                    .take(4)
+                    .collect();
                 if let Some(srv) = app.state.server_mut(&sid) {
                     srv["tag"] = json!(clean);
                 }
@@ -4323,14 +5973,24 @@ pub fn on_change(app: &mut App, target: web_sys::Element) {
                     v = "You".into();
                 }
             } else if path == "profile.username" {
-                v = v.to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '.').take(32).collect();
+                v = v
+                    .to_lowercase()
+                    .chars()
+                    .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '.')
+                    .take(32)
+                    .collect();
                 if v.is_empty() {
                     v = "you".into();
                 }
             } else if path == "profile.pronouns" {
                 v = short(&v, 40);
             } else if path == "profile.clan" {
-                v = v.to_uppercase().chars().filter(|c| c.is_ascii_alphanumeric()).take(4).collect();
+                v = v
+                    .to_uppercase()
+                    .chars()
+                    .filter(|c| c.is_ascii_alphanumeric())
+                    .take(4)
+                    .collect();
             } else if path == "profile.customEmoji" {
                 v = short(&v, 8);
             } else if path == "profile.customText" {
@@ -4404,7 +6064,9 @@ pub fn on_key(app: &mut App, ev: &web_sys::KeyboardEvent) -> bool {
         }
         return false;
     }
-    let target = ev.target().and_then(|t| t.dyn_into::<web_sys::Element>().ok());
+    let target = ev
+        .target()
+        .and_then(|t| t.dyn_into::<web_sys::Element>().ok());
     let target_id = target.as_ref().map(|t| t.id()).unwrap_or_default();
     if (ev.ctrl_key() || ev.meta_key()) && key.eq_ignore_ascii_case("k") {
         open_modal(app, "quick-switch", json!({}));
@@ -4419,7 +6081,11 @@ pub fn on_key(app: &mut App, ev: &web_sys::KeyboardEvent) -> bool {
             return true;
         }
         if target_id == "pkSearch" {
-            let tab = app.picker.as_ref().map(|p| p.tab.clone()).unwrap_or_default();
+            let tab = app
+                .picker
+                .as_ref()
+                .map(|p| p.tab.clone())
+                .unwrap_or_default();
             app.picker = app.picker.clone();
             if tab == "gif" {
                 let q = target.as_ref().map(input_el_value).unwrap_or_default();
@@ -4429,25 +6095,45 @@ pub fn on_key(app: &mut App, ev: &web_sys::KeyboardEvent) -> bool {
             return true;
         }
         if target_id == "channelSearchInput" {
-            app.search_query = target.as_ref().map(input_el_value).unwrap_or_default().trim().to_string();
+            app.search_query = target
+                .as_ref()
+                .map(input_el_value)
+                .unwrap_or_default()
+                .trim()
+                .to_string();
             app.overlay = Some(Overlay::Search);
             refresh(app);
             return true;
         }
         if target_id == "discoverSearch" {
-            app.discover_query = target.as_ref().map(input_el_value).unwrap_or_default().trim().to_string();
+            app.discover_query = target
+                .as_ref()
+                .map(input_el_value)
+                .unwrap_or_default()
+                .trim()
+                .to_string();
             refresh_layers(app);
             return true;
         }
         if target_id == "shopSearch" {
-            app.shop_query = target.as_ref().map(input_el_value).unwrap_or_default().trim().to_string();
+            app.shop_query = target
+                .as_ref()
+                .map(input_el_value)
+                .unwrap_or_default()
+                .trim()
+                .to_string();
             app.shop_tab = "browse".into();
             app.shop_page = 0;
             refresh_layers(app);
             return true;
         }
         if target_id == "badgeSearch" {
-            app.badges_query = target.as_ref().map(input_el_value).unwrap_or_default().trim().to_string();
+            app.badges_query = target
+                .as_ref()
+                .map(input_el_value)
+                .unwrap_or_default()
+                .trim()
+                .to_string();
             refresh_layers(app);
             return true;
         }
@@ -4464,7 +6150,10 @@ pub fn on_key(app: &mut App, ev: &web_sys::KeyboardEvent) -> bool {
         // Let the slash typed in the composer stay; hint commands.
         let cur = data::input_value("composer");
         if cur.is_empty() {
-            app.toast("Type /poll, /gif [query], /me, /shrug, /spoiler or /help.", "💡");
+            app.toast(
+                "Type /poll, /gif [query], /me, /shrug, /spoiler or /help.",
+                "💡",
+            );
         }
     }
     false
@@ -4481,17 +6170,33 @@ fn open_file_picker(scope: &str, input_id: &str, max_bytes: u32, mode: &str) {
         let payload = if let Some(s) = res.as_string() {
             s
         } else {
-            serde_wasm_bindgen::from_value::<Value>(res).map(|v| v.to_string()).unwrap_or_else(|_| "{}".into())
+            serde_wasm_bindgen::from_value::<Value>(res)
+                .map(|v| v.to_string())
+                .unwrap_or_else(|_| "{}".into())
         };
         super::cc_file_cb(scope.clone(), payload);
     });
-    let func = if mode == "text" { "ccReadText" } else if mode == "uploads" { "ccReadUploads" } else { "ccReadFile" };
+    let func = if mode == "text" {
+        "ccReadText"
+    } else if mode == "uploads" {
+        "ccReadUploads"
+    } else {
+        "ccReadFile"
+    };
     let args: Vec<JsValue> = if mode == "text" {
-        vec![JsValue::from_str(&input_id), JsValue::from_f64(max_bytes as f64), cb]
+        vec![
+            JsValue::from_str(&input_id),
+            JsValue::from_f64(max_bytes as f64),
+            cb,
+        ]
     } else if mode == "uploads" {
         vec![cb, JsValue::from_f64(max_bytes as f64)]
     } else {
-        vec![JsValue::from_str(&input_id), JsValue::from_f64(max_bytes as f64), cb]
+        vec![
+            JsValue::from_str(&input_id),
+            JsValue::from_f64(max_bytes as f64),
+            cb,
+        ]
     };
     let global = js_sys::global();
     if let Ok(f) = js_sys::Reflect::get(&global, &JsValue::from_str(func)) {
@@ -4527,14 +6232,32 @@ pub fn on_file_result(app: &mut App, scope: &str, payload: &str) {
                 app.toast("You can attach up to 10 files at once.", "⚠️");
                 break;
             }
-            let name = item.get("name").and_then(|v| v.as_str()).unwrap_or("file").chars().take(80).collect::<String>();
-            let atype = item.get("type").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let name = item
+                .get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or("file")
+                .chars()
+                .take(80)
+                .collect::<String>();
+            let atype = item
+                .get("type")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
             let size = item.get("size").and_then(|v| v.as_f64()).unwrap_or(0.0);
-            app.uploads.push(json!({"name": name, "type": atype, "size": size, "url": url, "spoiler": false}));
+            app.uploads.push(
+                json!({"name": name, "type": atype, "size": size, "url": url, "spoiler": false}),
+            );
             added += 1;
         }
         if added > 0 {
-            app.toast(&format!("Attached {added} file{}.", if added == 1 { "" } else { "s" }), "📎");
+            app.toast(
+                &format!(
+                    "Attached {added} file{}.",
+                    if added == 1 { "" } else { "s" }
+                ),
+                "📎",
+            );
             refresh(app);
             data::focus("composer");
         }
@@ -4572,9 +6295,14 @@ pub fn on_file_result(app: &mut App, scope: &str, payload: &str) {
                 Err(e) => app.toast(&format!("That backup is not valid JSON: {e}"), "⚠️"),
                 Ok(parsed) => {
                     // Accept the old single-file export ({app, state}) and a plain saved state.
-                    let wrapped = parsed.get("app").and_then(|x| x.as_str()) == Some("rustcord-web")
+                    let wrapped = parsed.get("app").and_then(|x| x.as_str())
+                        == Some("rustcord-web")
                         && parsed.get("state").map(|x| x.is_object()).unwrap_or(false);
-                    let mut s = if wrapped { parsed.get("state").cloned().unwrap_or(Value::Null) } else { parsed };
+                    let mut s = if wrapped {
+                        parsed.get("state").cloned().unwrap_or(Value::Null)
+                    } else {
+                        parsed
+                    };
                     if wrapped {
                         if let Some(o) = s.as_object_mut() {
                             o.insert("v".into(), json!(2));
@@ -4640,7 +6368,12 @@ fn clear_unread_bar(app: &mut App, ch: &str) {
     }
     app.new_bar.remove(ch);
     app.state.clear_unread(ch);
-    if let Some(o) = app.state.extra.get_mut("unreadInfo").and_then(|v| v.as_object_mut()) {
+    if let Some(o) = app
+        .state
+        .extra
+        .get_mut("unreadInfo")
+        .and_then(|v| v.as_object_mut())
+    {
         o.remove(ch);
     }
 }
@@ -4650,14 +6383,26 @@ fn forward_send(app: &mut App) {
     if picks.is_empty() {
         return;
     }
-    let extra_text = data::input_value("fwText").trim().chars().take(500).collect::<String>();
+    let extra_text = data::input_value("fwText")
+        .trim()
+        .chars()
+        .take(500)
+        .collect::<String>();
     let (mid, ch) = app
         .modal
         .as_ref()
         .map(|m| {
             (
-                m.data.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-                m.data.get("ch").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                m.data
+                    .get("id")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                m.data
+                    .get("ch")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
             )
         })
         .unwrap_or_default();
@@ -4668,7 +6413,12 @@ fn forward_send(app: &mut App) {
         refresh(app);
         return;
     };
-    let author = m.get("authorId").or_else(|| m.get("author_id")).and_then(|v| v.as_str()).unwrap_or("you").to_string();
+    let author = m
+        .get("authorId")
+        .or_else(|| m.get("author_id"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("you")
+        .to_string();
     let mut fwd = json!({
         "id": mid,
         "chId": ch,
@@ -4697,22 +6447,38 @@ fn forward_send(app: &mut App) {
     app.forward_picks.clear();
     app.modal = None;
     app.save();
-    app.toast(&format!("Message forwarded to {sent} place{}.", if sent == 1 { "" } else { "s" }), "↪️");
+    app.toast(
+        &format!(
+            "Message forwarded to {sent} place{}.",
+            if sent == 1 { "" } else { "s" }
+        ),
+        "↪️",
+    );
     refresh(app);
 }
 
 /// Callback from the JS voice helpers (`ccVoiceStart`, `ccVoicePlay`, `ccMicTest`).
 pub fn on_voice_result(app: &mut App, payload: &str) {
-    let Ok(v) = serde_json::from_str::<Value>(payload) else { return };
+    let Ok(v) = serde_json::from_str::<Value>(payload) else {
+        return;
+    };
     match v.get("type").and_then(|x| x.as_str()).unwrap_or("") {
         "error" => {
-            let msg = v.get("msg").and_then(|x| x.as_str()).unwrap_or("Voice message failed.").to_string();
+            let msg = v
+                .get("msg")
+                .and_then(|x| x.as_str())
+                .unwrap_or("Voice message failed.")
+                .to_string();
             app.rec_key.clear();
             app.toast(&msg, "⚠️");
             refresh(app);
         }
         "recorded" => {
-            let url = v.get("url").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            let url = v
+                .get("url")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string();
             let dur = v.get("dur").and_then(|x| x.as_f64()).unwrap_or(0.0);
             let wave = v.get("wave").cloned().unwrap_or(json!([]));
             let key = std::mem::take(&mut app.rec_key);
@@ -4725,7 +6491,12 @@ pub fn on_voice_result(app: &mut App, payload: &str) {
                 refresh(app);
                 return;
             }
-            send_outgoing(app, &key, "", Some(json!({"voice": {"url": url, "dur": dur, "wave": wave}})));
+            send_outgoing(
+                app,
+                &key,
+                "",
+                Some(json!({"voice": {"url": url, "dur": dur, "wave": wave}})),
+            );
             app.toast("Voice message sent.", "🎤");
             refresh(app);
         }
@@ -4735,7 +6506,11 @@ pub fn on_voice_result(app: &mut App, payload: &str) {
             refresh(app);
         }
         "mic-error" => {
-            let msg = v.get("msg").and_then(|x| x.as_str()).unwrap_or("Microphone error.").to_string();
+            let msg = v
+                .get("msg")
+                .and_then(|x| x.as_str())
+                .unwrap_or("Microphone error.")
+                .to_string();
             app.mic_test = false;
             app.toast(&msg, "⚠️");
             refresh_layers(app);
@@ -4752,7 +6527,11 @@ pub fn on_voice_result(app: &mut App, payload: &str) {
         "call-mic-error" => {
             app.voice.announce_mic = false;
             if app.voice.channel.is_some() {
-                let msg = v.get("msg").and_then(|x| x.as_str()).unwrap_or("The microphone could not be started. You are muted.").to_string();
+                let msg = v
+                    .get("msg")
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("The microphone could not be started. You are muted.")
+                    .to_string();
                 app.voice.muted = true;
                 app.toast(&msg, "⚠️");
                 refresh(app);
@@ -4773,7 +6552,11 @@ pub fn on_voice_result(app: &mut App, payload: &str) {
         }
         "screen-error" => {
             app.voice.pending.clear();
-            let msg = v.get("msg").and_then(|x| x.as_str()).unwrap_or("Screen share could not start.").to_string();
+            let msg = v
+                .get("msg")
+                .and_then(|x| x.as_str())
+                .unwrap_or("Screen share could not start.")
+                .to_string();
             app.toast(&msg, "⚠️");
             refresh(app);
         }
@@ -4812,9 +6595,13 @@ fn byte_to_utf16(s: &str, bi: usize) -> usize {
 
 /// Show the markdown toolbar above the composer while text is selected.
 pub fn update_format_bar(_app: &mut App) {
-    let Some(host) = data::by_id("fmtBarHost") else { return };
+    let Some(host) = data::by_id("fmtBarHost") else {
+        return;
+    };
     let Some(d) = doc() else { return };
-    let ta = d.get_element_by_id("composer").and_then(|e| e.dyn_into::<web_sys::HtmlTextAreaElement>().ok());
+    let ta = d
+        .get_element_by_id("composer")
+        .and_then(|e| e.dyn_into::<web_sys::HtmlTextAreaElement>().ok());
     let Some(ta) = ta else {
         if !host.inner_html().is_empty() {
             host.set_inner_html("");
@@ -4834,7 +6621,10 @@ pub fn update_format_bar(_app: &mut App) {
         return;
     }
     let btn = |mark: &str, label: &str, tip: &str| {
-        format!(r#"<button type="button" data-fmt="{}" data-tip="{}" aria-label="{}">{}</button>"#, mark, tip, tip, label)
+        format!(
+            r#"<button type="button" data-fmt="{}" data-tip="{}" aria-label="{}">{}</button>"#,
+            mark, tip, tip, label
+        )
     };
     let html = format!(
         r#"<div class="fmt-bar">{}{}{}{}{}{}{}<span style="width:1px;height:16px;background:var(--border);margin:0 2px"></span></div>"#,
@@ -4852,7 +6642,12 @@ pub fn update_format_bar(_app: &mut App) {
 /// Apply a markdown mark to the selected text in the composer.
 pub fn apply_format(app: &mut App, mark: &str) {
     let Some(d) = doc() else { return };
-    let Some(ta) = d.get_element_by_id("composer").and_then(|e| e.dyn_into::<web_sys::HtmlTextAreaElement>().ok()) else { return };
+    let Some(ta) = d
+        .get_element_by_id("composer")
+        .and_then(|e| e.dyn_into::<web_sys::HtmlTextAreaElement>().ok())
+    else {
+        return;
+    };
     let v = ta.value();
     let s16 = ta.selection_start().ok().flatten().unwrap_or(0) as usize;
     let e16 = ta.selection_end().ok().flatten().unwrap_or(0) as usize;
@@ -4870,24 +6665,51 @@ pub fn apply_format(app: &mut App, mark: &str) {
         let qlen = q.len();
         (before.to_string(), q, after.to_string(), s, s + qlen)
     } else if mark == "[](url)" {
-        (before.to_string(), format!("[{sel}](url)"), after.to_string(), s + 1, s + 1 + sel.len())
+        (
+            before.to_string(),
+            format!("[{sel}](url)"),
+            after.to_string(),
+            s + 1,
+            s + 1 + sel.len(),
+        )
     } else {
         let ml = mark.len();
         if sel.len() >= ml * 2 && sel.starts_with(mark) && sel.ends_with(mark) {
             // Unwrap the selection itself.
-            (before.to_string(), sel[ml..sel.len() - ml].to_string(), after.to_string(), s, e - ml * 2)
+            (
+                before.to_string(),
+                sel[ml..sel.len() - ml].to_string(),
+                after.to_string(),
+                s,
+                e - ml * 2,
+            )
         } else if before.ends_with(mark) && after.starts_with(mark) {
             // Unwrap the mark around the selection.
             let nb = &before[..before.len() - ml];
             let na = &after[ml..];
-            (nb.to_string(), sel.to_string(), na.to_string(), s - ml, e - ml)
+            (
+                nb.to_string(),
+                sel.to_string(),
+                na.to_string(),
+                s - ml,
+                e - ml,
+            )
         } else {
-            (format!("{before}{mark}"), sel.to_string(), format!("{mark}{after}"), s + ml, e + ml)
+            (
+                format!("{before}{mark}"),
+                sel.to_string(),
+                format!("{mark}{after}"),
+                s + ml,
+                e + ml,
+            )
         }
     };
     let new_v = format!("{nbefore}{nsel}{nafter}");
     ta.set_value(&new_v);
-    let _ = ta.set_selection_range(byte_to_utf16(&new_v, ns) as u32, byte_to_utf16(&new_v, ne) as u32);
+    let _ = ta.set_selection_range(
+        byte_to_utf16(&new_v, ns) as u32,
+        byte_to_utf16(&new_v, ne) as u32,
+    );
     let _ = ta.focus();
     let _ = ta.style().set_property("height", "auto");
     let h = (ta.scroll_height() as u32).clamp(44, 220);
@@ -4897,6 +6719,6 @@ pub fn apply_format(app: &mut App, mark: &str) {
     }
     let _ = mark;
     if let Some(host) = data::by_id("fmtBarHost") {
-        let _ = host.set_inner_html("");
+        host.set_inner_html("");
     }
 }

@@ -98,53 +98,63 @@ fn channel(id: &str, name: &str, ctype: &str, topic: &str) -> Value {
 }
 
 fn demo_seed() -> State {
-    let mut st = State::default();
-    st.config = data::value("DEFAULT_CONFIG");
-    st.servers = vec![json!({
-        "id": "hq",
-        "name": "ChudCord HQ",
-        "icon": "🦀",
-        "color": "#5865f2",
-        "description": "The Classic demo server. Try every feature offline, or make an account to chat online.",
-        "owner": "you",
-        "members": ["you"],
-        "boosts": 2,
-        "boostAvail": 2,
-        "defNotif": "all",
-        "automod": {"enabled": true, "words": ["slur"], "mentionSpam": false, "links": false, "caps": false},
-        "everyonePerms": {"send": true, "react": true, "attach": true, "embed": true, "pin": true},
-        "sysChannel": "welcome",
-        "createdAt": 1735689600000i64,
-        "categories": [
-            {"id": "cat-info", "name": "Information", "channels": [
-                channel("welcome", "welcome", "text", "Start here. Read the rules and say hi."),
-                channel("announcements", "announcements", "announcement", "News and updates about ChudCord Classic."),
-            ]},
-            {"id": "cat-chat", "name": "Text Channels", "channels": [
-                channel("general", "general", "text", "Talk about anything."),
-                channel("gifs", "gifs", "text", "Drop your best GIFs and stickers."),
-                channel("showcase", "showcase", "forum", "Share builds, art and screenshots. Use tags."),
-                channel("polls", "polls", "text", "Ask the server a question."),
-            ]},
-            {"id": "cat-voice", "name": "Voice Channels", "channels": [
-                channel("lounge", "Voice Lounge", "voice", "Hang out and talk."),
-                channel("stage", "Community Stage", "voice", "Stage channel for talks and events."),
-            ]},
-        ],
-        "categoriesMeta": [],
-        "roles": [
-            {"id": "r-mod", "name": "Moderator", "color": "#5aa9ff", "hoist": true, "pos": 3},
-            {"id": "r-member", "name": "Member", "color": "#23a55a", "hoist": false, "pos": 1},
-        ],
-        "memberRoles": {"you": ["r-mod"]},
-        "emojis": [{"name": "crabparty", "emoji": "🦀"}, {"name": "rust", "emoji": "⚙️"}],
-        "stickers": [{"name": "ferris", "emoji": "🦀"}],
-        "sounds": [{"name": "crab", "emoji": "🦀", "kind": "crab"}],
-        "invite": "hq-classic",
-        "createdAt": 1735689600000i64,
-        "rules": ["Be kind to each other.", "Keep spoilers behind spoiler tags.", "No spam or self-promotion without permission."]
-    })];
-    st.order = vec![json!("hq")];
+    let mut st = State {
+        config: data::value("DEFAULT_CONFIG"),
+        servers: vec![json!({
+            "id": "hq",
+            "name": "ChudCord HQ",
+            "icon": "🦀",
+            "color": "#5865f2",
+            "description": "The Classic demo server. Try every feature offline, or make an account to chat online.",
+            "owner": "you",
+            "members": ["you"],
+            "boosts": 2,
+            "boostAvail": 2,
+            "defNotif": "all",
+            "automod": {"enabled": true, "words": ["slur"], "mentionSpam": false, "links": false, "caps": false},
+            "everyonePerms": {"send": true, "react": true, "attach": true, "embed": true, "pin": true},
+            "sysChannel": "welcome",
+            "createdAt": 1735689600000i64,
+            "categories": [
+                {"id": "cat-info", "name": "Information", "channels": [
+                    channel("welcome", "welcome", "text", "Start here. Read the rules and say hi."),
+                    channel("announcements", "announcements", "announcement", "News and updates about ChudCord Classic."),
+                ]},
+                {"id": "cat-chat", "name": "Text Channels", "channels": [
+                    channel("general", "general", "text", "Talk about anything."),
+                    channel("gifs", "gifs", "text", "Drop your best GIFs and stickers."),
+                    channel("showcase", "showcase", "forum", "Share builds, art and screenshots. Use tags."),
+                    channel("polls", "polls", "text", "Ask the server a question."),
+                ]},
+                {"id": "cat-voice", "name": "Voice Channels", "channels": [
+                    channel("lounge", "Voice Lounge", "voice", "Hang out and talk."),
+                    channel("stage", "Community Stage", "voice", "Stage channel for talks and events."),
+                ]},
+            ],
+            "categoriesMeta": [],
+            "roles": [
+                {"id": "r-mod", "name": "Moderator", "color": "#5aa9ff", "hoist": true, "pos": 3},
+                {"id": "r-member", "name": "Member", "color": "#23a55a", "hoist": false, "pos": 1},
+            ],
+            "memberRoles": {"you": ["r-mod"]},
+            "emojis": [{"name": "crabparty", "emoji": "🦀"}, {"name": "rust", "emoji": "⚙️"}],
+            "stickers": [{"name": "ferris", "emoji": "🦀"}],
+            "sounds": [{"name": "crab", "emoji": "🦀", "kind": "crab"}],
+            "invite": "hq-classic",
+            "createdAt": 1735689600000i64,
+            "rules": ["Be kind to each other.", "Keep spoilers behind spoiler tags.", "No spam or self-promotion without permission."]
+        })],
+        order: vec![json!("hq")],
+        emoji_freq: data::value("DEFAULT_FREQ")
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|v| v.as_str().map(String::from))
+            .collect(),
+        route: json!({"kind":"server","serverId":"hq","channelId":"general"}),
+        ..State::default()
+    };
     st.messages.insert(
         "welcome".into(),
         json!([
@@ -175,9 +185,7 @@ fn demo_seed() -> State {
             {"id":"seed-gif1","authorId":"you","ts":1766104200000i64,"text":"","gif":{"id":"off:CRAB RAVE","source":"offline","label":"CRAB RAVE","emo":"🦀","h":12}}
         ]),
     );
-    st.emoji_freq = data::value("DEFAULT_FREQ").as_array().cloned().unwrap_or_default().into_iter().filter_map(|v| v.as_str().map(String::from)).collect();
     st.last_channel.insert("hq".into(), json!("general"));
-    st.route = json!({"kind":"server","serverId":"hq","channelId":"general"});
     st
 }
 
@@ -203,7 +211,11 @@ impl State {
     /// Fill missing config sections and keys from DEFAULT_CONFIG, like the old app did on load.
     pub fn normalize(&mut self) {
         let def = data::value("DEFAULT_CONFIG");
-        self.config = if def.is_object() { merge_typed(&def, &self.config) } else { self.config.clone() };
+        self.config = if def.is_object() {
+            merge_typed(&def, &self.config)
+        } else {
+            self.config.clone()
+        };
     }
 
     /// Remove accounts that are no longer in the app from data saved by earlier versions. Returns true when data changed.
@@ -215,21 +227,41 @@ impl State {
         for list in [&mut self.dms, &mut self.friends, &mut self.blocked] {
             changed |= retain_changed(list, |x| !removed(x.as_str()));
         }
-        changed |= retain_changed(&mut self.pending, |p| p.get("id").and_then(|v| v.as_str()).map(|s| !removed(s)).unwrap_or(true));
+        changed |= retain_changed(&mut self.pending, |p| {
+            p.get("id")
+                .and_then(|v| v.as_str())
+                .map(|s| !removed(s))
+                .unwrap_or(true)
+        });
         for map in [&mut self.notes, &mut self.muted] {
             changed |= retain_map_changed(map, |k, _| !removed(k.strip_prefix("dm:").unwrap_or(k)));
         }
         changed |= retain_map_changed(&mut self.unread, |k, _| !is_removed_dm(k));
         changed |= retain_map_changed(&mut self.messages, |k, _| !is_removed_dm(k));
         for list in self.messages.values_mut() {
-            let Some(arr) = list.as_array_mut() else { continue };
-            changed |= retain_changed(arr, |m| m.get("authorId").or_else(|| m.get("author_id")).and_then(|v| v.as_str()).map(|a| !removed(a)).unwrap_or(true));
+            let Some(arr) = list.as_array_mut() else {
+                continue;
+            };
+            changed |= retain_changed(arr, |m| {
+                m.get("authorId")
+                    .or_else(|| m.get("author_id"))
+                    .and_then(|v| v.as_str())
+                    .map(|a| !removed(a))
+                    .unwrap_or(true)
+            });
             for m in arr.iter_mut() {
                 changed |= scrub_message_ids(m, removed);
             }
         }
-        changed |= retain_changed(&mut self.pinned_ch, |x| !removed(x.as_str()) && !is_removed_dm(x));
-        changed |= retain_changed(&mut self.reminders, |r| !r.get("ch").and_then(|v| v.as_str()).map(is_removed_dm).unwrap_or(false));
+        changed |= retain_changed(&mut self.pinned_ch, |x| {
+            !removed(x.as_str()) && !is_removed_dm(x)
+        });
+        changed |= retain_changed(&mut self.reminders, |r| {
+            !r.get("ch")
+                .and_then(|v| v.as_str())
+                .map(is_removed_dm)
+                .unwrap_or(false)
+        });
         for ev in self.events.iter_mut() {
             if let Some(a) = ev.get_mut("attendees").and_then(|v| v.as_array_mut()) {
                 changed |= drop_ids(a, removed);
@@ -237,7 +269,9 @@ impl State {
         }
         changed |= retain_map_changed(&mut self.users_meta, |k, _| !removed(k));
         for srv in self.servers.iter_mut() {
-            let Some(o) = srv.as_object_mut() else { continue };
+            let Some(o) = srv.as_object_mut() else {
+                continue;
+            };
             if let Some(m) = o.get_mut("members").and_then(|v| v.as_array_mut()) {
                 changed |= drop_ids(m, removed);
             }
@@ -245,10 +279,19 @@ impl State {
                 changed |= drop_keys(mr, removed);
             }
             if let Some(bans) = o.get_mut("bans").and_then(|v| v.as_array_mut()) {
-                changed |= retain_changed(bans, |b| b.get("uid").and_then(|v| v.as_str()).map(|u| !removed(u)).unwrap_or(true));
+                changed |= retain_changed(bans, |b| {
+                    b.get("uid")
+                        .and_then(|v| v.as_str())
+                        .map(|u| !removed(u))
+                        .unwrap_or(true)
+                });
             }
         }
-        if let Some(t) = self.extra.get_mut("timeouts").and_then(|v| v.as_object_mut()) {
+        if let Some(t) = self
+            .extra
+            .get_mut("timeouts")
+            .and_then(|v| v.as_object_mut())
+        {
             for srv in t.values_mut() {
                 if let Some(m) = srv.as_object_mut() {
                     changed |= drop_keys(m, removed);
@@ -258,36 +301,82 @@ impl State {
         if let Some(b) = self.extra.get_mut("bans").and_then(|v| v.as_object_mut()) {
             for srv in b.values_mut() {
                 if let Some(a) = srv.as_array_mut() {
-                    changed |= retain_changed(a, |x| x.get("uid").and_then(|v| v.as_str()).map(|u| !removed(u)).or_else(|| x.as_str().map(|u| !removed(u))).unwrap_or(true));
+                    changed |= retain_changed(a, |x| {
+                        x.get("uid")
+                            .and_then(|v| v.as_str())
+                            .map(|u| !removed(u))
+                            .or_else(|| x.as_str().map(|u| !removed(u)))
+                            .unwrap_or(true)
+                    });
                 }
             }
         }
-        if let Some(templates) = self.extra.get_mut("templates").and_then(|v| v.as_object_mut()) {
+        if let Some(templates) = self
+            .extra
+            .get_mut("templates")
+            .and_then(|v| v.as_object_mut())
+        {
             for snap in templates.values_mut() {
-                let Some(o) = snap.as_object_mut() else { continue };
+                let Some(o) = snap.as_object_mut() else {
+                    continue;
+                };
                 if let Some(mr) = o.get_mut("memberRoles").and_then(|v| v.as_object_mut()) {
                     changed |= drop_keys(mr, removed);
                 }
                 if let Some(bans) = o.get_mut("bans").and_then(|v| v.as_array_mut()) {
-                    changed |= retain_changed(bans, |b| b.get("uid").and_then(|v| v.as_str()).map(|u| !removed(u)).unwrap_or(true));
+                    changed |= retain_changed(bans, |b| {
+                        b.get("uid")
+                            .and_then(|v| v.as_str())
+                            .map(|u| !removed(u))
+                            .unwrap_or(true)
+                    });
                 }
             }
         }
-        if let Some(locals) = self.extra.get_mut("localUsers").and_then(|v| v.as_object_mut()) {
+        if let Some(locals) = self
+            .extra
+            .get_mut("localUsers")
+            .and_then(|v| v.as_object_mut())
+        {
             changed |= drop_keys(locals, removed);
         }
-        if let Some(nicks) = self.extra.get_mut("nicknames").and_then(|v| v.as_object_mut()) {
-            changed |= retain_map_changed(nicks, |k, _| !k.rsplit_once(':').map(|(_, u)| removed(u)).unwrap_or(false));
+        if let Some(nicks) = self
+            .extra
+            .get_mut("nicknames")
+            .and_then(|v| v.as_object_mut())
+        {
+            changed |= retain_map_changed(nicks, |k, _| {
+                !k.rsplit_once(':').map(|(_, u)| removed(u)).unwrap_or(false)
+            });
         }
-        if let Some(info) = self.extra.get_mut("unreadInfo").and_then(|v| v.as_object_mut()) {
+        if let Some(info) = self
+            .extra
+            .get_mut("unreadInfo")
+            .and_then(|v| v.as_object_mut())
+        {
             changed |= retain_map_changed(info, |k, _| !is_removed_dm(k));
         }
-        if let Some(badges) = self.config.get_mut("profile").and_then(|p| p.get_mut("badges")).and_then(|b| b.as_array_mut()) {
+        if let Some(badges) = self
+            .config
+            .get_mut("profile")
+            .and_then(|p| p.get_mut("badges"))
+            .and_then(|b| b.as_array_mut())
+        {
             let n = badges.len();
-            badges.retain(|b| b.as_str().map(|s| !REMOVED_BOT_BADGES.contains(&s)).unwrap_or(true));
+            badges.retain(|b| {
+                b.as_str()
+                    .map(|s| !REMOVED_BOT_BADGES.contains(&s))
+                    .unwrap_or(true)
+            });
             changed |= n != badges.len();
         }
-        if self.route.get("dm").and_then(|v| v.as_str()).map(removed).unwrap_or(false) {
+        if self
+            .route
+            .get("dm")
+            .and_then(|v| v.as_str())
+            .map(removed)
+            .unwrap_or(false)
+        {
             self.route = json!({"kind": "home"});
             changed = true;
         }
@@ -344,11 +433,15 @@ impl State {
     }
 
     pub fn server(&self, id: &str) -> Option<&Value> {
-        self.servers.iter().find(|s| s.get("id").and_then(|v| v.as_str()) == Some(id))
+        self.servers
+            .iter()
+            .find(|s| s.get("id").and_then(|v| v.as_str()) == Some(id))
     }
 
     pub fn server_mut(&mut self, id: &str) -> Option<&mut Value> {
-        self.servers.iter_mut().find(|s| s.get("id").and_then(|v| v.as_str()) == Some(id))
+        self.servers
+            .iter_mut()
+            .find(|s| s.get("id").and_then(|v| v.as_str()) == Some(id))
     }
 
     pub fn channel(&self, id: &str) -> Option<&Value> {
@@ -373,7 +466,10 @@ impl State {
             if let Some(cats) = s.get("categories").and_then(|c| c.as_array()) {
                 for cat in cats {
                     if let Some(chs) = cat.get("channels").and_then(|c| c.as_array()) {
-                        if chs.iter().any(|ch| ch.get("id").and_then(|v| v.as_str()) == Some(ch_id)) {
+                        if chs
+                            .iter()
+                            .any(|ch| ch.get("id").and_then(|v| v.as_str()) == Some(ch_id))
+                        {
                             return Some(s);
                         }
                     }
@@ -386,12 +482,25 @@ impl State {
     /// Returns (server, category, channel) ids for a channel.
     pub fn channel_location(&self, ch_id: &str) -> Option<(String, String)> {
         for s in &self.servers {
-            let sid = s.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let sid = s
+                .get("id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
             if let Some(cats) = s.get("categories").and_then(|c| c.as_array()) {
                 for cat in cats {
                     if let Some(chs) = cat.get("channels").and_then(|c| c.as_array()) {
-                        if chs.iter().any(|ch| ch.get("id").and_then(|v| v.as_str()) == Some(ch_id)) {
-                            return Some((sid, cat.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string()));
+                        if chs
+                            .iter()
+                            .any(|ch| ch.get("id").and_then(|v| v.as_str()) == Some(ch_id))
+                        {
+                            return Some((
+                                sid,
+                                cat.get("id")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or("")
+                                    .to_string(),
+                            ));
                         }
                     }
                 }
@@ -401,31 +510,59 @@ impl State {
     }
 
     pub fn msgs(&self, key: &str) -> Vec<Value> {
-        self.messages.get(key).and_then(|v| v.as_array()).cloned().unwrap_or_default()
+        self.messages
+            .get(key)
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default()
     }
 
     pub fn push_msg(&mut self, key: &str, msg: Value) {
-        let entry = self.messages.entry(key.to_string()).or_insert_with(|| json!([]));
+        let entry = self
+            .messages
+            .entry(key.to_string())
+            .or_insert_with(|| json!([]));
         if let Some(arr) = entry.as_array_mut() {
             arr.push(msg);
         }
     }
 
     pub fn msg_mut(&mut self, key: &str, id: &str) -> Option<&mut Value> {
-        self.messages.get_mut(key)?.as_array_mut()?.iter_mut().find(|m| m.get("id").and_then(|v| v.as_str()) == Some(id))
+        self.messages
+            .get_mut(key)?
+            .as_array_mut()?
+            .iter_mut()
+            .find(|m| m.get("id").and_then(|v| v.as_str()) == Some(id))
     }
 
     pub fn active_channel_for(&self, server_id: &str) -> Option<String> {
         if let Some(Value::String(ch)) = self.last_channel.get(server_id) {
-            if self.channel(ch).is_some() && self.channel_server(ch).and_then(|s| s.get("id")).and_then(|v| v.as_str()) == Some(server_id) {
+            if self.channel(ch).is_some()
+                && self
+                    .channel_server(ch)
+                    .and_then(|s| s.get("id"))
+                    .and_then(|v| v.as_str())
+                    == Some(server_id)
+            {
                 return Some(ch.clone());
             }
         }
         self.server(server_id).and_then(|s| {
-            s.get("categories").and_then(|c| c.as_array()).and_then(|cats| {
-                cats.iter().flat_map(|cat| cat.get("channels").and_then(|c| c.as_array()).into_iter().flatten()).next()
-                    .and_then(|ch| ch.get("id")).and_then(|v| v.as_str()).map(String::from)
-            })
+            s.get("categories")
+                .and_then(|c| c.as_array())
+                .and_then(|cats| {
+                    cats.iter()
+                        .flat_map(|cat| {
+                            cat.get("channels")
+                                .and_then(|c| c.as_array())
+                                .into_iter()
+                                .flatten()
+                        })
+                        .next()
+                        .and_then(|ch| ch.get("id"))
+                        .and_then(|v| v.as_str())
+                        .map(String::from)
+                })
         })
     }
 
@@ -443,17 +580,32 @@ impl State {
     }
 
     pub fn plugin_on(&self, id: &str) -> bool {
-        self.config.get("plugins").and_then(|p| p.get(id)).and_then(|v| v.as_bool()).unwrap_or(false)
+        self.config
+            .get("plugins")
+            .and_then(|p| p.get(id))
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
     }
 
     pub fn server_icon(s: &Value) -> String {
         let icon = s.get("icon").and_then(|v| v.as_str()).unwrap_or("");
         if icon.starts_with("data:") || icon.starts_with("http") || icon.starts_with("assets/") {
-            format!("<img src=\"{}\" alt=\"\" style=\"width:100%;height:100%;object-fit:cover\">", data::esc(icon))
+            format!(
+                "<img src=\"{}\" alt=\"\" style=\"width:100%;height:100%;object-fit:cover\">",
+                data::esc(icon)
+            )
         } else if !icon.is_empty() {
             data::esc(icon)
         } else {
-            data::esc(&s.get("name").and_then(|v| v.as_str()).unwrap_or("?").chars().take(2).collect::<String>().to_uppercase())
+            data::esc(
+                &s.get("name")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("?")
+                    .chars()
+                    .take(2)
+                    .collect::<String>()
+                    .to_uppercase(),
+            )
         }
     }
 }
@@ -466,7 +618,10 @@ fn retain_changed<T>(list: &mut Vec<T>, keep: impl FnMut(&T) -> bool) -> bool {
 }
 
 /// Retain map entries that pass `keep`; true when at least one entry was removed.
-fn retain_map_changed(map: &mut Map<String, Value>, mut keep: impl FnMut(&str, &mut Value) -> bool) -> bool {
+fn retain_map_changed(
+    map: &mut Map<String, Value>,
+    mut keep: impl FnMut(&str, &mut Value) -> bool,
+) -> bool {
     let before = map.len();
     map.retain(|k, v| keep(k, v));
     before != map.len()
@@ -501,7 +656,9 @@ fn drop_id_map(obj: &mut Map<String, Value>, removed: &dyn Fn(&str) -> bool) -> 
 
 /// Remove accounts that are no longer in the app from a message's reactions, super reactions, mentions and poll votes.
 fn scrub_message_ids(m: &mut Value, removed: &dyn Fn(&str) -> bool) -> bool {
-    let Some(o) = m.as_object_mut() else { return false };
+    let Some(o) = m.as_object_mut() else {
+        return false;
+    };
     let mut changed = false;
     for key in ["reactions", "burst"] {
         if let Some(map) = o.get_mut(key).and_then(|v| v.as_object_mut()) {
@@ -511,7 +668,11 @@ fn scrub_message_ids(m: &mut Value, removed: &dyn Fn(&str) -> bool) -> bool {
     if let Some(ids) = o.get_mut("mentions").and_then(|v| v.as_array_mut()) {
         changed |= drop_ids(ids, removed);
     }
-    if let Some(answers) = o.get_mut("poll").and_then(|p| p.get_mut("answers")).and_then(|a| a.as_array_mut()) {
+    if let Some(answers) = o
+        .get_mut("poll")
+        .and_then(|p| p.get_mut("answers"))
+        .and_then(|a| a.as_array_mut())
+    {
         for a in answers.iter_mut() {
             if let Some(v) = a.get_mut("v").and_then(|v| v.as_array_mut()) {
                 changed |= drop_ids(v, removed);
