@@ -27,16 +27,28 @@ Not affiliated with Discord. Speaks Discord's public REST and gateway APIs.
 
 ## Run it on GitHub Pages
 
-The site is served from the `gh-pages` branch (classic branch-based Pages
-deployment). To rebuild and republish after changes:
+Pages is configured for the classic **Deploy from a branch** deployment
+(`main` / root), so the built client is committed at the root of `main`:
+`index.html`, `main.js`, `styles.css`, `favicon.svg`, `pkg/` (the
+wasm-bindgen output) and `.nojekyll`. Committing the artifact keeps the
+published site in lockstep with the source tree - every push to `main`
+republishes the client, and any other static host pointed at the repo root
+serves the same app.
+
+To rebuild the committed artifacts after changing the Rust code:
 
 ```bash
 cargo build --release --target wasm32-unknown-unknown
 ./scripts/install-wasm-bindgen.sh
 ./scripts/build-dist.sh
-git add dist && git commit -m "rebuild"   # on the gh-pages worktree
-git push origin gh-pages
+cp dist/index.html dist/main.js dist/styles.css dist/favicon.svg dist/.nojekyll .
+cp -r dist/pkg .
+git add index.html main.js styles.css favicon.svg pkg .nojekyll
+git commit -m "rebuild wasm client"
 ```
+
+The identical artifact also ships on the `gh-pages` branch as a mirror, so
+either Pages source works.
 
 ### Optional: Actions-based deploys
 
