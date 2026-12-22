@@ -429,21 +429,75 @@
             return null;
         }
     }
+    // Capture the NATIVE history methods BEFORE wrapping: the deep-link boot
+    // swap below must sometimes write a root-absolute path that the client
+    // router reads verbatim — that write has to bypass the base-prefix patch.
+    var dbcNativeReplace = history.replaceState.bind(history);
+
+    // History API, static-hosting mode: pin every SPA route INSIDE the Pages
+    // base ("/chudcord/login", "/chudcord/channels/@me", …). The client router
+    // writes root-absolute URLs ("/login") — and outside the base, GitHub
+    // Pages serves its own site-level 404 ("Site not found") where NOTHING
+    // loads (no shell, no CSS, no recovery; the baked 404.html rescue only
+    // covers paths under the base). Base-prefixed paths always re-serve the
+    // shell, and the router treats the prefixed path as an unknown route and
+    // falls back to the right screen — so a refresh, bookmark or deep link can
+    // never strand the user on a dead URL again. Server mode keeps the preview
+    // ?XTransformPort tagging instead.
+    function dbcHistoryUrl(u) {
+        try {
+            if (DBC_STATIC_BASE) {
+                if (u === null || u === undefined) return u;
+                if (typeof u === "object" && typeof u.toString === "function") u = String(u);
+                if (typeof u !== "string" || /^(blob:|data:|javascript:)/i.test(u)) return u;
+                var url = new URL(u, location.origin);
+                if (url.origin !== location.origin) return u;
+                var p = url.pathname;
+                if (p === DBC_STATIC_BASE || p.indexOf(DBC_STATIC_BASE + "/") === 0) return u; // already in-base
+                return DBC_STATIC_BASE + p + url.search + url.hash;
+            }
+            return dbcTagUrl(u);
+        } catch (e) {
+            return u;
+        }
+    }
+    ["pushState", "replaceState"].forEach(function (fn) {
+        var native = history[fn];
+        history[fn] = function (state, title, url) {
+            try { url = dbcHistoryUrl(url); } catch (e) {}
+            return native.call(history, state, title, url);
+        };
+    });
+
     try {
         if (DBC_STATIC_BASE) {
-            // The document is served under the base prefix ("/chudcord/",
-            // "/chudcord/index.html", or "/chudcord/404.html"). The client
-            // router only understands root-level paths, so — exactly like the
-            // preview environment — swap to the real app route before any
-            // bundle boots (pure History API, no server request).
+            // The document is always served under the base prefix (site shell,
+            // index.html, or a deep link rescued by the baked 404.html).
+            // Rewrite to the real app route before any bundle boots (pure
+            // History API — no server request):
+            //   • shell roots → the default route (login / resumed channels),
+            //     written THROUGH the patched history so the address bar
+            //     stays base-prefixed (the router falls back correctly);
+            //   • deep links → the router needs the clean route verbatim, so
+            //     that write bypasses the patch (native call), and a deferred
+            //     patched replaceState puts the bar back in-base without
+            //     firing popstate (the router keeps its route state). The
+            //     swap only applies if the router hasn't already navigated.
             var p = location.pathname;
-            if (
-                p === DBC_STATIC_BASE ||
-                p === DBC_STATIC_BASE + "/" ||
-                p === DBC_STATIC_BASE + "/index.html" ||
-                p === DBC_STATIC_BASE + "/404.html"
-            ) {
-                history.replaceState(history.state, "", dbcStoredToken() ? "/channels/@me" : "/login");
+            if (p === DBC_STATIC_BASE || p.indexOf(DBC_STATIC_BASE + "/") === 0) {
+                var rest = p === DBC_STATIC_BASE ? "/" : p.slice(DBC_STATIC_BASE.length);
+                var shellRoot = rest === "/" || rest === "/index.html" || rest === "/404.html";
+                var route = shellRoot ? (dbcStoredToken() ? "/channels/@me" : "/login") : rest;
+                if (shellRoot) {
+                    history.replaceState(history.state, "", route); // patched → base-prefixed
+                } else {
+                    dbcNativeReplace(history.state, "", route); // clean path for the router
+                    setTimeout(function () {
+                        try {
+                            if (location.pathname === route) history.replaceState(history.state, "", dbcStaticPath(rest));
+                        } catch (e) {}
+                    }, 0);
+                }
             }
         } else if (location.pathname === "/") {
             history.replaceState(history.state, "", dbcTagUrl(dbcStoredToken() ? "/channels/@me" : "/login"));
@@ -481,16 +535,8 @@
         }, true);
     } catch (e) {}
 
-    // History API — keep SPA routes on preview-routable URLs (reload-safe).
-    ["pushState", "replaceState"].forEach(function (fn) {
-        var native = history[fn];
-        history[fn] = function (state, title, url) {
-            try {
-                if (typeof url === "string") url = dbcTagUrl(url);
-            } catch (e) {}
-            return native.call(history, state, title, url);
-        };
-    });
+    // (History API patching moved ABOVE the boot swap: static mode pins routes
+    // inside the Pages base, server mode keeps ?XTransformPort tagging.)
 
     // fetch — tag same-origin API URLs (REST proxy traffic) and sniff the
     // auth endpoints:
