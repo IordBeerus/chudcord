@@ -46,7 +46,12 @@ const server = serve({
       status = 404;
       console.log(`[pages-sim] MISS ${url.pathname}`);
     }
-    const ext = (rel.match(/\.[a-z0-9]+$/) || [""])[0];
+    // Content type follows the SERVED file, not the requested path: the 404
+    // fallback serves 404.html for extension-less deep links (/channels/@me)
+    // — deriving the type from `rel` returned application/octet-stream, which
+    // Chrome refuses to render as a document (ERR_INVALID_RESPONSE).
+    const served = status === 404 ? "404.html" : rel;
+    const ext = (served.match(/\.[a-z0-9]+$/) || [""])[0];
     const type = TYPES[ext] || "application/octet-stream";
     const headers: Record<string, string> = { "content-type": type };
     // Pages-accurate caching: hashed assets get a short max-age (GitHub Pages
