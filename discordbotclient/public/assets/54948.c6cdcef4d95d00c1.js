@@ -1,0 +1,1 @@
+"use strict";(this.webpackChunkdiscord_app=this.webpackChunkdiscord_app||[]).push([["54948"],{354671(p,s,t){p.exports={i:"descriptionText__535f5",x:"truncate__535f5"}}}]);
