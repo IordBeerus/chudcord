@@ -44,7 +44,7 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "no-useless-escape": "off",
   },
 }, {
-  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "skills", "reference/**", "mini-services/**", "public/assets/**", "public/vendor/**", "scripts/**"]
+  ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "dist-pages/**", "next-env.d.ts", "examples/**", "skills", "reference/**", "mini-services/**", "public/assets/**", "public/vendor/**", "public/discord-assets/**", "public/chudcord/**", "public/securly/**", "public/cdn-cgi/**", "scripts/**"]
 }];
 
 export default eslintConfig;
