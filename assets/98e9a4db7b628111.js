@@ -1,0 +1,2 @@
+"use strict";(this.webpackChunkdiscord_app=this.webpackChunkdiscord_app||[]).push([["52601"],{278976(e,a,d){d.r(a),d.d(a,{default:()=>o});let o=JSON.parse('{"N8nJ+T":["Click the panel you want to add to your Server Hub page, and then drag and drop them around."],"L8Xfoo":["Add Panels"],"IuT87w":["Add Panel"],"8wD0Un":[[6,"boostPrice",{"one":[[7]," Boost"],"other":[[7]," Boosts"]},0,"cardinal"]],"Lx0P8k":["Free"]}')}}]);
+//# sourceMappingURL=98e9a4db7b628111.js.map

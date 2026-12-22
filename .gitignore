@@ -1,0 +1,19 @@
+# Build output of discordbotclient/scripts/build-pages-dist.mjs (committed at
+# the root only when baking a release — never inside discordbotclient/).
+discordbotclient/dist-pages/
+
+# Node / package manager
+discordbotclient/node_modules/
+discordbotclient/mini-services/*/node_modules/
+discordbotclient/**/.next/
+
+# Rust
+discordbotclient/engine/discord-core/target/
+
+# Local dev noise
+discordbotclient/dev.log
+discordbotclient/*.log
+discordbotclient/.zscripts/
+.DS_Store
+*.swp
+discordbotclient/mini-services/discord-server/data/
