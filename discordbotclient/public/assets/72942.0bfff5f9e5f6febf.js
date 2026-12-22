@@ -1,0 +1,1 @@
+"use strict";(this.webpackChunkdiscord_app=this.webpackChunkdiscord_app||[]).push([["72942"],{614077(c,p,s){c.exports={I:"applicationIcon_c4891f",e:"seasonalIcon_c4891f"}}}]);

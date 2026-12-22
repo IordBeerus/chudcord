@@ -1,0 +1,319 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-noto);
+  --font-mono: var(--font-geist-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  /* Discord palette (resolves at element scope) */
+  --color-dc-rail: var(--dc-rail);
+  --color-dc-sidebar: var(--dc-sidebar);
+  --color-dc-chat: var(--dc-chat);
+  --color-dc-userpanel: var(--dc-userpanel);
+  --color-dc-input: var(--dc-input);
+  --color-dc-hover: var(--dc-hover);
+  --color-dc-active: var(--dc-active);
+  --color-dc-menu: var(--dc-menu);
+  --color-dc-menu-hover: var(--dc-menu-hover);
+  --color-dc-text: var(--dc-text);
+  --color-dc-muted: var(--dc-muted);
+  --color-dc-header: var(--dc-header);
+  --color-dc-interactive: var(--dc-interactive);
+  --color-dc-interactive-hover: var(--dc-interactive-hover);
+  --color-dc-interactive-active: var(--dc-interactive-active);
+  --color-dc-blurple: var(--dc-blurple);
+  --color-dc-blurple-hover: var(--dc-blurple-hover);
+  --color-dc-green: var(--dc-green);
+  --color-dc-red: var(--dc-red);
+  --color-dc-yellow: var(--dc-yellow);
+  --color-dc-link: var(--dc-link);
+  --color-dc-divider: var(--dc-divider);
+  --color-dc-channel: var(--dc-channel-default);
+  --color-dc-msg-hover: var(--dc-msg-hover);
+  --color-dc-reply: var(--dc-reply-bar);
+  --color-dc-code: var(--dc-code-bg);
+  --color-dc-tooltip: var(--dc-tooltip);
+  --color-dc-popout: var(--dc-popout);
+  --color-dc-btn-secondary: var(--dc-btn-secondary-bg);
+  --color-dc-danger: var(--dc-danger);
+}
+
+:root {
+  /* shadcn base (kept for ui components) */
+  --radius: 0.375rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+
+  /* Discord dark theme */
+  --dc-rail: #1e1f22;
+  --dc-sidebar: #2b2d31;
+  --dc-chat: #313338;
+  --dc-userpanel: #232428;
+  --dc-input: #383a40;
+  --dc-hover: #35373c;
+  --dc-active: #404249;
+  --dc-menu: #111214;
+  --dc-menu-hover: #2b2d31;
+  --dc-text: #dbdee1;
+  --dc-muted: #949ba4;
+  --dc-header: #f2f3f5;
+  --dc-interactive: #b5bac1;
+  --dc-interactive-hover: #dbdee1;
+  --dc-interactive-active: #ffffff;
+  --dc-blurple: #5865f2;
+  --dc-blurple-hover: #4752c4;
+  --dc-green: #23a55a;
+  --dc-red: #f23f43;
+  --dc-yellow: #f0b232;
+  --dc-link: #00a8fc;
+  --dc-divider: #3f4147;
+  --dc-channel-default: #80848e;
+  --dc-msg-hover: #2e3035;
+  --dc-reply-bar: #2b2d31;
+  --dc-mention-bg: rgba(88, 101, 242, 0.3);
+  --dc-mention-text: #c9cdfb;
+  --dc-highlight: rgba(250, 166, 26, 0.1);
+  --dc-highlight-border: #faa61a;
+  --dc-spoiler: #1e1f22;
+  --dc-code-bg: #2b2d31;
+  --dc-code-border: #1e1f22;
+  --dc-scrollbar-thumb: #1a1b1e;
+  --dc-tooltip: #111214;
+  --dc-popout: #111214;
+  --dc-btn-secondary-bg: #4e5058;
+  --dc-btn-secondary-text: #ffffff;
+  --dc-danger: #da373c;
+  --dc-overlay: rgba(0, 0, 0, 0.7);
+  --dc-input-dark: #1e1f22;
+}
+
+html[data-dc-theme="light"] {
+  --dc-rail: #e3e5e8;
+  --dc-sidebar: #f2f3f5;
+  --dc-chat: #ffffff;
+  --dc-userpanel: #ebedef;
+  --dc-input: #ebedef;
+  --dc-hover: #e0e1e5;
+  --dc-active: #d7d9de;
+  --dc-menu: #ffffff;
+  --dc-menu-hover: #f2f3f5;
+  --dc-text: #313338;
+  --dc-muted: #5c5e66;
+  --dc-header: #060607;
+  --dc-interactive: #4e5058;
+  --dc-interactive-hover: #2e3338;
+  --dc-interactive-active: #060607;
+  --dc-blurple: #5865f2;
+  --dc-blurple-hover: #4752c4;
+  --dc-green: #248046;
+  --dc-red: #d83c3e;
+  --dc-yellow: #f0b232;
+  --dc-link: #006ce7;
+  --dc-divider: #e3e5e8;
+  --dc-channel-default: #5c5e66;
+  --dc-msg-hover: #f7f8f9;
+  --dc-reply-bar: #f2f3f5;
+  --dc-mention-bg: rgba(88, 101, 242, 0.15);
+  --dc-mention-text: #505cdc;
+  --dc-highlight: rgba(250, 166, 26, 0.15);
+  --dc-highlight-border: #faa61a;
+  --dc-spoiler: #d9dbde;
+  --dc-code-bg: #f2f3f5;
+  --dc-code-border: #e3e5e8;
+  --dc-scrollbar-thumb: #c4c9ce;
+  --dc-tooltip: #19191b;
+  --dc-popout: #ffffff;
+  --dc-btn-secondary-bg: #e3e5e8;
+  --dc-btn-secondary-text: #2e3338;
+  --dc-danger: #d83c3e;
+  --dc-overlay: rgba(0, 0, 0, 0.5);
+  --dc-input-dark: #ebedef;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+  button,
+  input,
+  textarea {
+    font-family: inherit;
+  }
+}
+
+/* ─── Discord-style scrollbars ─────────────────────────────────── */
+.dc-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--dc-scrollbar-thumb) transparent;
+}
+.dc-scroll::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+.dc-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dc-scroll::-webkit-scrollbar-thumb {
+  background: var(--dc-scrollbar-thumb);
+  border-radius: 8px;
+  border: 4px solid transparent;
+  background-clip: padding-box;
+  min-height: 40px;
+}
+.dc-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* thin variant (channel sidebar) */
+.dc-scroll-thin::-webkit-scrollbar {
+  width: 8px;
+}
+.dc-scroll-thin::-webkit-scrollbar-thumb {
+  border-width: 2px;
+}
+
+/* ─── Animations ───────────────────────────────────────────────── */
+@keyframes dc-typing-bounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.7;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+.dc-tdot {
+  animation: dc-typing-bounce 1.1s infinite ease-in-out;
+}
+.dc-tdot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.dc-tdot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes dc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.dc-spinner {
+  animation: dc-spin 1s linear infinite;
+}
+
+@keyframes dc-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.dc-fade-up {
+  animation: dc-fade-up 0.15s ease-out;
+}
+
+@keyframes dc-flash {
+  0% {
+    background-color: var(--dc-highlight);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+.dc-flash {
+  animation: dc-flash 1.6s ease-out;
+}
+
+/* message content base */
+.dc-message-content {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  user-select: text;
+  line-height: 1.375rem;
+}
+.dc-message-content a {
+  color: var(--dc-link);
+  text-decoration: none;
+}
+.dc-message-content a:hover {
+  text-decoration: underline;
+}
+.dc-message-content code {
+  font-family: Consolas, "Andale Mono WT", "Andale Mono", "Lucida Console", "Lucida Sans Typewriter", "DejaVu Sans Mono", "Bitstream Vera Sans Mono", "Liberation Mono", Nimbus Mono, Monaco, "Courier New", Courier, monospace;
+}

@@ -1,0 +1,16 @@
+[package]
+name = "discord-core"
+version = "0.1.0"
+edition = "2021"
+description = "Discord client core compiled to WebAssembly: gateway frame engine (JSON/zlib inflate, opcodes, session state), permission bitfield solver, snowflake math. Zero external crates — hand-rolled JSON parser and DEFLATE decoder."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+panic = "abort"
+strip = true
+codegen-units = 1
